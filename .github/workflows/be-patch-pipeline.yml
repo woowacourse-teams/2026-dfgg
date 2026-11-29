@@ -36,9 +36,11 @@ jobs:
         with:
           ref: ${{ env.SOURCE_REF }}
       # 집계는 실측 3시간 20분이다. 스크립트 기본 대기(1시간)로는 끊기므로 잡 제한(5시간)보다 조금 짧게 기다린다.
+      # AGGREGATE_MODE=batch면 Spring Batch Job을 일회성 컨테이너로 돌린다(#326). 저장소 변수로 바꾸고, 검증 전 기본값은 http다.
       - name: Aggregate main statistics
         env:
           AGGREGATE_TIMEOUT: '17400'
+          AGGREGATE_MODE: ${{ vars.AGGREGATE_MODE || 'http' }}
         run: backend/ops/pipeline/aggregate-main.sh
       # 칼바람 증강 픽률을 외부(aramhex)에서 main으로 받는다. 실패해도 main의 직전 값이 남으므로 복제는 계속한다.
       - name: Sync ARAM Mayhem data into main
