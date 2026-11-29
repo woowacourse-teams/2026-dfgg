@@ -13,6 +13,7 @@ import dfgg.application.recommend.v3.generator.PairLiftCalculator;
 import dfgg.application.recommend.v3.generator.PairSynergyRetriever;
 import dfgg.application.utils.WilsonScoreCalculator;
 import dfgg.domain.champion.ChampionPosition;
+import dfgg.domain.itemstats.ItemStatsAggregationQueries;
 import dfgg.infrastructure.config.TierScopeConfiguration;
 import java.util.List;
 import java.util.Set;
@@ -39,7 +40,7 @@ import org.springframework.test.context.jdbc.Sql;
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({TierScopeConfiguration.class, ItemStatsAggregationService.class,
+@Import({TierScopeConfiguration.class, ItemStatsAggregationService.class, ItemStatsAggregationQueries.class,
         AllySynergyCandidateGenerator.class, CounterCandidateGenerator.class, StatsFeatureExtractor.class,
         PairSynergyRetriever.class,  dfgg.application.recommend.v3.generator.ChampionBaselineReader.class,PairLiftCalculator.class, WilsonScoreCalculator.class})
 @Sql("/sql/off-role-baseline-test-data.sql")

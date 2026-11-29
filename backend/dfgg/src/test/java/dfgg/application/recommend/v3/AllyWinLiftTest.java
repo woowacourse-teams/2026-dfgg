@@ -10,6 +10,7 @@ import dfgg.domain.champion.ChampionPosition;
 import dfgg.domain.itemstats.ChampionItemStats;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
 import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
+import dfgg.domain.itemstats.ItemStatsAggregationQueries;
 import dfgg.domain.itemstats.PairRelation;
 import dfgg.infrastructure.config.TierScopeConfiguration;
 import java.util.HashMap;
@@ -34,7 +35,7 @@ import org.springframework.test.context.jdbc.Sql;
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({ItemStatsAggregationService.class, TierScopeConfiguration.class})
+@Import({ItemStatsAggregationService.class, ItemStatsAggregationQueries.class, TierScopeConfiguration.class})
 @Sql("/sql/ally-win-lift-test-data.sql")
 class AllyWinLiftTest {
 

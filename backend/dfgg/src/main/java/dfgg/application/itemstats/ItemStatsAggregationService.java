@@ -1,9 +1,9 @@
 package dfgg.application.itemstats;
 
-import dfgg.domain.itemstats.ChampionItemRollupRepository;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
-import dfgg.domain.itemstats.ItemMetaStatsRepository;
+import dfgg.domain.itemstats.AggregationScope;
+import dfgg.domain.itemstats.AggregationTarget;
+import dfgg.domain.itemstats.ItemStatsAggregationQueries;
+import dfgg.domain.itemstats.ItemStatsTable;
 import dfgg.domain.match.TierScope;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.match.RecentPatchWindow;
@@ -31,19 +31,13 @@ public class ItemStatsAggregationService {
     private static final List<String> MATCHES_NOTHING = List.of("");
 
     private final NormalizedMatchParticipantRepository participantRepository;
-    private final ChampionItemStatsRepository championItemStatsRepository;
-    private final ChampionItemRollupRepository championItemRollupRepository;
-    private final ChampionPairItemStatsRepository championPairItemStatsRepository;
-    private final ItemMetaStatsRepository itemMetaStatsRepository;
+    private final ItemStatsAggregationQueries queries;
     private final TierScope tierScope;
     private final int pairAggregationBuckets;
 
     public ItemStatsAggregationService(
             NormalizedMatchParticipantRepository participantRepository,
-            ChampionItemStatsRepository championItemStatsRepository,
-            ChampionItemRollupRepository championItemRollupRepository,
-            ChampionPairItemStatsRepository championPairItemStatsRepository,
-            ItemMetaStatsRepository itemMetaStatsRepository,
+            ItemStatsAggregationQueries queries,
             TierScope tierScope,
             @Value("${recommendation.aggregation.pair-buckets:4}") int pairAggregationBuckets
     ) {
@@ -51,10 +45,7 @@ public class ItemStatsAggregationService {
             throw new IllegalArgumentException("pair 집계 구간 수는 1 이상이어야 합니다: " + pairAggregationBuckets);
         }
         this.participantRepository = participantRepository;
-        this.championItemStatsRepository = championItemStatsRepository;
-        this.championItemRollupRepository = championItemRollupRepository;
-        this.championPairItemStatsRepository = championPairItemStatsRepository;
-        this.itemMetaStatsRepository = itemMetaStatsRepository;
+        this.queries = queries;
         this.tierScope = tierScope;
         this.pairAggregationBuckets = pairAggregationBuckets;
     }
@@ -76,24 +67,22 @@ public class ItemStatsAggregationService {
         long startedAt = System.currentTimeMillis();
         // 최근 윈도도 제외 후 남은 패치에서 고른다. 제외한 패치가 '최근'으로 뽑히면 누수가 그대로다.
         RecentPatchWindow window = recentPatchWindow(recentPatchWindowSize, excludedPatches);
-        Collection<String> recentPatches = recentPatchParameter(window);
-        Collection<String> excluded = excludedPatchParameter(excludedPatches);
+        AggregationScope scope = scope(window, excludedPatches);
+        AggregationTarget target = AggregationTarget.PUBLIC;
 
         // 행 수는 INSERT가 돌려준 값을 쓴다. 같은 트랜잭션에서 count(*)를 다시 하면 방금 넣은 행이
         // visibility map에 없어 인덱스 항목마다 테이블을 무작위로 읽고, 운영 DB에서 수 시간이 걸렸다.
-        championItemStatsRepository.deleteAllInBatch();
-        int championItemStatsCount = championItemStatsRepository.aggregateFrom(
-                recentPatches, excluded, tierScope.values());
+        queries.deleteAll(target, ItemStatsTable.CHAMPION_ITEM_STATS);
+        int championItemStatsCount = queries.aggregateChampionItemStats(target, scope);
 
-        championItemRollupRepository.deleteAllInBatch();
-        int championItemRollupCount = championItemRollupRepository.aggregateFrom(
-                recentPatches, excluded, tierScope.values());
+        queries.deleteAll(target, ItemStatsTable.CHAMPION_ITEM_ROLLUP);
+        int championItemRollupCount = queries.aggregateChampionItemRollup(target, scope);
 
-        championPairItemStatsRepository.deleteAllInBatch();
-        long championPairItemStatsCount = aggregatePairStats(recentPatches, excluded);
+        queries.deleteAll(target, ItemStatsTable.CHAMPION_PAIR_ITEM_STATS);
+        long championPairItemStatsCount = aggregatePairStats(target, scope);
 
-        itemMetaStatsRepository.deleteAllInBatch();
-        int itemMetaStatsCount = itemMetaStatsRepository.aggregateFrom(excluded, tierScope.values());
+        queries.deleteAll(target, ItemStatsTable.ITEM_META_STATS);
+        int itemMetaStatsCount = queries.aggregateItemMetaStats(target, scope);
 
         ItemStatsAggregationResult result = new ItemStatsAggregationResult(
                 window.patches(),
@@ -111,13 +100,23 @@ public class ItemStatsAggregationService {
         return result;
     }
 
+    /** 서빙 통계를 만들 범위. Spring Batch 집계가 첫 실행에서 한 번 정해 재시작에도 같은 값을 쓴다(#326). */
+    @Transactional(readOnly = true)
+    public AggregationScope servingScope(int recentPatchWindowSize) {
+        return scope(recentPatchWindow(recentPatchWindowSize, Set.of()), Set.of());
+    }
+
+    private AggregationScope scope(RecentPatchWindow window, Collection<String> excludedPatches) {
+        return new AggregationScope(
+                recentPatchParameter(window), excludedPatchParameter(excludedPatches), tierScope.values());
+    }
+
     /** 한 번에 만들면 1GB DB가 메모리 부족으로 죽어서, 내 챔피언 구간별로 나눠 만든다. */
-    private long aggregatePairStats(Collection<String> recentPatches, Collection<String> excluded) {
+    private long aggregatePairStats(AggregationTarget target, AggregationScope scope) {
         long insertedRows = 0;
         for (int bucket = 0; bucket < pairAggregationBuckets; bucket++) {
             long startedAt = System.currentTimeMillis();
-            int bucketRows = championPairItemStatsRepository.aggregateFrom(
-                    recentPatches, excluded, tierScope.values(), pairAggregationBuckets, bucket);
+            int bucketRows = queries.aggregateChampionPairItemStats(target, scope, pairAggregationBuckets, bucket);
             insertedRows += bucketRows;
             log.info("Pair stats bucket {}/{} completed: rows={}, durationMs={}",
                     bucket + 1, pairAggregationBuckets, bucketRows, System.currentTimeMillis() - startedAt);

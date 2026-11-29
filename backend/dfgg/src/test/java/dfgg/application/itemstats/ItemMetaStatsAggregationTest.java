@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dfgg.domain.champion.ChampionPosition;
 import dfgg.domain.itemstats.ItemMetaStats;
 import dfgg.domain.itemstats.ItemMetaStatsRepository;
+import dfgg.domain.itemstats.ItemStatsAggregationQueries;
 import java.util.List;
 import dfgg.infrastructure.config.TierScopeConfiguration;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,7 +21,7 @@ import org.springframework.test.context.jdbc.Sql;
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({ItemStatsAggregationService.class, TierScopeConfiguration.class})
+@Import({ItemStatsAggregationService.class, ItemStatsAggregationQueries.class, TierScopeConfiguration.class})
 @Sql("/sql/item-stats-aggregation-test-data.sql")
 class ItemMetaStatsAggregationTest {
 
