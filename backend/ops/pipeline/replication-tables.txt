@@ -50,3 +50,10 @@ exclude composition_stats_items
 exclude composition_stats_samples
 exclude embeddings
 exclude mined_sequential_patterns
+# Spring Batch 실행 기록 (#326). 집계를 돌리는 main에서만 쓴다
+exclude batch_job_instance
+exclude batch_job_execution
+exclude batch_job_execution_params
+exclude batch_job_execution_context
+exclude batch_step_execution
+exclude batch_step_execution_context
