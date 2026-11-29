@@ -11,6 +11,7 @@ import dfgg.domain.itemstats.ChampionPairItemStats;
 import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
 import dfgg.domain.itemstats.ItemMetaStats;
 import dfgg.domain.itemstats.ItemMetaStatsRepository;
+import dfgg.domain.itemstats.ItemStatsAggregationQueries;
 import dfgg.domain.itemstats.PairRelation;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.match.TierScope;
@@ -18,6 +19,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.test.context.ActiveProfiles;
@@ -42,6 +44,7 @@ class TierScopedAggregationTest {
     private static final int WINDOW_SIZE = 1;
 
     @Autowired private NormalizedMatchParticipantRepository participantRepository;
+    @Autowired private NamedParameterJdbcTemplate jdbcTemplate;
     @Autowired private ChampionItemStatsRepository championItemStatsRepository;
     @Autowired private ChampionItemRollupRepository championItemRollupRepository;
     @Autowired private ChampionPairItemStatsRepository championPairItemStatsRepository;
@@ -49,8 +52,7 @@ class TierScopedAggregationTest {
 
     private ItemStatsAggregationService aggregationServiceFor(String... tiers) {
         return new ItemStatsAggregationService(
-                participantRepository, championItemStatsRepository, championItemRollupRepository,
-                championPairItemStatsRepository, itemMetaStatsRepository,
+                participantRepository, new ItemStatsAggregationQueries(jdbcTemplate),
                 TierScope.of(List.of(tiers), "test"), 1);
     }
 

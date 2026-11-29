@@ -11,6 +11,7 @@ import dfgg.application.recommend.v3.generator.transition.DatabaseBuildTransitio
 import dfgg.application.utils.WilsonScoreCalculator;
 import dfgg.domain.champion.ChampionPosition;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
+import dfgg.domain.itemstats.ItemStatsAggregationQueries;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.infrastructure.config.TierScopeConfiguration;
 import java.util.List;
@@ -28,7 +29,7 @@ import org.springframework.test.context.jdbc.Sql;
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({TierScopeConfiguration.class, ItemStatsAggregationService.class})
+@Import({TierScopeConfiguration.class, ItemStatsAggregationService.class, ItemStatsAggregationQueries.class})
 @Sql("/sql/build-generator-test-data.sql")
 class CachedBuildCandidateGeneratorTest {
 

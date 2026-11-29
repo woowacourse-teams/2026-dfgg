@@ -32,6 +32,14 @@ spring:
       ddl-auto: none
     open-in-view: false
 
+  # Spring Batch 메타 테이블은 Flyway(V25)가 만든다.
+  # 기동 시 Job 자동 실행은 끈다. 켜 두면 서빙 슬롯이 뜰 때마다 집계가 돈다. 집계는 일회성 실행에서만 켠다(#326).
+  batch:
+    jdbc:
+      initialize-schema: never
+    job:
+      enabled: false
+
 riot:
   version: "${LEAGUE_OF_LEGENDS_VERSION:16.18}"
   api:

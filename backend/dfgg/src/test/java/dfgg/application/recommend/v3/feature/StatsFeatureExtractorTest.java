@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.RecommendationQuery;
 import dfgg.domain.champion.ChampionPosition;
+import dfgg.domain.itemstats.ItemStatsAggregationQueries;
 import java.util.List;
 import dfgg.infrastructure.config.TierScopeConfiguration;
 import java.util.Set;
@@ -21,7 +22,7 @@ import org.springframework.test.context.jdbc.Sql;
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({TierScopeConfiguration.class, ItemStatsAggregationService.class, StatsFeatureExtractor.class,
+@Import({TierScopeConfiguration.class, ItemStatsAggregationService.class, ItemStatsAggregationQueries.class, StatsFeatureExtractor.class,
         dfgg.application.recommend.v3.generator.PairSynergyRetriever.class, dfgg.application.recommend.v3.generator.ChampionBaselineReader.class,
         dfgg.application.recommend.v3.generator.PairLiftCalculator.class,
         dfgg.application.utils.WilsonScoreCalculator.class})

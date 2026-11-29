@@ -12,6 +12,7 @@ import dfgg.domain.champion.ChampionPosition;
 import dfgg.domain.itemstats.ChampionItemRollupRepository;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
 import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
+import dfgg.domain.itemstats.ItemStatsAggregationQueries;
 import java.util.List;
 import dfgg.infrastructure.config.TierScopeConfiguration;
 import java.util.Set;
@@ -28,7 +29,7 @@ import org.springframework.test.context.jdbc.Sql;
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({ItemStatsAggregationService.class, TierScopeConfiguration.class})
+@Import({ItemStatsAggregationService.class, ItemStatsAggregationQueries.class, TierScopeConfiguration.class})
 @Sql("/sql/counter-test-data.sql")
 class CounterCandidateGeneratorTest {
 

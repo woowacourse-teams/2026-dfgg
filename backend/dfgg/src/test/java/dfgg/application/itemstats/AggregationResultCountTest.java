@@ -6,12 +6,14 @@ import dfgg.domain.itemstats.ChampionItemRollupRepository;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
 import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
 import dfgg.domain.itemstats.ItemMetaStatsRepository;
+import dfgg.domain.itemstats.ItemStatsAggregationQueries;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.match.TierScope;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.test.context.ActiveProfiles;
@@ -26,6 +28,7 @@ class AggregationResultCountTest {
     private static final int WINDOW_SIZE = 1;
 
     @Autowired private NormalizedMatchParticipantRepository participantRepository;
+    @Autowired private NamedParameterJdbcTemplate jdbcTemplate;
     @Autowired private ChampionItemStatsRepository championItemStatsRepository;
     @Autowired private ChampionItemRollupRepository championItemRollupRepository;
     @Autowired private ChampionPairItemStatsRepository championPairItemStatsRepository;
@@ -33,8 +36,7 @@ class AggregationResultCountTest {
 
     private ItemStatsAggregationService serviceWithBuckets(int buckets) {
         return new ItemStatsAggregationService(
-                participantRepository, championItemStatsRepository, championItemRollupRepository,
-                championPairItemStatsRepository, itemMetaStatsRepository,
+                participantRepository, new ItemStatsAggregationQueries(jdbcTemplate),
                 TierScope.of(List.of("EMERALD"), "test"), buckets);
     }
 
