@@ -1,4 +1,6 @@
+import { app } from 'electron';
 import { getApiBaseUrl } from './config';
+import { installId } from '../analytics/installId';
 import { mainLocale } from '../locale';
 import { reportError } from '../sentry';
 
@@ -24,6 +26,16 @@ export function apiErrorKind(error: unknown): ApiErrorKind {
   return 'network';
 }
 
+// 서버 로그에서 같은 기기의 요청을 묶고, 앱 버전별 오류를 가르는 데 쓴다.
+function clientHeaders() {
+  return {
+    // UI 언어와 같은 기준으로 보내 추천 내용과 화면 언어가 어긋나지 않게 한다.
+    'Accept-Language': mainLocale(),
+    'X-Install-Id': installId(),
+    'X-Client-Version': app.getVersion(),
+  };
+}
+
 export async function apiPost<T>(
   path: string,
   body: unknown,
@@ -36,8 +48,7 @@ export async function apiPost<T>(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // UI 언어와 같은 기준으로 보내 추천 내용과 화면 언어가 어긋나지 않게 한다.
-        'Accept-Language': mainLocale(),
+        ...clientHeaders(),
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
@@ -60,9 +71,7 @@ export async function apiGet<T>(path: string): Promise<T> {
 
   try {
     const response = await fetch(`${baseUrl}${path}`, {
-      headers: {
-        'Accept-Language': mainLocale(),
-      },
+      headers: clientHeaders(),
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
     });
     if (!response.ok) {
