@@ -148,6 +148,77 @@ class NormalizedMatchParticipantRepositoryTest {
     }
 
     @Test
+    @DisplayName("마지막 아이템 다음 아이템마다 전체·최근 패치의 판 수와 승리 수를 센다")
+    @Sql("/sql/last-item-transition-test-data.sql")
+    void findNextItemAfterLastItem_WhenNextItemsSpanPatches_CountsSupportAndWinsPerItem() {
+        // given: 6610 다음에 3071을 3판(승 2, 최근 2판·승 1), 3053을 2판(승 2, 최근 1판·승 1) 샀다
+
+        // when
+        List<Object[]> rows = participantRepository.findNextItemAfterLastItem(
+                104L, List.of("JUNGLE"), 6610L, List.of("16.17"), List.of("3071", "3053"));
+
+        // then
+        Map<String, long[]> countsByItem = toCountsByItem(rows);
+        assertThat(countsByItem).containsOnlyKeys("3071", "3053");
+        assertThat(countsByItem.get("3071")).containsExactly(3L, 2L, 2L, 1L);
+        assertThat(countsByItem.get("3053")).containsExactly(2L, 2L, 1L, 1L);
+    }
+
+    @Test
+    @DisplayName("마지막 아이템이 구매 순서의 맨 끝이면 다음 아이템이 없으므로 세지 않는다")
+    @Sql("/sql/last-item-transition-test-data.sql")
+    void findNextItemAfterLastItem_WhenLastItemIsAtEnd_ReturnsEmpty() {
+        // given: 3157은 L5에서 맨 끝에만 나온다
+
+        // when
+        List<Object[]> rows = participantRepository.findNextItemAfterLastItem(
+                104L, List.of("JUNGLE"), 3157L, List.of("16.17"), List.of("6610", "3071", "3053", "3157"));
+
+        // then
+        assertThat(rows).isEmpty();
+    }
+
+    @Test
+    @DisplayName("마지막 아이템이 구매 순서에 두 번 나오면 처음 나온 자리 바로 다음 아이템만 센다")
+    @Sql("/sql/last-item-transition-test-data.sql")
+    void findNextItemAfterLastItem_WhenLastItemAppearsTwice_CountsOnlyItemAfterFirstOccurrence() {
+        // given: L6은 6610,3053,6610,3071 순서로 샀다. 3071은 L1~L3에서만 6610 다음에 나온다
+
+        // when
+        List<Object[]> rows = participantRepository.findNextItemAfterLastItem(
+                104L, List.of("JUNGLE"), 6610L, List.of("16.17"), List.of("3071", "3053"));
+
+        // then: L6은 3053 쪽에만 더해지고 3071은 L1~L3의 3판 그대로다
+        Map<String, long[]> countsByItem = toCountsByItem(rows);
+        assertThat(countsByItem.get("3053")[0]).isEqualTo(2L);
+        assertThat(countsByItem.get("3071")[0]).isEqualTo(3L);
+    }
+
+    @Test
+    @DisplayName("마지막 아이템을 산 판이 없으면 빈 리스트를 반환한다")
+    @Sql("/sql/last-item-transition-test-data.sql")
+    void findNextItemAfterLastItem_WhenNoOneBoughtLastItem_ReturnsEmpty() {
+        // given & when
+        List<Object[]> rows = participantRepository.findNextItemAfterLastItem(
+                104L, List.of("JUNGLE"), 9999L, List.of("16.17"), List.of("6610", "3071", "3053"));
+
+        // then
+        assertThat(rows).isEmpty();
+    }
+
+    private Map<String, long[]> toCountsByItem(List<Object[]> rows) {
+        return rows.stream().collect(Collectors.toMap(
+                row -> (String) row[0],
+                row -> new long[]{
+                        ((Number) row[1]).longValue(),
+                        ((Number) row[2]).longValue(),
+                        ((Number) row[3]).longValue(),
+                        ((Number) row[4]).longValue()
+                }
+        ));
+    }
+
+    @Test
     @DisplayName("prefix가 비어있으면(1코어) 실제로 1번째 위치에 있는 아이템 분포를 반환한다")
     @Sql("/sql/most-frequent-build-test-data.sql")
     void findNextItemDistribution_WhenPrefixIsEmpty_ReturnsFirstPositionItemDistribution() {
