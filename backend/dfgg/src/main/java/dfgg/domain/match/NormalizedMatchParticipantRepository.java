@@ -82,8 +82,18 @@ public interface NormalizedMatchParticipantRepository extends JpaRepository<Norm
      * <p>반환: {@code [item_id, support_all, win_all, support_recent, win_recent]}
      *
      * <p>{@code coreItemIds}에 없는 다음 아이템은 세지 않는다. 구매 순서에 섞인 Core가 아닌 아이템을 후보로 내지 않기 위해서다(#297).
+     *
+     * <p>{@code sequences}는 {@code MATERIALIZED}로 따로 계산한다. 서브쿼리로 두면 PostgreSQL이 바깥 쿼리와 합치면서
+     * {@code string_to_array}를 {@code items}를 쓰는 자리마다 복사해, 행마다 같은 문자열을 여러 번 쪼갠다(#333).
      */
     @Query(value = """
+            WITH sequences AS MATERIALIZED (
+                SELECT string_to_array(core_item_purchase_order, ',') AS items, patch, win
+                FROM normalized_match_participants
+                WHERE champion_id = :championId
+                  AND position IN (:positions)
+                  AND core_item_purchase_order_complete
+            )
             SELECT item_id,
                    count(*) AS support_all,
                    count(*) FILTER (WHERE win) AS win_all,
@@ -91,13 +101,7 @@ public interface NormalizedMatchParticipantRepository extends JpaRepository<Norm
                    count(*) FILTER (WHERE win AND patch IN (:recentPatches)) AS win_recent
             FROM (
                 SELECT items[array_position(items, cast(:lastItemId AS text)) + 1] AS item_id, patch, win
-                FROM (
-                    SELECT string_to_array(core_item_purchase_order, ',') AS items, patch, win
-                    FROM normalized_match_participants
-                    WHERE champion_id = :championId
-                      AND position IN (:positions)
-                      AND core_item_purchase_order_complete
-                ) AS sequences
+                FROM sequences
                 WHERE array_position(items, cast(:lastItemId AS text)) IS NOT NULL
             ) AS next_items
             WHERE item_id IS NOT NULL AND item_id <> ''
