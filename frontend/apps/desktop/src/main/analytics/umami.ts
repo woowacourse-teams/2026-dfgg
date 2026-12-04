@@ -1,6 +1,6 @@
-import { randomUUID } from 'node:crypto';
 import { app } from 'electron';
 import { getIdentity } from './identity';
+import { installId } from './installId';
 import { AnalyticsTarget, readStore, updateStore, type PendingEvent } from './store';
 import { reportError } from '../sentry';
 import { settingSnapshot } from './settingSnapshot';
@@ -18,15 +18,6 @@ const POSTHOG_ENDPOINT = 'https://us.i.posthog.com/i/v0/e/';
 const POSTHOG_KEY = 'phc_xCWU3NRFsUo8ebg8T25PFRSuu75Q9HQzdcqDNXpxHUir';
 
 export type EventData = Record<string, string | number | boolean | undefined>;
-
-// 소환사를 알기 전(앱 실행 직후)에도 같은 기기로 묶이게 설치 단위 id 를 둔다.
-function installId() {
-  const saved = readStore().installId;
-  if (saved) return saved;
-  const id = randomUUID();
-  updateStore({ installId: id });
-  return id;
-}
 
 async function sendUmami({ name, data, id }: PendingEvent) {
   const response = await fetch(UMAMI_ENDPOINT, {

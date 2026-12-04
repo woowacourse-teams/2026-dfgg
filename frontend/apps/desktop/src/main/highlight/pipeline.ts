@@ -4,6 +4,8 @@ import { planClips, videoOffset, type LiveEvent, type Stat } from './clipPlanner
 import { cutClip } from './cutter';
 import { detectEncoder } from './encoder';
 import type { HighlightProgress } from '../../shared/types';
+import { trackEvent } from '../analytics/umami';
+import { describeExecError } from '../analytics/diagnostics';
 
 export interface HighlightClip {
   file: string; // clips/ 안의 파일 이름
@@ -66,6 +68,7 @@ export async function buildHighlight(
   onProgress?.({ id, done: 0, total: clips.length, finished: false }); // 진행 상태 수정
 
   const results: HighlightClip[] = [];
+  let cutErrorReported = false; // 자르기 실패는 판마다 첫 번째 원인만 보낸다
   // 하나씩 순서대로 (동시에 돌리면 GPU를 나눠 써서 전체가 오히려 느려질 수 있음)
   for (const [i, clip] of clips.entries()) {
     const file = `clip-${String(i + 1).padStart(2, '0')}.mp4`; // clip-01.mp4
@@ -85,6 +88,17 @@ export async function buildHighlight(
     } catch (e) {
       // 이 클립만 건너뜀
       console.warn('[highlight] 클립 실패', file, (e as Error).message); // 이 클립만 건너뜀
+      if (!cutErrorReported) {
+        cutErrorReported = true;
+        trackEvent('desktop-highlight-error', {
+          stage: 'cut',
+          reason: 'ffmpeg-cut',
+          encoder: encoder.name,
+          clipIndex: i + 1, // 몇 번째 클립에서 처음 실패했는지
+          clipSec: Math.round(clip.end - clip.start),
+          ...describeExecError(e), // 종료 코드, 시간 초과 여부, ffmpeg 에러 줄
+        });
+      }
     }
   }
 
