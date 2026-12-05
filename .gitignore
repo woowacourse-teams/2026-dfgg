@@ -4,8 +4,19 @@ Thumbs.db
 
 # Editor
 .idea/
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 *.swp
+
+# AI tools
+.omc/
+.omx/
+
+# Docs
+*.md
+!/README.md
+!.github/*.md
 
 # Env
 .env
@@ -20,6 +31,7 @@ yarn-error.log*
 # Node
 node_modules/
 dist/
+dist-desktop/
 build/
 coverage/
 .vite/
@@ -31,3 +43,13 @@ out/
 *.jar
 *.war
 !gradle/wrapper/gradle-wrapper.jar
+release/
+
+umami-to-posthog/
+
+frontend/apps/desktop/resources/ffmpeg/
+
+frontend/apps/desktop/to-shorts.ps1
+
+frontend/apps/desktop/test-results/
+frontend/apps/desktop/playwright-report/
