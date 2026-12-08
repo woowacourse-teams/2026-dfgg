@@ -1,7 +1,7 @@
 {
   "uid": "dfgg-service-health",
   "title": "dfgg — 서비스 건강",
-  "description": "요구사항 ②의 화면. 앱 지표는 Prometheus, RDS는 CloudWatch, 로그는 CloudWatch Logs에서 온다. 시간 범위가 모든 패널에 공통이라 지표에서 본 이상을 로그에서 바로 따라갈 수 있다.",
+  "description": "요구사항 ②의 화면. 앱 지표는 Prometheus, RDS는 CloudWatch(환경에 맞는 인스턴스 하나), 로그는 CloudWatch Logs에서 온다. 시간 범위가 모든 패널에 공통이라 지표에서 본 이상을 로그에서 바로 따라갈 수 있다.",
   "tags": [
     "dfgg"
   ],
@@ -55,6 +55,24 @@
           "value": ""
         },
         "description": "앱의 설치 ID(X-Install-Id). 한 기기의 요청 흐름을 본다. 비우면 모든 요청을 보여 준다."
+      },
+      {
+        "name": "rds",
+        "label": "RDS",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "dfgg-prometheus"
+        },
+        "query": {
+          "query": "label_values(up{job=\"dfgg-node\", env=\"$env\"}, rds)",
+          "refId": "rds"
+        },
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "description": "환경별 RDS. 매핑은 prometheus.yml의 dfgg-node 타깃 rds 라벨에 있다."
       }
     ]
   },
@@ -1078,7 +1096,7 @@
     },
     {
       "type": "row",
-      "title": "RDS (CloudWatch)",
+      "title": "RDS (CloudWatch) $rds",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1115,31 +1133,11 @@
           "metricName": "CPUUtilization",
           "statistic": "Average",
           "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-prod"
+            "DBInstanceIdentifier": "$rds"
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "prod(서빙)",
-          "matchExact": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "dfgg-cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "namespace": "AWS/RDS",
-          "metricName": "CPUUtilization",
-          "statistic": "Average",
-          "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-main"
-          },
-          "period": "300",
-          "region": "ap-northeast-2",
-          "label": "main(수집·학습)",
+          "label": "$rds",
           "matchExact": true
         }
       ],
@@ -1196,31 +1194,11 @@
           "metricName": "DatabaseConnections",
           "statistic": "Maximum",
           "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-prod"
+            "DBInstanceIdentifier": "$rds"
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "prod(서빙)",
-          "matchExact": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "dfgg-cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "namespace": "AWS/RDS",
-          "metricName": "DatabaseConnections",
-          "statistic": "Maximum",
-          "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-main"
-          },
-          "period": "300",
-          "region": "ap-northeast-2",
-          "label": "main(수집·학습)",
+          "label": "$rds",
           "matchExact": true
         }
       ],
@@ -1276,31 +1254,11 @@
           "metricName": "FreeableMemory",
           "statistic": "Average",
           "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-prod"
+            "DBInstanceIdentifier": "$rds"
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "prod(서빙)",
-          "matchExact": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "dfgg-cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "namespace": "AWS/RDS",
-          "metricName": "FreeableMemory",
-          "statistic": "Average",
-          "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-main"
-          },
-          "period": "300",
-          "region": "ap-northeast-2",
-          "label": "main(수집·학습)",
+          "label": "$rds",
           "matchExact": true
         }
       ],
@@ -1329,7 +1287,7 @@
           "sort": "desc"
         }
       },
-      "description": "db.t4g.micro는 1GB다. main이 24시간 100MB 안팎으로 얇게 돈다."
+      "description": "db.t4g.micro는 1GB다. main(scheduling)이 24시간 100MB 안팎으로 얇게 돈다."
     },
     {
       "type": "timeseries",
@@ -1358,31 +1316,11 @@
           "metricName": "CPUCreditBalance",
           "statistic": "Average",
           "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-prod"
+            "DBInstanceIdentifier": "$rds"
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "prod(서빙)",
-          "matchExact": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "dfgg-cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "namespace": "AWS/RDS",
-          "metricName": "CPUCreditBalance",
-          "statistic": "Average",
-          "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-main"
-          },
-          "period": "300",
-          "region": "ap-northeast-2",
-          "label": "main(수집·학습)",
+          "label": "$rds",
           "matchExact": true
         }
       ],
@@ -1439,31 +1377,11 @@
           "metricName": "FreeStorageSpace",
           "statistic": "Average",
           "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-prod"
+            "DBInstanceIdentifier": "$rds"
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "prod(서빙)",
-          "matchExact": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "dfgg-cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "namespace": "AWS/RDS",
-          "metricName": "FreeStorageSpace",
-          "statistic": "Average",
-          "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-main"
-          },
-          "period": "300",
-          "region": "ap-northeast-2",
-          "label": "main(수집·학습)",
+          "label": "$rds",
           "matchExact": true
         }
       ],
