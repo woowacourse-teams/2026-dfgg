@@ -1,0 +1,128 @@
+name: BE Deploy Prod (reusable)
+
+# prod 두 서버(prod-a 2a, prod-b 2b)에 같은 이미지와 모델을 동시에 올린다.
+# 부르는 잡이 prod 동시 실행 그룹을 잡으므로, 이미지를 정하는 단계부터 두 서버 배포까지 다른 prod 실행이 끼어들지 않는다.
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: "배포할 이미지 (ghcr.io/...@sha256:... | current)"
+        required: true
+        type: string
+      model:
+        description: "모델 묶음 (ltr-YYMMDD[-N] | current). 비우면 prod-a의 켜진 슬롯 묶음을 두 서버에 쓴다"
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  # current와 빈 모델을 서버마다 풀면 한 서버만 다른 버전일 때 그 차이가 그대로 남으므로 한 번만 정한다.
+  # prod-a의 켜진 슬롯을 읽어야 할 때(current, 빈 모델)만 prod-a 러너를 쓴다. prod-a가 죽었으면
+  # image에 digest, model에 묶음 이름을 지정해 다시 실행하면 prod-a 없이 prod-b를 배포할 수 있다.
+  resolve:
+    runs-on: ${{ (inputs.image == 'current' || !inputs.model) && fromJSON('["self-hosted","dfgg-prod"]') || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.resolve.outputs.image }}
+      model: ${{ steps.resolve.outputs.model }}
+    steps:
+      - name: Resolve image and model
+        id: resolve
+        shell: bash
+        env:
+          IMAGE: ${{ inputs.image }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          set -euo pipefail
+          [[ "$IMAGE" == current || "$IMAGE" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]] || { echo "::error::Invalid image reference"; exit 1; }
+          image=$IMAGE
+          model=$MODEL
+
+          if [[ "$image" == current || -z "$model" ]]; then
+            port=$(grep -oE '127\.0\.0\.1:[0-9]+' /etc/nginx/conf.d/dfgg-upstream.conf | cut -d: -f2)
+            case "$port" in
+              8081) active=blue ;;
+              8082) active=green ;;
+              *) echo "::error::Unexpected upstream port: $port"; exit 1 ;;
+            esac
+
+            if [[ "$image" == current ]]; then
+              digests=$(XDG_RUNTIME_DIR="/run/user/$(id -u)" podman image inspect \
+                -f '{{range .RepoDigests}}{{println .}}{{end}}' "localhost/dfgg:$active")
+              image=$(grep -m1 -E '^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$' <<< "$digests") \
+                || { echo "::error::Cannot find the image of the active slot ($active)"; exit 1; }
+            fi
+
+            # 묶음이 없는 슬롯이면 비운 채로 넘겨 두 서버 모두 app-config/model.json을 쓴다.
+            if [[ -z "$model" && -L "/opt/dfgg/$active/model" ]]; then
+              model=$(basename "$(readlink -f "/opt/dfgg/$active/model")")
+            fi
+          fi
+
+          # 모델 current는 두 서버가 같은 current.json을 읽으므로 그대로 넘긴다.
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "model=$model" >> "$GITHUB_OUTPUT"
+          echo "image: $image"
+          echo "model: ${model:-app-config/model.json}"
+
+  # 서버마다 블루-그린이라 새 슬롯이 준비될 때까지 이전 슬롯이 계속 응답한다. 동시에 해도 내려가는 서버가 없고,
+  # 두 서버의 버전이 섞이는 시간이 전환 시각 차이(몇 초)로 줄어든다.
+  deploy-a:
+    needs: resolve
+    uses: ./.github/workflows/be-deploy-container.yml
+    with:
+      runner-label: dfgg-prod
+      profile: prod
+      image: ${{ needs.resolve.outputs.image }}
+      model: ${{ needs.resolve.outputs.model }}
+
+  deploy-b:
+    needs: resolve
+    uses: ./.github/workflows/be-deploy-container.yml
+    with:
+      runner-label: dfgg-prod-b
+      profile: prod
+      image: ${{ needs.resolve.outputs.image }}
+      model: ${{ needs.resolve.outputs.model }}
+
+  notify-a-failure:
+    needs: deploy-a
+    if: ${{ always() && contains(fromJSON('["failure","cancelled"]'), needs.deploy-a.result) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Notify Slack
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          DEPLOY_ENV: prod-a
+          DEPLOY_STAGE: deploy
+          JOB_RESULT: ${{ needs.deploy-a.result }}
+          RECOVERY: ${{ needs.deploy-a.outputs.recovery }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/notify-deploy-failure.sh
+
+  notify-b-failure:
+    needs: deploy-b
+    if: ${{ always() && contains(fromJSON('["failure","cancelled"]'), needs.deploy-b.result) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Notify Slack
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          DEPLOY_ENV: prod-b
+          DEPLOY_STAGE: deploy
+          JOB_RESULT: ${{ needs.deploy-b.result }}
+          RECOVERY: ${{ needs.deploy-b.outputs.recovery }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/notify-deploy-failure.sh
