@@ -1137,7 +1137,7 @@
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "$rds",
+          "label": "${PROP('Dim.DBInstanceIdentifier')}",
           "matchExact": true
         }
       ],
@@ -1198,7 +1198,7 @@
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "$rds",
+          "label": "${PROP('Dim.DBInstanceIdentifier')}",
           "matchExact": true
         }
       ],
@@ -1258,7 +1258,7 @@
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "$rds",
+          "label": "${PROP('Dim.DBInstanceIdentifier')}",
           "matchExact": true
         }
       ],
@@ -1320,7 +1320,7 @@
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "$rds",
+          "label": "${PROP('Dim.DBInstanceIdentifier')}",
           "matchExact": true
         }
       ],
@@ -1381,7 +1381,7 @@
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "$rds",
+          "label": "${PROP('Dim.DBInstanceIdentifier')}",
           "matchExact": true
         }
       ],
