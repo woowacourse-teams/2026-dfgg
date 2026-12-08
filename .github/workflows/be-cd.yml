@@ -179,11 +179,29 @@ jobs:
       image: ${{ inputs.image || needs.image.outputs.image }}
       model: ${{ inputs.model }}
 
+  # 이중화 두 번째 서버(2b). prod-a가 성공한 뒤에만 올려 두 서버가 동시에 내려가지 않게 한다.
+  # current와 빈 모델은 prod-a에서 풀어낸 digest와 묶음 이름을 그대로 받아 두 서버를 같게 맞춘다.
+  deploy-prod-b:
+    needs: deploy-prod
+    if: ${{ !cancelled() && needs.deploy-prod.result == 'success' }}
+    concurrency:
+      group: dfgg-backend-deployment-prod-b
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/be-deploy-container.yml
+    with:
+      runner-label: dfgg-prod-b
+      profile: prod
+      image: ${{ needs.deploy-prod.outputs.image }}
+      model: ${{ needs.deploy-prod.outputs.model }}
+
   # prod가 묶음 이름으로 배포되면 current.json을 그 묶음으로 바꾼다. dev와 prod는 같은 모델을 쓰고,
   # 재학습은 current.json의 묶음과 비교한다. S3 쓰기 권한이 있는 scheduling 러너(ec2-project)에서 한다.
   record-model:
-    needs: deploy-prod
-    if: ${{ !cancelled() && needs.deploy-prod.result == 'success' && startsWith(inputs.model, 'ltr-') }}
+    needs: [ deploy-prod, deploy-prod-b ]
+    if: ${{ !cancelled() && needs.deploy-prod-b.result == 'success' && startsWith(inputs.model, 'ltr-') }}
     runs-on: [ self-hosted, dfgg-scheduling ]
     timeout-minutes: 5
     steps:
@@ -267,5 +285,24 @@ jobs:
           DEPLOY_STAGE: deploy
           JOB_RESULT: ${{ needs.deploy-prod.result }}
           RECOVERY: ${{ needs.deploy-prod.outputs.recovery }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/notify-deploy-failure.sh
+
+  notify-prod-b-failure:
+    needs: [ deploy-prod-b ]
+    if: ${{ always() && contains(fromJSON('["failure","cancelled"]'), needs.deploy-prod-b.result) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Notify Slack
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          DEPLOY_ENV: prod-b
+          DEPLOY_STAGE: deploy
+          JOB_RESULT: ${{ needs.deploy-prod-b.result }}
+          RECOVERY: ${{ needs.deploy-prod-b.outputs.recovery }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: .github/scripts/notify-deploy-failure.sh
