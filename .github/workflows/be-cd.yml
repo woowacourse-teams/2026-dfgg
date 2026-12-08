@@ -160,12 +160,58 @@ jobs:
           MODEL: ${{ inputs.model }}
         run: echo "prod 배포 승인됨 (image=${IMAGE:-이번 빌드}, model=${MODEL:-켜진 슬롯 묶음}). 체류 검증이 끝나면 배포가 시작된다."
 
-  # dev에서 5분 검증을 통과한 것과 같은 digest를 prod에 올린다. prod 롤백은 지정한 이미지를 올린다.
-  deploy-prod:
+  # prod 두 서버에 올릴 이미지와 모델을 prod-a에서 한 번만 정한다. current와 빈 모델을 서버마다 풀면
+  # 한 서버만 다른 버전일 때 그 차이가 그대로 남는다.
+  resolve-prod:
     needs: [ image, approve-prod, verify-dev ]
     if: >-
       ${{ !cancelled() && needs.approve-prod.result == 'success'
       && (needs.verify-dev.result == 'success' || (inputs.image && inputs.target == 'prod')) }}
+    runs-on: [ self-hosted, dfgg-prod ]
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.resolve.outputs.image }}
+      model: ${{ steps.resolve.outputs.model }}
+    steps:
+      - name: Resolve image and model from prod-a
+        id: resolve
+        shell: bash
+        env:
+          IMAGE: ${{ inputs.image || needs.image.outputs.image }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          set -euo pipefail
+          port=$(grep -oE '127\.0\.0\.1:[0-9]+' /etc/nginx/conf.d/dfgg-upstream.conf | cut -d: -f2)
+          case "$port" in
+            8081) active=blue ;;
+            8082) active=green ;;
+            *) echo "::error::Unexpected upstream port: $port"; exit 1 ;;
+          esac
+
+          image=$IMAGE
+          if [[ "$image" == current ]]; then
+            digests=$(XDG_RUNTIME_DIR="/run/user/$(id -u)" podman image inspect \
+              -f '{{range .RepoDigests}}{{println .}}{{end}}' "localhost/dfgg:$active")
+            image=$(grep -m1 -E '^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$' <<< "$digests") \
+              || { echo "::error::Cannot find the image of the active slot ($active)"; exit 1; }
+          fi
+
+          # current는 두 서버가 같은 current.json을 읽으므로 그대로 넘긴다.
+          model=$MODEL
+          if [[ -z "$model" && -L "/opt/dfgg/$active/model" ]]; then
+            model=$(basename "$(readlink -f "/opt/dfgg/$active/model")")
+          fi
+
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "model=$model" >> "$GITHUB_OUTPUT"
+          echo "image: $image"
+          echo "model: ${model:-app-config/model.json}"
+
+  # 두 서버를 동시에 올린다. 서버마다 블루-그린이라 새 슬롯이 준비될 때까지 이전 슬롯이 계속 응답하므로
+  # 동시에 해도 내려가는 서버가 없고, 두 서버의 버전이 섞이는 시간이 전환 몇 초로 줄어든다.
+  deploy-prod:
+    needs: resolve-prod
+    if: ${{ !cancelled() && needs.resolve-prod.result == 'success' }}
     concurrency:
       group: dfgg-backend-deployment-prod
       cancel-in-progress: false
@@ -176,14 +222,12 @@ jobs:
     with:
       runner-label: dfgg-prod
       profile: prod
-      image: ${{ inputs.image || needs.image.outputs.image }}
-      model: ${{ inputs.model }}
+      image: ${{ needs.resolve-prod.outputs.image }}
+      model: ${{ needs.resolve-prod.outputs.model }}
 
-  # 이중화 두 번째 서버(2b). prod-a가 성공한 뒤에만 올려 두 서버가 동시에 내려가지 않게 한다.
-  # current와 빈 모델은 prod-a에서 풀어낸 digest와 묶음 이름을 그대로 받아 두 서버를 같게 맞춘다.
   deploy-prod-b:
-    needs: deploy-prod
-    if: ${{ !cancelled() && needs.deploy-prod.result == 'success' }}
+    needs: resolve-prod
+    if: ${{ !cancelled() && needs.resolve-prod.result == 'success' }}
     concurrency:
       group: dfgg-backend-deployment-prod-b
       cancel-in-progress: false
@@ -194,14 +238,16 @@ jobs:
     with:
       runner-label: dfgg-prod-b
       profile: prod
-      image: ${{ needs.deploy-prod.outputs.image }}
-      model: ${{ needs.deploy-prod.outputs.model }}
+      image: ${{ needs.resolve-prod.outputs.image }}
+      model: ${{ needs.resolve-prod.outputs.model }}
 
   # prod가 묶음 이름으로 배포되면 current.json을 그 묶음으로 바꾼다. dev와 prod는 같은 모델을 쓰고,
   # 재학습은 current.json의 묶음과 비교한다. S3 쓰기 권한이 있는 scheduling 러너(ec2-project)에서 한다.
   record-model:
     needs: [ deploy-prod, deploy-prod-b ]
-    if: ${{ !cancelled() && needs.deploy-prod-b.result == 'success' && startsWith(inputs.model, 'ltr-') }}
+    if: >-
+      ${{ !cancelled() && needs.deploy-prod.result == 'success' && needs.deploy-prod-b.result == 'success'
+      && startsWith(inputs.model, 'ltr-') }}
     runs-on: [ self-hosted, dfgg-scheduling ]
     timeout-minutes: 5
     steps:
