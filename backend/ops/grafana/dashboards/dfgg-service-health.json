@@ -1500,6 +1500,134 @@
           "expression": "fields @timestamp, @message, level, traceId, installId\n| filter @logStream like \"app-\" and logger_name = \"dfgg.common.logging.RequestLoggingFilter\"\n| filter @message like \"$traceId\" and @message like \"$installId\"\n| sort @timestamp desc\n| limit 200"
         }
       ]
+    },
+    {
+      "type": "row",
+      "title": "사용자 흐름 (installId)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 89
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "최근 요청한 기기",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "dfgg-cloudwatch"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 8,
+        "x": 0,
+        "y": 90
+      },
+      "description": "시간 범위 안에 요청을 보낸 설치 ID를 마지막 요청 순으로 보여 준다. 설치 ID를 누르면 오른쪽 패널이 그 기기의 흐름으로 바뀐다.\n헤더를 보내지 않는 옛 앱(none)과 형식이 틀린 값(invalid)은 뺀다.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "installId"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "이 기기의 흐름 보기",
+                    "url": "/d/dfgg-service-health?var-env=${env}&var-installId=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_seen"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "last_seen",
+            "desc": true
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "dfgg-cloudwatch"
+          },
+          "queryMode": "Logs",
+          "region": "ap-northeast-2",
+          "logGroups": [
+            {
+              "arn": "/dfgg/$env",
+              "name": "/dfgg/$env"
+            }
+          ],
+          "expression": "filter @logStream like \"app-\" and logger_name = \"dfgg.common.logging.RequestLoggingFilter\" and installId not in [\"none\", \"invalid\"]\n| stats count(*) as requests, max(@timestamp) as last_seen, latest(clientVersion) as version by installId\n| sort last_seen desc\n| limit 50"
+        }
+      ]
+    },
+    {
+      "type": "logs",
+      "title": "사용자 흐름 (기기 하나의 요청과 응답, 시간순)",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "dfgg-cloudwatch"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 16,
+        "x": 8,
+        "y": 90
+      },
+      "description": "위의 installId 입력칸에 넣은 기기 하나가 보낸 요청을 오래된 것부터 보여 준다. 200 응답과 WARN, ERROR가 한 흐름에 섞여 나온다.\n입력칸이 비어 있으면 아무것도 나오지 않는다. 왼쪽 표에서 설치 ID를 누르면 채워진다.\nreq, res 본문은 줄의 traceId를 위 traceId 입력칸에 넣고 위쪽 요청 추적 패널에서 본다.",
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Ascending"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "dfgg-cloudwatch"
+          },
+          "queryMode": "Logs",
+          "region": "ap-northeast-2",
+          "logGroups": [
+            {
+              "arn": "/dfgg/$env",
+              "name": "/dfgg/$env"
+            }
+          ],
+          "expression": "fields @timestamp, level, message, status, duration_ms, clientVersion, traceId\n| filter @logStream like \"app-\" and installId = \"$installId\"\n| fields concat(level, \" \", message) as line\n| display @timestamp, line, status, duration_ms, clientVersion, traceId\n| sort @timestamp asc\n| limit 500"
+        }
+      ]
     }
   ],
   "schemaVersion": 39
