@@ -5,7 +5,7 @@ on:
   workflow_call:
     inputs:
       runner-label:
-        description: "대상 self-hosted 러너 라벨 (dfgg-dev | dfgg-scheduling | dfgg-prod)"
+        description: "대상 self-hosted 러너 라벨 (dfgg-dev | dfgg-scheduling | dfgg-prod | dfgg-prod-b)"
         required: true
         type: string
       profile:
@@ -25,6 +25,12 @@ on:
       recovery:
         description: "전환 단계 실패 시 복구 결과 (restored | new-slot-active | uncertain). 전환 전에 멈췄으면 비어 있다"
         value: ${{ jobs.deploy.outputs.recovery }}
+      image:
+        description: "실제로 배포한 이미지 digest. current를 풀어낸 값이라 다음 서버에 그대로 넘긴다"
+        value: ${{ jobs.deploy.outputs.image }}
+      model:
+        description: "실제로 배포한 모델 묶음 이름. 묶음 없이 app-config/model.json을 썼으면 비어 있다"
+        value: ${{ jobs.deploy.outputs.model }}
 
 permissions:
   contents: read
@@ -36,6 +42,8 @@ jobs:
     timeout-minutes: 30
     outputs:
       recovery: ${{ steps.switch.outputs.recovery }}
+      image: ${{ steps.resolve.outputs.image }}
+      model: ${{ steps.resolve.outputs.model }}
     env:
       IMAGE: ${{ inputs.image }}
       PROFILE: ${{ inputs.profile }}
@@ -78,6 +86,7 @@ jobs:
 
       # current는 켜진 슬롯에서 찾는다. 모델은 묶음을 받아 검증해 두고, 슬롯 연결은 전환 단계에서 한다.
       - name: Resolve image and model
+        id: resolve
         run: |
           set -euo pipefail
           port=$(grep -oE '127\.0\.0\.1:[0-9]+' /etc/nginx/conf.d/dfgg-upstream.conf | cut -d: -f2)
@@ -96,6 +105,7 @@ jobs:
               || { echo "::error::Cannot find the image of the active slot ($active)"; exit 1; }
           fi
           echo "DEPLOY_IMAGE=$resolved" >> "$GITHUB_ENV"
+          echo "image=$resolved" >> "$GITHUB_OUTPUT"
           echo "image: $resolved"
 
           name=$MODEL
@@ -107,6 +117,7 @@ jobs:
           if [[ -z "$name" ]]; then
             jq -e -s 'length == 1 and (.[0] | type == "object")' "$APP_CONFIG/model.json" > /dev/null
             echo "MODEL_DIR=" >> "$GITHUB_ENV"
+            echo "model=" >> "$GITHUB_OUTPUT"
             echo "model: $APP_CONFIG/model.json (no bundle)"
             exit 0
           fi
@@ -116,6 +127,7 @@ jobs:
           [[ "$dir" =~ ^/opt/dfgg/models/ltr-[0-9]{6}(-[0-9]+)?$ && -d "$dir" ]] \
             || { echo "::error::Model bundle was not installed: $dir"; exit 1; }
           echo "MODEL_DIR=$dir" >> "$GITHUB_ENV"
+          echo "model=$(basename "$dir")" >> "$GITHUB_OUTPUT"
           echo "model: $dir"
 
       # 저장소가 관리하는 nginx 설정만 설치한다.
