@@ -7,7 +7,7 @@
 | ------------- | ----------------- | ----------------------------------------------------------- |
 | 인스턴스      | t4g.micro         | t4g.small                                                   |
 | 도메인        | 없음 (IP 로 접속) | dfgg.pro, www.dfgg.pro (HTTPS)                              |
-| 백엔드 프록시 | 없음              | `/api/recommendations`, `/feedback` → `43.203.222.190:8080` |
+| 백엔드 프록시 | 없음              | `/api/recommendations`, `/feedback` → `https://api.dfgg.pro` (ALB) |
 | 그 밖에       | 없음              | Sentry → Slack 중계 (`dfgg-sentry-relay`, 127.0.0.1:9100)   |
 
 AMI 는 arm64 라서 **t4g** 계열만 뜬다.
