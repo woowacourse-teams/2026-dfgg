@@ -16,7 +16,7 @@ public record AssetProperties(S3 s3) {
         requireText(s3.region(), "assets.s3.region");
     }
 
-    /** @param version 이미지를 올린 버전 폴더({@code riot.version}) */
+    /** @param version 이미지를 올린 버전 폴더(서빙 패치) */
     public ImageUrls imageUrls(String version) {
         return new ImageUrls(s3.bucket(), s3.region(), version);
     }
