@@ -1,6 +1,6 @@
 name: BE Patch Pipeline (nightly)
 
-# 매일 03:00 KST: main 집계·칼바람 동기화 → 덤프 → dev 교체 → (패치 창이 바뀌면) dev 재기동 → prod 교체 → (바뀌면) prod 재기동 승인 요청.
+# 매일 03:00 KST: main 집계·칼바람 동기화 → (새 패치면) 아이콘 동기화 → 덤프 → dev 교체 → (패치 창이 바뀌면) dev 재기동 → prod 교체 → (바뀌면) prod 재기동 승인 요청.
 # 화·토에는 재학습 여부를 판단한다.
 # 재사용 워크플로다. GitHub 예약 실행은 기본 브랜치(dev)의 파일만 돌기 때문에, dev에 둔 트리거
 # (be-patch-pipeline-trigger.yml)가 매일 이 파일을 BE/dev 기준으로 부른다. 파이프라인 수정은 BE/dev에서만 한다.
@@ -51,6 +51,11 @@ jobs:
           code=$(curl --noproxy '*' -sS --max-time 900 -o /tmp/aram-sync.json -w '%{http_code}' -X POST "http://127.0.0.1:$port/admin/aram-mayhem/sync")
           [[ "$code" =~ ^2 ]] || { echo "::warning::ARAM Mayhem sync returned $code: $(head -c 300 /tmp/aram-sync.json)"; exit 1; }
           echo "ARAM Mayhem sync: $code"
+      # Data Dragon에 새 패치가 나왔는데 S3에 그 패치 아이콘이 없으면 카탈로그를 동기화해 만든다.
+      # 실패해도 앱이 기동 때 이전 패치 폴더로 물러나므로 복제는 계속하고, 다음 날 다시 시도한다.
+      - name: Sync icons for a new patch
+        continue-on-error: true
+        run: backend/ops/pipeline/sync-icons.sh || { echo "::warning::icon sync failed; serving falls back to the previous patch icons"; exit 1; }
 
   dump:
     needs: aggregate
