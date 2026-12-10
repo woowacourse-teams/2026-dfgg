@@ -17,6 +17,8 @@ import dfgg.application.recommend.MultiBuildRecommendationService;
 import dfgg.application.recommend.NextItemRecommendationService;
 import dfgg.application.recommend.NextItemRecommendationV4Service;
 import dfgg.application.recommend.RecommendationService;
+import dfgg.application.recommend.ServingPatch;
+import dfgg.application.recommend.ServingPatchFixture;
 import dfgg.application.recommend.component.ComponentCandidateFeatures;
 import dfgg.application.recommend.component.ComponentRecommendationQuery;
 import dfgg.application.recommend.component.ComponentRecommendationRuntime;
@@ -74,7 +76,7 @@ class ComponentRuntimeConfigurationTest {
                         ComponentRuntimeConfiguration.class, CoreComponentRecommendationService.class,
                         ComponentTrainingDataService.class, RecommendationController.class)
                 .withBean(RestClient.Builder.class, () -> builders)
-                .withBean(LeagueOfLegendsVersionProperties.class, () -> new LeagueOfLegendsVersionProperties("16.18"))
+                .withBean(ServingPatch.class, () -> ServingPatchFixture.fixed("16.18"))
                 .withBean(NextItemRecommendationService.class, () -> core)
                 .withBean(RecommendationService.class, () -> mock(RecommendationService.class))
                 .withBean(MultiBuildRecommendationService.class, () -> mock(MultiBuildRecommendationService.class))

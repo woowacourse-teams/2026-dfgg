@@ -35,7 +35,6 @@ import dfgg.common.exception.NextItemRecommendationNotFoundException;
 import dfgg.domain.champion.Champion;
 import dfgg.domain.champion.ChampionPosition;
 import dfgg.domain.image.ImageUrls;
-import dfgg.infrastructure.config.LeagueOfLegendsVersionProperties;
 import dfgg.infrastructure.external.dto.ItemResponse;
 import dfgg.presentation.dto.ChampionDto;
 import dfgg.presentation.dto.ChampionRefDto;
@@ -529,7 +528,7 @@ class NextItemRecommendationV4ServiceTest {
     private NextItemRecommendationV4Service service(ComponentRecommendationRuntime runtime,
             dfgg.application.recommend.situational.SituationalComponentRuntime situational) {
         return new NextItemRecommendationV4Service(core, runtime, champions, positions, compositions,
-                new ComponentPurchaseBundleMapper(images), new LeagueOfLegendsVersionProperties("16.18"),
+                new ComponentPurchaseBundleMapper(images), ServingPatchFixture.fixed("16.18"),
                 situational, new dfgg.application.recommend.situational.SituationalItemMapper(images, new ItemTraitCatalog()),
                 meterRegistry);
     }
