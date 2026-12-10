@@ -10,6 +10,7 @@ import { broadcastToAllWindows } from '../ipc/broadcast';
 import { cleanupSession, enforceLimit, hasEnoughSpace } from './storage';
 import { saveMatchInfo } from './matchInfo';
 import { trackEvent } from '../analytics/umami';
+import { encoderFailureData } from './encoder';
 
 let sessionDir: string | null = null; // 이번 판 세션 폴더 (녹화 시작 시 생성)
 
@@ -70,7 +71,7 @@ async function start() {
     startEventCollector(session.dir);
     void saveMatchInfo(session.dir);
   } else {
-    trackEvent('desktop-highlight-skip', { reason: 'no-encoder' }); // 쓸 수 있는 인코더 없음
+    trackEvent('desktop-highlight-skip', { reason: 'no-encoder', ...encoderFailureData() }); // 쓸 수 있는 인코더 없음 + 후보별 실패 이유
     return;
   }
 }

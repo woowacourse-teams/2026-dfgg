@@ -7,6 +7,8 @@ import type WebSocket from 'ws';
 import { reportError } from '../sentry';
 import { broadcastToAllWindows } from '../ipc/broadcast';
 import { handleChampSelectSession } from '../champSelect/champSelect';
+import { trackEvent } from '../analytics/umami';
+import { createOnce, errorCode, toMessage } from '../analytics/diagnostics';
 
 const WAIT_FOR_CLIENT_MS = 3000; // 롤이 꺼져 있을 때
 const MIN_RETRY_MS = 1000; // 연결 실패 백오프 시작
@@ -17,6 +19,48 @@ let retryDelay = MIN_RETRY_MS;
 let port: string | null = null;
 let activeSocket: WebSocket | null = null;
 let stopped: boolean = false;
+let failStreak = 0; // 연속으로 연결에 실패한 횟수 (연결되면 0)
+
+// 롤 클라이언트가 막 켜지는 중이면 몇 번 실패하다 붙는 게 정상이라, 이 횟수부터 실패로 본다.
+const REPORT_AFTER_FAILS = 3;
+// 끊긴 뒤 이 시간 뒤에도 같은 포트의 lockfile 이 있으면 클라이언트는 켜져 있는데 연결만 끊긴 것
+const CLIENT_ALIVE_CHECK_MS = 3000;
+const firstTime = createOnce();
+
+type FailureInfo = {
+  stage: 'handshake' | 'connected'; // 연결 전 실패인지, 연결됐다가 끊겼는지
+  error: unknown;
+  closeCode?: number;
+  connectedSec?: number;
+};
+
+function reportConnectionFailure({ stage, error, closeCode, connectedSec }: FailureInfo) {
+  const code = errorCode(error) ?? (closeCode === undefined ? undefined : `close-${closeCode}`);
+  if (!firstTime(`${stage}:${code}`)) return;
+
+  trackEvent('desktop-error', {
+    type: 'lcu-connection',
+    stage,
+    code, // ECONNREFUSED, ECONNRESET, close-1006 등
+    message: error === undefined ? undefined : toMessage(error), // 예) Unexpected server response: 403
+    closeCode,
+    connectedSec,
+    failStreak,
+  });
+}
+
+// 끊긴 소켓 하나에 대해 실패로 기록할지 판단한다.
+function handleSocketFailure(failedPort: string, info: FailureInfo) {
+  if (info.stage === 'handshake') {
+    if (failStreak >= REPORT_AFTER_FAILS) reportConnectionFailure(info);
+    return;
+  }
+  // 롤을 끄면 소켓도 끊기므로, 잠시 뒤에도 같은 클라이언트가 떠 있을 때만 실패로 본다.
+  setTimeout(() => {
+    if (stopped) return; // 앱 종료 중
+    if (getLockfileContent()?.port === failedPort) reportConnectionFailure(info);
+  }, CLIENT_ALIVE_CHECK_MS);
+}
 
 function scheduleRetry(interval: number) {
   if (stopped) return;
@@ -35,6 +79,7 @@ async function syncInitialPhase(ws: WebSocket, attemptsLeft = 3) {
     if (ws !== activeSocket) return;
 
     retryDelay = MIN_RETRY_MS;
+    failStreak = 0;
     setLcuStatus('connected');
 
     try {
@@ -88,6 +133,12 @@ function connect() {
   });
   activeSocket = ws;
 
+  const socketPort = lockfile.port;
+  let openedAt: number | null = null;
+  let lastError: unknown;
+  let closeCode: number | undefined;
+  ws.once('open', () => (openedAt = Date.now()));
+
   let cleanedUp = false;
   const cleanup = () => {
     if (cleanedUp) return;
@@ -99,6 +150,14 @@ function connect() {
     if (ws !== activeSocket) return;
     activeSocket = null;
 
+    if (openedAt === null) failStreak++;
+    handleSocketFailure(socketPort, {
+      stage: openedAt === null ? 'handshake' : 'connected',
+      error: lastError,
+      closeCode,
+      connectedSec: openedAt === null ? undefined : Math.round((Date.now() - openedAt) / 1000),
+    });
+
     setLcuStatus('disconnected');
     scheduleRetry(retryDelay);
     retryDelay = Math.min(retryDelay * 2, MAX_RETRY_MS);
@@ -106,8 +165,14 @@ function connect() {
 
   syncInitialPhase(ws);
 
-  ws.on('error', cleanup);
-  ws.on('close', cleanup);
+  ws.on('error', (error) => {
+    lastError = error;
+    cleanup();
+  });
+  ws.on('close', (code) => {
+    closeCode = code;
+    cleanup();
+  });
 }
 
 // lcu 연결 시작 함수
