@@ -1,0 +1,9 @@
+# dfgg/사용자 흐름 (installId)
+# 로그 그룹: /dfgg/prod 또는 /dfgg/dev
+# 기기 하나가 보낸 요청을 오래된 것부터 본다. 200 응답과 WARN, ERROR가 한 흐름에 섞여 나온다.
+# req, res 본문은 request-trace.query에서 traceId로 본다.
+# 아래 "..."를 앱의 설치 ID로 바꾼다. 설치 ID는 user-recent-installs.query로 찾는다.
+fields @timestamp, level, message, status, duration_ms, clientVersion, traceId
+| filter @logStream like "app-" and installId = "..."
+| sort @timestamp asc
+| limit 500

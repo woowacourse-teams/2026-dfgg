@@ -9,8 +9,8 @@ scrape_configs:
   - job_name: dfgg-app
     metrics_path: /blue
     static_configs:
-      # production
-      - targets: [ "10.0.0.101:9090" ]
+      # production (prod-a 2a, prod-b 2b)
+      - targets: [ "10.0.0.101:9090", "10.0.3.117:9090" ]
         labels: { env: prod, slot: blue }
       # dev
       - targets: [ "10.0.0.141:9090" ]
@@ -25,24 +25,25 @@ scrape_configs:
   - job_name: dfgg-app-green
     metrics_path: /green
     static_configs:
-      - targets: [ "10.0.0.101:9090" ]
+      - targets: [ "10.0.0.101:9090", "10.0.3.117:9090" ]
         labels: { env: prod, slot: green }
       - targets: [ "10.0.0.141:9090" ]
         labels: { env: dev, slot: green }
       - targets: [ "10.0.0.74:9090" ]
         labels: { env: scheduling, slot: green }
 
+  # rds: 그 환경 앱이 붙는 RDS. 대시보드 RDS 패널이 이 라벨로 DBInstanceIdentifier를 고른다.
   - job_name: dfgg-node
     metrics_path: /node
     static_configs:
-      - targets: [ "10.0.0.101:9090" ]
-        labels: { env: prod }
+      - targets: [ "10.0.0.101:9090", "10.0.3.117:9090" ]
+        labels: { env: prod, rds: dfgg-db-prod }
       - targets: [ "10.0.0.141:9090" ]
-        labels: { env: dev }
+        labels: { env: dev, rds: dfgg-db-dev }
       - targets: [ "10.0.0.74:9090" ]
-        labels: { env: scheduling }
+        labels: { env: scheduling, rds: dfgg-db-main }
       - targets: [ "10.0.0.160:9090" ]
-        labels: { env: perf }
+        labels: { env: perf, rds: dfgg-db-perf }
 
   - job_name: dfgg-monitoring
     static_configs:

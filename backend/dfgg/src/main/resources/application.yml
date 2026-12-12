@@ -220,3 +220,6 @@ assets:
   s3:
     bucket: "${ASSETS_S3_BUCKET:}"
     region: "${ASSETS_S3_REGION:ap-northeast-2}"
+  # 서빙 패치 아이콘 폴더가 S3에 없으면 이전 패치 폴더로 물러난다(기동 때 한 번 확인).
+  icon-fallback:
+    enabled: "${ASSETS_ICON_FALLBACK_ENABLED:true}"

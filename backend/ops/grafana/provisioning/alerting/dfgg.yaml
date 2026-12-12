@@ -327,6 +327,179 @@ groups:
           dashboard: Grafana → dfgg 폴더 → dfgg — 서비스 건강
         noDataState: OK
         execErrState: Error
+      - uid: dfgg-alb-unhealthy-target
+        title: ALB 대상 이탈 (prod)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: dfgg-cloudwatch
+            model:
+              refId: A
+              queryMode: Metrics
+              metricQueryType: 0
+              metricEditorMode: 0
+              namespace: AWS/ApplicationELB
+              metricName: UnHealthyHostCount
+              statistic: Maximum
+              dimensions:
+                LoadBalancer: app/dfgg-alb/2fe3449da14a7201
+                TargetGroup: targetgroup/dfgg-prod-tg/a36dea9c4192eece
+              period: '60'
+              region: ap-northeast-2
+              matchExact: true
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings:
+                mode: dropNN
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0
+        for: 2m
+        labels:
+          env: prod
+          severity: warning
+        annotations:
+          summary: 'dfgg-prod-tg에 unhealthy 대상이 있습니다. 남은 서버로 서비스는 되지만 이중화가 깨진 상태입니다. EC2 > 대상 그룹 > 대상 탭에서 어느 서버인지 보고, 그 서버의 /healthz와 readiness를 확인합니다.'
+          dashboard: Grafana → dfgg 폴더 → dfgg — 서비스 건강
+        noDataState: OK
+        execErrState: Error
+      - uid: dfgg-alb-no-healthy-target
+        title: ALB 정상 대상 없음 (prod)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: dfgg-cloudwatch
+            model:
+              refId: A
+              queryMode: Metrics
+              metricQueryType: 0
+              metricEditorMode: 0
+              namespace: AWS/ApplicationELB
+              metricName: HealthyHostCount
+              statistic: Minimum
+              dimensions:
+                LoadBalancer: app/dfgg-alb/2fe3449da14a7201
+                TargetGroup: targetgroup/dfgg-prod-tg/a36dea9c4192eece
+              period: '60'
+              region: ap-northeast-2
+              matchExact: true
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings:
+                mode: dropNN
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: lt
+                    params:
+                      - 1
+        for: 1m
+        labels:
+          env: prod
+          severity: critical
+        annotations:
+          summary: 'dfgg-prod-tg에 healthy 대상이 하나도 없습니다. ALB로 들어오는 요청이 모두 실패하거나 unhealthy 서버로 그대로 갑니다. DB 장애처럼 두 서버에 함께 걸린 원인을 먼저 의심합니다.'
+          dashboard: Grafana → dfgg 폴더 → dfgg — 서비스 건강
+        noDataState: OK
+        execErrState: Error
+      - uid: dfgg-alb-5xx
+        title: ALB 5xx 응답 발생 (prod)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 1800
+              to: 0
+            datasourceUid: dfgg-cloudwatch
+            model:
+              refId: A
+              queryMode: Metrics
+              metricQueryType: 0
+              metricEditorMode: 0
+              namespace: AWS/ApplicationELB
+              metricName: HTTPCode_ELB_5XX_Count
+              statistic: Sum
+              dimensions:
+                LoadBalancer: app/dfgg-alb/2fe3449da14a7201
+              period: '300'
+              region: ap-northeast-2
+              matchExact: true
+          - refId: B
+            relativeTimeRange:
+              from: 1800
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings:
+                mode: dropNN
+          - refId: C
+            relativeTimeRange:
+              from: 1800
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 10
+        for: 5m
+        labels:
+          env: prod
+          severity: warning
+        annotations:
+          summary: 'ALB가 직접 만든 5xx(502/503/504)가 5분에 10건을 넘었습니다. 서버까지 가지 못한 요청이라 Nginx 로그와 앱 지표에는 남지 않습니다. 대상 상태와 서버 응답 시간을 확인합니다.'
+          dashboard: Grafana → dfgg 폴더 → dfgg — 서비스 건강
+        noDataState: OK
+        execErrState: Error
 contactPoints:
   - orgId: 1
     name: dfgg-slack

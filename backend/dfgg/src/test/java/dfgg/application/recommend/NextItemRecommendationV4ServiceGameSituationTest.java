@@ -31,7 +31,6 @@ import dfgg.domain.champion.Champion;
 import dfgg.domain.image.ImageUrls;
 import dfgg.domain.item.trait.ItemTraitCatalog;
 import dfgg.domain.language.Language;
-import dfgg.infrastructure.config.LeagueOfLegendsVersionProperties;
 import dfgg.infrastructure.external.dto.ItemResponse;
 import dfgg.presentation.dto.ChampionDto;
 import dfgg.presentation.dto.RecommendationDescription;
@@ -90,7 +89,7 @@ class NextItemRecommendationV4ServiceGameSituationTest {
 
     private NextItemRecommendationV4Service service(ComponentRecommendationRuntime runtime) {
         return new NextItemRecommendationV4Service(core, runtime, champions, mock(ChampionPositionReader.class), compositions,
-                new ComponentPurchaseBundleMapper(images), new LeagueOfLegendsVersionProperties("16.18"),
+                new ComponentPurchaseBundleMapper(images), ServingPatchFixture.fixed("16.18"),
                 SituationalComponentRuntime.disabled(), new SituationalItemMapper(images, new ItemTraitCatalog()),
                 meterRegistry);
     }

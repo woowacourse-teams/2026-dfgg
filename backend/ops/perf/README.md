@@ -76,7 +76,7 @@ perf에서만 다른 것:
 | Riot API 키 | 비운다 | 스케줄러가 꺼져 있어 쓰지 않는다. 비밀값을 늘리지 않는다 |
 | nginx `:8080` | 모니터링 EC2(10.0.0.68)만 허용 | `project-public` SG가 8080을 전 세계에 연다. 데이터 사본과 인증 없는 `/admin/*`을 노출하지 않는다 |
 
-> 표기: **[로컬]** = 내 노트북(**저장소 루트 `2026-dfgg`에서 실행한다** — `backend/ops/…` 상대 경로를 쓴다), **[perf]** = `ssh dfgg-be-perf`, **[prod]** = `ssh dfgg-be-prod`(읽기만), **[dev]** = `ssh dfgg-be-dev`(읽기만), **[모니터링]** = `ssh dfgg-be-monitoring`.
+> 표기: **[로컬]** = 내 노트북(**저장소 루트 `2026-dfgg`에서 실행한다** — `backend/ops/…` 상대 경로를 쓴다), **[perf]** = `ssh dfgg-be-perf`, **[prod]** = `ssh dfgg-be-prod`(읽기만), **[dev]** = `ssh dfgg-be-dev`(읽기만), **[scheduling]** = `ssh dfgg-be-scheduling`(읽기만), **[모니터링]** = `ssh dfgg-be-monitoring`.
 > AWS 작업(RDS 생성·켜기·끄기·삭제, EC2 켜기·끄기, S3, CloudWatch)은 **[모니터링]**에서 AWS CLI v2로 한다. 인스턴스 역할 `ec2-project`에 권한이 있다(2026-10-12, 조회·대기·CloudWatch·S3·EC2 DryRun·RDS 생성/삭제를 자원을 만들지 않는 방식으로 확인). 로컬 AWS CLI는 자격 증명이 없어 쓰지 않는다.
 
 ### 1. 모니터링 EC2 준비 — [모니터링]
@@ -322,10 +322,10 @@ sudo systemctl stop dfgg@blue
 
 이미 S3에 쓸 덤프가 있으면 건너뛰고 5-2로 간다(`dfgg/backup/perf/` 목록은 5-2 첫 명령으로 본다).
 
-**main 접속** — dev `.env`(main을 가리킨다)에서 주소·계정·비밀번호를 모니터링 EC2의 `~/.pgpass`로 바로 넘긴다. [로컬]에서:
+**main 접속** — scheduling `.env`(main을 가리킨다. dev는 `dfgg-db-dev`를 쓰므로 쓰지 않는다)에서 주소, 계정, 비밀번호를 모니터링 EC2의 `~/.pgpass`로 바로 넘긴다. 호스트가 `dfgg-db-main.`으로 시작하지 않으면 아무것도 쓰지 않고 멈춘다. [로컬]에서:
 
 ```bash
-ssh dfgg-be-dev 'v(){ grep -m1 "^$1=" ~/app-config/.env | cut -d= -f2-; }; u=$(v DB_URL); h=${u#jdbc:postgresql://}; echo "${h%%[:/]*}:$(v DB_USERNAME):$(v DB_PASSWORD)"' | ssh dfgg-be-monitoring 'IFS=: read -r host user password && password=$(printf %s "$password" | sed "s/[\\\\:]/\\\\&/g") && touch ~/.pgpass && chmod 600 ~/.pgpass && sed -i "/^dfgg-db-main\./d" ~/.pgpass && echo "$host:5432:*:$user:$password" >> ~/.pgpass && echo "main: $host ($user)"'
+ssh dfgg-be-scheduling 'v(){ grep -m1 "^$1=" ~/app-config/.env | cut -d= -f2-; }; u=$(v DB_URL); h=${u#jdbc:postgresql://}; echo "${h%%[:/]*}:$(v DB_USERNAME):$(v DB_PASSWORD)"' | ssh dfgg-be-monitoring 'IFS=: read -r host user password && case "$host" in dfgg-db-main.*) ;; *) echo "멈춤: main이 아니다 ($host)"; exit 1;; esac && password=$(printf %s "$password" | sed "s/[\\\\:]/\\\\&/g") && touch ~/.pgpass && chmod 600 ~/.pgpass && sed -i "/^dfgg-db-main\./d" ~/.pgpass && echo "$host:5432:*:$user:$password" >> ~/.pgpass && echo "main: $host ($user)"'
 ```
 
 [모니터링]에서 (main은 읽기만 한다 — 세션을 읽기 전용으로 연다):

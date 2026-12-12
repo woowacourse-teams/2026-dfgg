@@ -1,5 +1,6 @@
 package dfgg.infrastructure.config;
 
+import dfgg.application.recommend.ServingPatch;
 import dfgg.application.recommend.component.ComponentRecommendationRuntime;
 import dfgg.application.recommend.component.ComponentRecommendationService;
 import dfgg.infrastructure.external.client.DataDragonClient;
@@ -21,22 +22,25 @@ public class ComponentRuntimeConfiguration {
     @Bean
     public ComponentRecommendationRuntime componentRecommendationRuntime(
             ObjectProvider<ComponentRecommendationService> recommendations,
-            LeagueOfLegendsVersionProperties version,
+            ServingPatch servingPatch,
             RestClient.Builder restClients,
             @Value("${recommendation.component-ltr.model-path:}") String modelPath) {
+        // 패치를 읽다 실패해도 오류 로그에 남길 수 있게 try 밖에 둔다.
+        String patch = null;
         try {
             ComponentRecommendationService service = modelPath.isBlank() ? null : recommendations.getIfAvailable();
             if (service == null) {
                 log.info("Component 모델이 설정되지 않아 Component 추천을 비활성화합니다.");
                 return ComponentRecommendationRuntime.unavailable();
             }
+            patch = servingPatch.current();
             DataDragonClient client = catalogClient(restClients);
-            String dataVersion = client.resolveItemDataVersionForPatch(version.version());
+            String dataVersion = client.resolveItemDataVersionForPatch(patch);
             var catalog = client.getLocalizedItems(dataVersion);
-            log.info("Component 추천 준비 완료: patch={}, dataVersion={}", version.version(), dataVersion);
+            log.info("Component 추천 준비 완료: patch={}, dataVersion={}", patch, dataVersion);
             return ComponentRecommendationRuntime.available(service, catalog);
         } catch (RuntimeException exception) {
-            log.error("Component 추천 준비 실패: patch={}. Component 추천을 비활성화합니다.", version.version(), exception);
+            log.error("Component 추천 준비 실패: patch={}. Component 추천을 비활성화합니다.", patch, exception);
             return ComponentRecommendationRuntime.unavailable();
         }
     }

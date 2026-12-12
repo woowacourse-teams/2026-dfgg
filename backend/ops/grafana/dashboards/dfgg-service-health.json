@@ -1,7 +1,7 @@
 {
   "uid": "dfgg-service-health",
   "title": "dfgg — 서비스 건강",
-  "description": "요구사항 ②의 화면. 앱 지표는 Prometheus, RDS는 CloudWatch, 로그는 CloudWatch Logs에서 온다. 시간 범위가 모든 패널에 공통이라 지표에서 본 이상을 로그에서 바로 따라갈 수 있다.",
+  "description": "요구사항 ②의 화면. 앱 지표는 Prometheus, RDS는 CloudWatch(환경에 맞는 인스턴스 하나), 로그는 CloudWatch Logs에서 온다. 시간 범위가 모든 패널에 공통이라 지표에서 본 이상을 로그에서 바로 따라갈 수 있다.",
   "tags": [
     "dfgg"
   ],
@@ -55,6 +55,24 @@
           "value": ""
         },
         "description": "앱의 설치 ID(X-Install-Id). 한 기기의 요청 흐름을 본다. 비우면 모든 요청을 보여 준다."
+      },
+      {
+        "name": "rds",
+        "label": "RDS",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "dfgg-prometheus"
+        },
+        "query": {
+          "query": "label_values(up{job=\"dfgg-node\", env=\"$env\"}, rds)",
+          "refId": "rds"
+        },
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "description": "환경별 RDS. 매핑은 prometheus.yml의 dfgg-node 타깃 rds 라벨에 있다."
       }
     ]
   },
@@ -1078,7 +1096,7 @@
     },
     {
       "type": "row",
-      "title": "RDS (CloudWatch)",
+      "title": "RDS (CloudWatch) $rds",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1115,31 +1133,11 @@
           "metricName": "CPUUtilization",
           "statistic": "Average",
           "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-prod"
+            "DBInstanceIdentifier": "$rds"
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "prod(서빙)",
-          "matchExact": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "dfgg-cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "namespace": "AWS/RDS",
-          "metricName": "CPUUtilization",
-          "statistic": "Average",
-          "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-main"
-          },
-          "period": "300",
-          "region": "ap-northeast-2",
-          "label": "main(수집·학습)",
+          "label": "${PROP('Dim.DBInstanceIdentifier')}",
           "matchExact": true
         }
       ],
@@ -1196,31 +1194,11 @@
           "metricName": "DatabaseConnections",
           "statistic": "Maximum",
           "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-prod"
+            "DBInstanceIdentifier": "$rds"
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "prod(서빙)",
-          "matchExact": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "dfgg-cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "namespace": "AWS/RDS",
-          "metricName": "DatabaseConnections",
-          "statistic": "Maximum",
-          "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-main"
-          },
-          "period": "300",
-          "region": "ap-northeast-2",
-          "label": "main(수집·학습)",
+          "label": "${PROP('Dim.DBInstanceIdentifier')}",
           "matchExact": true
         }
       ],
@@ -1276,31 +1254,11 @@
           "metricName": "FreeableMemory",
           "statistic": "Average",
           "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-prod"
+            "DBInstanceIdentifier": "$rds"
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "prod(서빙)",
-          "matchExact": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "dfgg-cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "namespace": "AWS/RDS",
-          "metricName": "FreeableMemory",
-          "statistic": "Average",
-          "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-main"
-          },
-          "period": "300",
-          "region": "ap-northeast-2",
-          "label": "main(수집·학습)",
+          "label": "${PROP('Dim.DBInstanceIdentifier')}",
           "matchExact": true
         }
       ],
@@ -1329,7 +1287,7 @@
           "sort": "desc"
         }
       },
-      "description": "db.t4g.micro는 1GB다. main이 24시간 100MB 안팎으로 얇게 돈다."
+      "description": "db.t4g.micro는 1GB다. main(scheduling)이 24시간 100MB 안팎으로 얇게 돈다."
     },
     {
       "type": "timeseries",
@@ -1358,31 +1316,11 @@
           "metricName": "CPUCreditBalance",
           "statistic": "Average",
           "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-prod"
+            "DBInstanceIdentifier": "$rds"
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "prod(서빙)",
-          "matchExact": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "dfgg-cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "namespace": "AWS/RDS",
-          "metricName": "CPUCreditBalance",
-          "statistic": "Average",
-          "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-main"
-          },
-          "period": "300",
-          "region": "ap-northeast-2",
-          "label": "main(수집·학습)",
+          "label": "${PROP('Dim.DBInstanceIdentifier')}",
           "matchExact": true
         }
       ],
@@ -1439,31 +1377,11 @@
           "metricName": "FreeStorageSpace",
           "statistic": "Average",
           "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-prod"
+            "DBInstanceIdentifier": "$rds"
           },
           "period": "300",
           "region": "ap-northeast-2",
-          "label": "prod(서빙)",
-          "matchExact": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "dfgg-cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "namespace": "AWS/RDS",
-          "metricName": "FreeStorageSpace",
-          "statistic": "Average",
-          "dimensions": {
-            "DBInstanceIdentifier": "dfgg-db-main"
-          },
-          "period": "300",
-          "region": "ap-northeast-2",
-          "label": "main(수집·학습)",
+          "label": "${PROP('Dim.DBInstanceIdentifier')}",
           "matchExact": true
         }
       ],
@@ -1495,13 +1413,288 @@
     },
     {
       "type": "row",
-      "title": "로그 (CloudWatch Logs)",
+      "title": "ALB (CloudWatch, prod)",
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
         "y": 66
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "ALB 대상 수",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "dfgg-cloudwatch"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 67
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "dfgg-cloudwatch"
+          },
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "namespace": "AWS/ApplicationELB",
+          "metricName": "HealthyHostCount",
+          "statistic": "Minimum",
+          "dimensions": {
+            "LoadBalancer": "app/dfgg-alb/2fe3449da14a7201",
+            "TargetGroup": "targetgroup/dfgg-prod-tg/a36dea9c4192eece"
+          },
+          "period": "60",
+          "region": "ap-northeast-2",
+          "label": "정상",
+          "matchExact": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "dfgg-cloudwatch"
+          },
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "namespace": "AWS/ApplicationELB",
+          "metricName": "UnHealthyHostCount",
+          "statistic": "Maximum",
+          "dimensions": {
+            "LoadBalancer": "app/dfgg-alb/2fe3449da14a7201",
+            "TargetGroup": "targetgroup/dfgg-prod-tg/a36dea9c4192eece"
+          },
+          "period": "60",
+          "region": "ap-northeast-2",
+          "label": "비정상",
+          "matchExact": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "ALB 요청과 5xx (분당)",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "dfgg-cloudwatch"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 67
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "dfgg-cloudwatch"
+          },
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "namespace": "AWS/ApplicationELB",
+          "metricName": "RequestCount",
+          "statistic": "Sum",
+          "dimensions": {
+            "LoadBalancer": "app/dfgg-alb/2fe3449da14a7201"
+          },
+          "period": "60",
+          "region": "ap-northeast-2",
+          "label": "요청",
+          "matchExact": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "dfgg-cloudwatch"
+          },
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "namespace": "AWS/ApplicationELB",
+          "metricName": "HTTPCode_ELB_5XX_Count",
+          "statistic": "Sum",
+          "dimensions": {
+            "LoadBalancer": "app/dfgg-alb/2fe3449da14a7201"
+          },
+          "period": "60",
+          "region": "ap-northeast-2",
+          "label": "ALB 5xx",
+          "matchExact": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "dfgg-cloudwatch"
+          },
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "namespace": "AWS/ApplicationELB",
+          "metricName": "HTTPCode_Target_5XX_Count",
+          "statistic": "Sum",
+          "dimensions": {
+            "LoadBalancer": "app/dfgg-alb/2fe3449da14a7201"
+          },
+          "period": "60",
+          "region": "ap-northeast-2",
+          "label": "서버 5xx",
+          "matchExact": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "ALB 응답 시간",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "dfgg-cloudwatch"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 67
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "dfgg-cloudwatch"
+          },
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "namespace": "AWS/ApplicationELB",
+          "metricName": "TargetResponseTime",
+          "statistic": "p95",
+          "dimensions": {
+            "LoadBalancer": "app/dfgg-alb/2fe3449da14a7201"
+          },
+          "period": "60",
+          "region": "ap-northeast-2",
+          "label": "p95",
+          "matchExact": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "dfgg-cloudwatch"
+          },
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "namespace": "AWS/ApplicationELB",
+          "metricName": "TargetResponseTime",
+          "statistic": "Average",
+          "dimensions": {
+            "LoadBalancer": "app/dfgg-alb/2fe3449da14a7201"
+          },
+          "period": "60",
+          "region": "ap-northeast-2",
+          "label": "평균",
+          "matchExact": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never"
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "로그 (CloudWatch Logs)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 75
       },
       "panels": []
     },
@@ -1516,7 +1709,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 67
+        "y": 76
       },
       "description": "지표에서 이상을 보면 시간 범위를 좁힌다. 이 패널도 같은 범위를 따라온다.\n앱 로그는 JSON이라 level·traceId 같은 필드를 parse 없이 바로 거른다. JSON 전환 전의 텍스트 줄은 나오지 않는다.",
       "options": {
@@ -1554,7 +1747,7 @@
         "h": 12,
         "w": 24,
         "x": 0,
-        "y": 77
+        "y": 86
       },
       "description": "요청 한 건이 끝날 때 남는 access 줄을 레벨과 관계없이 보여 준다. 정상 응답(200)도 여기서 본다.\n위의 traceId·installId 입력칸으로 좁힌다. 비워 두면 전체다(빈 문자열 like는 모든 줄과 맞는다).\n허용 목록 API는 req·res가 붙어 있다. 줄을 펼치면 JSON이 들여쓰기된다.",
       "options": {
@@ -1580,6 +1773,134 @@
             }
           ],
           "expression": "fields @timestamp, @message, level, traceId, installId\n| filter @logStream like \"app-\" and logger_name = \"dfgg.common.logging.RequestLoggingFilter\"\n| filter @message like \"$traceId\" and @message like \"$installId\"\n| sort @timestamp desc\n| limit 200"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "사용자 흐름 (installId)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 89
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "최근 요청한 기기",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "dfgg-cloudwatch"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 8,
+        "x": 0,
+        "y": 90
+      },
+      "description": "시간 범위 안에 요청을 보낸 설치 ID를 마지막 요청 순으로 보여 준다. 설치 ID를 누르면 오른쪽 패널이 그 기기의 흐름으로 바뀐다.\n헤더를 보내지 않는 옛 앱(none)과 형식이 틀린 값(invalid)은 뺀다.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "installId"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "이 기기의 흐름 보기",
+                    "url": "/d/dfgg-service-health?var-env=${env}&var-installId=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_seen"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "last_seen",
+            "desc": true
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "dfgg-cloudwatch"
+          },
+          "queryMode": "Logs",
+          "region": "ap-northeast-2",
+          "logGroups": [
+            {
+              "arn": "/dfgg/$env",
+              "name": "/dfgg/$env"
+            }
+          ],
+          "expression": "filter @logStream like \"app-\" and logger_name = \"dfgg.common.logging.RequestLoggingFilter\" and installId not in [\"none\", \"invalid\"]\n| stats count(*) as requests, max(@timestamp) as last_seen, latest(clientVersion) as version by installId\n| sort last_seen desc\n| limit 50"
+        }
+      ]
+    },
+    {
+      "type": "logs",
+      "title": "사용자 흐름 (기기 하나의 요청과 응답, 시간순)",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "dfgg-cloudwatch"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 16,
+        "x": 8,
+        "y": 90
+      },
+      "description": "위의 installId 입력칸에 넣은 기기 하나가 보낸 요청을 오래된 것부터 보여 준다. 200 응답과 WARN, ERROR가 한 흐름에 섞여 나온다.\n입력칸이 비어 있으면 아무것도 나오지 않는다. 왼쪽 표에서 설치 ID를 누르면 채워진다.\nreq, res 본문은 줄의 traceId를 위 traceId 입력칸에 넣고 위쪽 요청 추적 패널에서 본다.",
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Ascending"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "dfgg-cloudwatch"
+          },
+          "queryMode": "Logs",
+          "region": "ap-northeast-2",
+          "logGroups": [
+            {
+              "arn": "/dfgg/$env",
+              "name": "/dfgg/$env"
+            }
+          ],
+          "expression": "fields @timestamp, level, message, status, duration_ms, clientVersion, traceId\n| filter @logStream like \"app-\" and installId = \"$installId\"\n| fields concat(level, \" \", message) as line\n| display @timestamp, line, status, duration_ms, clientVersion, traceId\n| sort @timestamp asc\n| limit 500"
         }
       ]
     }
