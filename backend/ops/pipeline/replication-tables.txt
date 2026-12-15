@@ -57,3 +57,5 @@ exclude batch_job_execution_params
 exclude batch_job_execution_context
 exclude batch_step_execution
 exclude batch_step_execution_context
+# 서빙 데이터 버전 (대상 DB마다 복제가 직접 올린다)
+exclude data_version

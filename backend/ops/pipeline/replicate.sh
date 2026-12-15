@@ -8,6 +8,8 @@
 #   순서: 같은 덤프를 dev에 먼저 넣고, dev가 성공한 덤프만 prod에 넣는다(덤프 폴더의 dev.ok).
 #   교체: 대상 DB의 replica_stage 스키마에 같은 정의로 테이블을 만들어 적재 → 인덱스·제약 생성 → VACUUM (ANALYZE)
 #         → 한 트랜잭션에서 모든 테이블을 바꿔 끼운다. 중간에 실패하면 기존 테이블이 그대로 남는다.
+#   교체 트랜잭션에서 data_version(serving_stats)을 1 올리고 pg_notify('data_version', 새 값)로 앱에 알린다.
+#   알림은 커밋될 때만 나간다. 앱은 이 값이 바뀌면 Build 캐시 세대를 바꾼다(테이블이 없는 옛 스키마면 건너뛴다).
 #   upsert 테이블(카탈로그)은 교체 전에 한 트랜잭션에서 main 행을 추가·갱신한다. 지우지 않는다.
 #   원본이 0행인데 대상에 값이 있는 replicate 테이블은 교체하지 않고 멈춘다(원본 쪽 수집이 비었을 가능성).
 #   인덱스·제약·외래 키는 대상 DB의 현재 정의(Flyway)를 같은 이름으로 다시 만든다.
@@ -276,7 +278,10 @@ load() {
   done
 
   # 4. 한 트랜잭션에서 바꿔 끼운다. 잠금을 오래 기다리면 요청이 줄줄이 막히므로 짧게 기다리고 다시 시도한다.
-  local swap="$dump_dir/.swap-$target.sql" attempt swapped=false
+  local swap="$dump_dir/.swap-$target.sql" attempt swapped=false has_data_version=false
+  if [[ "$(db "$target" -c "SELECT to_regclass('public.data_version') IS NOT NULL")" == t ]]; then
+    has_data_version=true
+  fi
   {
     echo "SET lock_timeout = '$lock_timeout';"
     echo "BEGIN;"
@@ -285,6 +290,9 @@ load() {
       echo "ALTER TABLE public.$table SET SCHEMA replica_old;"
       echo "ALTER TABLE replica_stage.$table SET SCHEMA public;"
     done
+    if $has_data_version; then
+      echo "WITH bumped AS (UPDATE public.data_version SET version = version + 1, updated_at = now() WHERE name = 'serving_stats' RETURNING version) SELECT pg_notify('data_version', version::text) FROM bumped;"
+    fi
     echo "COMMIT;"
   } > "$swap"
   for attempt in 1 2 3; do
