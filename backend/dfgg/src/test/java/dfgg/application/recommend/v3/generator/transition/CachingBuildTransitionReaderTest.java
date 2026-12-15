@@ -5,6 +5,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
+import dfgg.application.dataversion.ServingDataVersion;
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
 import dfgg.domain.champion.ChampionPosition;
 import dfgg.domain.match.RecentPatchWindow;
@@ -17,6 +18,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,6 +31,9 @@ class CachingBuildTransitionReaderTest {
 
     private CountingReader delegate;
     private RecentPatchWindowCache recentPatchWindow;
+    private AtomicLong databaseVersion;
+    private ServingDataVersion servingDataVersion;
+    private AtomicReference<Set<Long>> coreItemIds;
     private CachingBuildTransitionReader reader;
 
     @BeforeEach
@@ -35,7 +41,14 @@ class CachingBuildTransitionReaderTest {
         delegate = new CountingReader(ROWS);
         recentPatchWindow = mock(RecentPatchWindowCache.class);
         given(recentPatchWindow.current()).willReturn(new RecentPatchWindow(Set.of("16.17")));
-        reader = CachingBuildTransitionReader.of(delegate, recentPatchWindow, 100);
+        databaseVersion = new AtomicLong(1);
+        servingDataVersion = new ServingDataVersion(databaseVersion::get);
+        coreItemIds = new AtomicReference<>(CORE_ITEM_IDS);
+        reader = newReader(delegate);
+    }
+
+    private CachingBuildTransitionReader newReader(BuildTransitionReader source) {
+        return CachingBuildTransitionReader.of(source, recentPatchWindow, servingDataVersion, coreItemIds::get, 100);
     }
 
     private BuildTransitionRequest request(List<Long> purchasedItemIds) {
@@ -60,8 +73,7 @@ class CachingBuildTransitionReaderTest {
     void exactPrefix_WhenResultIsEmpty_CachesEmptyResult() {
         // given
         CountingReader emptyDelegate = new CountingReader(List.of());
-        CachingBuildTransitionReader emptyReader = CachingBuildTransitionReader.of(
-                emptyDelegate, recentPatchWindow, 100);
+        CachingBuildTransitionReader emptyReader = newReader(emptyDelegate);
 
         // when
         emptyReader.exactPrefix(request(List.of(6673L)));
@@ -97,37 +109,6 @@ class CachingBuildTransitionReaderTest {
     }
 
     @Test
-    @DisplayName("Core 아이템 목록이 바뀌면 세대를 올리고 다시 읽는다")
-    void exactPrefix_WhenCoreItemsChange_ReadsAgainInNewGeneration() {
-        // given
-        reader.exactPrefix(request(List.of(6673L)));
-        BuildTransitionRequest changedCatalog = new BuildTransitionRequest(
-                157L, ChampionPosition.MID, List.of(6673L), Set.of(3031L, 6673L));
-
-        // when
-        reader.exactPrefix(changedCatalog);
-
-        // then
-        assertThat(delegate.exactPrefixCalls.get()).isEqualTo(2);
-        assertThat(reader.currentGeneration()).isEqualTo(2);
-    }
-
-    @Test
-    @DisplayName("최근 패치 창이 바뀌면 옛 세대 값을 돌려주지 않는다")
-    void exactPrefix_WhenPatchWindowChanges_DoesNotReturnOldGeneration() {
-        // given
-        reader.exactPrefix(request(List.of(6673L)));
-        given(recentPatchWindow.current()).willReturn(new RecentPatchWindow(Set.of("16.18")));
-
-        // when
-        reader.exactPrefix(request(List.of(6673L)));
-        reader.exactPrefix(request(List.of(6673L)));
-
-        // then
-        assertThat(delegate.exactPrefixCalls.get()).isEqualTo(2);
-    }
-
-    @Test
     @DisplayName("버전이 그대로면 세대가 오르지 않는다")
     void currentGeneration_WhenVersionUnchanged_StaysSame() {
         // when
@@ -144,8 +125,7 @@ class CachingBuildTransitionReaderTest {
         // given
         CountDownLatch release = new CountDownLatch(1);
         CountingReader slowDelegate = new CountingReader(ROWS, release);
-        CachingBuildTransitionReader slowReader = CachingBuildTransitionReader.of(
-                slowDelegate, recentPatchWindow, 100);
+        CachingBuildTransitionReader slowReader = newReader(slowDelegate);
         ExecutorService executor = Executors.newFixedThreadPool(8);
         List<Future<List<TransitionRow>>> futures = new ArrayList<>();
 
@@ -168,7 +148,7 @@ class CachingBuildTransitionReaderTest {
     void exactPrefix_WhenOverMaximumSize_EvictsAndReadsAgain() {
         // given
         CachingBuildTransitionReader tinyReader = new CachingBuildTransitionReader(
-                delegate, recentPatchWindow, Caffeine.newBuilder().maximumSize(1).executor(Runnable::run).build());
+                delegate, recentPatchWindow, servingDataVersion, coreItemIds::get, Caffeine.newBuilder().maximumSize(1).executor(Runnable::run).build());
 
         // when
         tinyReader.exactPrefix(request(List.of(6673L)));
@@ -177,6 +157,223 @@ class CachingBuildTransitionReaderTest {
 
         // then
         assertThat(delegate.exactPrefixCalls.get()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("요청의 Core 목록이 달라도 세대를 바꾸지 않고, 세대의 Core 목록으로 읽는다")
+    void exactPrefix_WhenRequestCoreItemsDiffer_KeepsGenerationAndUsesItsCoreItems() {
+        // given
+        RecordingReader recording = new RecordingReader();
+        CachingBuildTransitionReader recordingReader = newReader(recording);
+
+        // when
+        recordingReader.exactPrefix(request(List.of(6673L)));
+        recordingReader.exactPrefix(new BuildTransitionRequest(
+                157L, ChampionPosition.MID, List.of(6673L), Set.of(1L)));
+
+        // then
+        assertThat(recordingReader.currentGeneration()).isEqualTo(1);
+        assertThat(recording.coreItemIds).containsExactly(CORE_ITEM_IDS);
+    }
+
+    @Test
+    @DisplayName("요청은 세대를 바꾸지 않는다. 패치 창이 바뀌어도 갱신 요청이 올 때까지 지금 세대로 응답한다")
+    void exactPrefix_WhenPatchWindowChangesWithoutRefresh_KeepsGeneration() {
+        // given
+        reader.exactPrefix(request(List.of(6673L)));
+        given(recentPatchWindow.current()).willReturn(new RecentPatchWindow(Set.of("16.18")));
+
+        // when
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // then
+        assertThat(delegate.exactPrefixCalls.get()).isEqualTo(1);
+        assertThat(reader.currentGeneration()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("워머가 없으면 복제 버전이 오를 때 바로 새 세대로 바꾸고 다시 읽는다")
+    void requestRefresh_WhenStatsVersionRisesWithoutWarmer_SwitchesImmediately() {
+        // given
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // when
+        servingDataVersion.update(2);
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // then
+        assertThat(delegate.exactPrefixCalls.get()).isEqualTo(2);
+        assertThat(reader.servingStatsVersion()).isEqualTo(2);
+        assertThat(reader.currentGeneration()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("갱신 요청이 와도 데이터 버전이 그대로면 세대를 바꾸지 않는다")
+    void requestRefresh_WhenNothingChanged_KeepsGeneration() {
+        // given
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // when
+        reader.requestRefresh();
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // then
+        assertThat(reader.currentGeneration()).isEqualTo(1);
+        assertThat(delegate.exactPrefixCalls.get()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("복제 버전이 그대로여도 Core 목록이 바뀌었으면 갱신 요청 때 새 세대로 바꾼다")
+    void requestRefresh_WhenOnlyCoreItemsChanged_SwitchesGeneration() {
+        // given
+        RecordingReader recording = new RecordingReader();
+        CachingBuildTransitionReader recordingReader = newReader(recording);
+        recordingReader.exactPrefix(request(List.of(6673L)));
+        coreItemIds.set(Set.of(3031L));
+
+        // when
+        recordingReader.requestRefresh();
+        recordingReader.exactPrefix(request(List.of(6673L)));
+
+        // then
+        assertThat(recordingReader.currentGeneration()).isEqualTo(2);
+        assertThat(recording.coreItemIds).containsExactly(CORE_ITEM_IDS, Set.of(3031L));
+    }
+
+    @Test
+    @DisplayName("워머가 있으면 새 세대를 채우는 동안 옛 세대로 응답하고, 다 채운 뒤 바꾼다")
+    void requestRefresh_WithWarmer_ServesOldGenerationUntilWarmed() {
+        // given
+        ManualExecutor executor = new ManualExecutor();
+        reader.useWarmer(target -> target.exactPrefix(request(List.of(6673L))), executor);
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // when: 알림으로 버전이 오르고, 워밍업이 끝나기 전에 요청이 온다
+        servingDataVersion.update(2);
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // then
+        assertThat(reader.isRefreshing()).isTrue();
+        assertThat(reader.servingStatsVersion()).isEqualTo(1);
+        assertThat(delegate.exactPrefixCalls.get()).isEqualTo(1);
+
+        // when: 워밍업이 끝난다
+        executor.runAll();
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // then: 새 세대는 워밍업에서 한 번 읽었고, 이후 요청은 히트다
+        assertThat(reader.isRefreshing()).isFalse();
+        assertThat(reader.servingStatsVersion()).isEqualTo(2);
+        assertThat(delegate.exactPrefixCalls.get()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("갱신 요청이 여러 번 와도 워커는 하나이고, 마지막 버전으로 한 번만 바꾼다")
+    void requestRefresh_WhenRequestedRepeatedly_RunsOneWorkerToLatestVersion() {
+        // given
+        ManualExecutor executor = new ManualExecutor();
+        reader.useWarmer(target -> target.exactPrefix(request(List.of(6673L))), executor);
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // when
+        servingDataVersion.update(2);
+        servingDataVersion.update(3);
+        reader.requestRefresh();
+
+        // then
+        assertThat(executor.size()).isEqualTo(1);
+
+        // when
+        executor.runAll();
+
+        // then
+        assertThat(reader.servingStatsVersion()).isEqualTo(3);
+        assertThat(reader.currentGeneration()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("워밍업이 Error로 끝나도 진행 중 표시가 풀려 다음 갱신 요청에서 다시 바꾼다")
+    void requestRefresh_WhenWarmupThrowsError_RetriesOnNextRequest() {
+        // given
+        AtomicInteger warmups = new AtomicInteger();
+        reader.useWarmer(target -> {
+            if (warmups.incrementAndGet() == 1) {
+                throw new StackOverflowError("simulated");
+            }
+        }, Runnable::run);
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // when
+        try {
+            servingDataVersion.update(2);
+        } catch (StackOverflowError ignored) {
+            // 첫 워밍업이 Error로 끝난다
+        }
+
+        // then
+        assertThat(reader.isRefreshing()).isFalse();
+        assertThat(reader.servingStatsVersion()).isEqualTo(1);
+
+        // when
+        reader.requestRefresh();
+
+        // then
+        assertThat(reader.servingStatsVersion()).isEqualTo(2);
+        assertThat(warmups.get()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("요청이 한 번도 없었으면 첫 요청이 최신 버전으로 첫 세대를 만든다")
+    void exactPrefix_WhenNoRequestBeforeVersionChange_StartsWithLatestVersion() {
+        // given
+        databaseVersion.set(5);
+
+        // when
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // then
+        assertThat(reader.servingStatsVersion()).isEqualTo(5);
+        assertThat(reader.currentGeneration()).isEqualTo(1);
+    }
+
+    private static class RecordingReader implements BuildTransitionReader {
+
+        private final List<Set<Long>> coreItemIds = new ArrayList<>();
+
+        @Override
+        public List<TransitionRow> exactPrefix(BuildTransitionRequest request) {
+            coreItemIds.add(request.coreItemIds());
+            return ROWS;
+        }
+
+        @Override
+        public List<TransitionRow> lastItem(BuildTransitionRequest request) {
+            return ROWS;
+        }
+    }
+
+    private static class ManualExecutor implements java.util.concurrent.Executor {
+
+        private final java.util.Deque<Runnable> tasks = new java.util.ArrayDeque<>();
+
+        @Override
+        public void execute(Runnable task) {
+            tasks.add(task);
+        }
+
+        private void runNext() {
+            tasks.poll().run();
+        }
+
+        private int size() {
+            return tasks.size();
+        }
+
+        private void runAll() {
+            while (!tasks.isEmpty()) {
+                runNext();
+            }
+        }
     }
 
     private static class CountingReader implements BuildTransitionReader {

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dfgg.application.ChampionPositionNormalizer;
 import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.generator.BuildCandidateGenerator;
+import dfgg.application.dataversion.ServingDataVersion;
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
 import dfgg.application.recommend.v3.generator.transition.CachingBuildTransitionReader;
 import dfgg.application.recommend.v3.generator.transition.DatabaseBuildTransitionReader;
@@ -56,7 +57,8 @@ class CachedBuildCandidateGeneratorTest {
                 participantRepository, new ChampionPositionNormalizer(), window);
         databaseOnly = new BuildCandidateGenerator(database, championItemStatsRepository, new WilsonScoreCalculator());
         cached = new BuildCandidateGenerator(
-                CachingBuildTransitionReader.of(database, window, 100),
+                CachingBuildTransitionReader.of(
+                        database, window, new ServingDataVersion(() -> 0), () -> CORE_ITEM_IDS, 100),
                 championItemStatsRepository, new WilsonScoreCalculator());
     }
 
