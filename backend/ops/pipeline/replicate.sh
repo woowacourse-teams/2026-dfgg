@@ -220,6 +220,12 @@ load() {
     fi
   done
   [[ "$(invalid_indexes public)" == 0 ]] || fail "$target has invalid indexes; fix them before replacing tables"
+  # 버전 행이 없으면 교체해도 버전이 안 올라 앱 캐시가 조용히 멈춘다. 1부터 다시 만들면 더 큰 값을 든 앱이
+  # 무시하므로 자동으로 만들지 않는다. 앱의 GET /admin/build-cache servingVersion보다 큰 값으로 넣고 다시 돌린다.
+  if [[ "$(db "$target" -c "SELECT to_regclass('public.data_version') IS NOT NULL")" == t \
+    && "$(db "$target" -c "SELECT count(*) FROM public.data_version WHERE name = 'serving_stats'")" != 1 ]]; then
+    fail "data_version row 'serving_stats' is missing in $target; insert it with a version above the apps' servingVersion"
+  fi
   if $dry_run; then
     for table in "${upserts[@]}"; do log "would upsert $table ($(manifest_rows "$table") rows)"; done
     for table in "${tables[@]}"; do log "would replace $table ($(manifest_rows "$table") rows)"; done

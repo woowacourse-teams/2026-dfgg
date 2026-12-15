@@ -221,6 +221,14 @@ check "그 경우 대상 칼바람 값이 남는다" eq "$(target 'SELECT count(
 sql repl_main "INSERT INTO aram_mayhem_augments (patch, augment_id, name, rarity) VALUES ('16.22', 1, '{\"ko-KR\":\"증강\"}', 'GOLD')"
 sql repl_main "INSERT INTO aram_mayhem_champion_augments (patch, champion_id, augment_id, games, pick_rate) VALUES ('16.22', 1, 1, 100, 12.5)"
 
+# 7-2. 버전 행이 없으면 교체 전에 멈춘다 (교체해도 버전이 안 올라 앱 캐시가 조용히 멈추므로)
+sql repl_target "DELETE FROM data_version WHERE name = 'serving_stats'"
+sql repl_target "DELETE FROM champion_position_stats WHERE id = (SELECT max(id) FROM champion_position_stats)"
+out=$(replicate load --target dev --dump "$dump" 2>&1 || true)
+check "버전 행이 없으면 복제가 실패한다" has "data_version row 'serving_stats' is missing" "$out"
+check "그 경우 테이블을 바꾸지 않는다" eq "$(target 'SELECT count(*) FROM champion_position_stats')" 9
+sql repl_target "INSERT INTO data_version (name, version) VALUES ('serving_stats', 2)"
+
 # 8. load-target.sh: S3에서 받아 넣고, 최근 패치 창이 바뀌면 재기동을 알린다 (가짜 aws가 로컬 폴더를 버킷처럼 쓴다)
 bucket="$work/bucket"
 mkdir -p "$bucket" "$work/bin"
