@@ -22,6 +22,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 
 @DataJpaTest
@@ -31,6 +32,8 @@ import org.springframework.test.context.jdbc.Sql;
         RecentPatchWindowCache.class, ItemStatsAggregationService.class, ItemStatsAggregationQueries.class,
         ChampionPositionNormalizer.class, WilsonScoreCalculator.class})
 @Sql("/sql/build-generator-test-data.sql")
+// 생성기만 본다. 캐시를 거친 결과가 같은지는 CachedBuildCandidateGeneratorTest가 본다.
+@TestPropertySource(properties = "recommendation.build-cache.enabled=false")
 class BuildCandidateGeneratorTest {
 
     /** 테스트 데이터의 구매 순서에 나오는 아이템. 모두 Core로 둔다 — Core 거르기는 이 테스트의 관심사가 아니다. */
