@@ -47,14 +47,12 @@ public interface NormalizedMatchParticipantItemEventRepository
                 column(events, NormalizedMatchParticipantItemEvent::getUndoAfterItemId, Integer[]::new),
                 column(events, NormalizedMatchParticipantItemEvent::getNormalizationVersion, String[]::new),
                 column(events, NormalizedMatchParticipantItemEvent::getItemId, Integer[]::new),
-                column(events, event -> event.getPurchaseType() == null ? null : event.getPurchaseType().name(),
-                        String[]::new),
+                column(events, event -> enumName(event.getPurchaseType()), String[]::new),
                 column(events, NormalizedMatchParticipantItemEvent::getGameTimeMs, Integer[]::new),
                 column(events, NormalizedMatchParticipantItemEvent::getItemCost, Integer[]::new),
                 column(events, NormalizedMatchParticipantItemEvent::getGoldLower, Integer[]::new),
                 column(events, NormalizedMatchParticipantItemEvent::getGoldUpper, Integer[]::new),
-                column(events, event -> event.getGoldRangeStatus() == null ? null : event.getGoldRangeStatus().name(),
-                        String[]::new),
+                column(events, event -> enumName(event.getGoldRangeStatus()), String[]::new),
                 column(events, NormalizedMatchParticipantItemEvent::getPatch, String[]::new),
                 column(events, NormalizedMatchParticipantItemEvent::getCreatedAt, LocalDateTime[]::new)
         );
@@ -107,5 +105,12 @@ public interface NormalizedMatchParticipantItemEventRepository
 
     private static <T, V> V[] column(List<T> rows, Function<T, V> value, IntFunction<V[]> array) {
         return rows.stream().map(value).toArray(array);
+    }
+
+    private static String enumName(Enum<?> value) {
+        if (value == null) {
+            return null;
+        }
+        return value.name();
     }
 }
