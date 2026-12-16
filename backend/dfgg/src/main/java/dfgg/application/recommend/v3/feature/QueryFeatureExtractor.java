@@ -89,15 +89,27 @@ public class QueryFeatureExtractor {
         vector.set(FeatureName.PURCHASED_ITEM_COUNT, query.purchasedItemCount());
 
         POSITION_FEATURES.forEach((position, feature) ->
-                vector.set(feature, position == query.position() ? 1.0 : 0.0));
+                vector.set(feature, flag(position == query.position())));
 
         // 알 수 없는 티어는 NaN으로 남긴다. 중간값을 지어내면 모델이 그걸 실제 관측으로 읽는다.
-        Double ordinal = query.tier() == null
-                ? null
-                : TIER_ORDINALS.get(query.tier().toUpperCase(Locale.ROOT));
+        Double ordinal = tierOrdinal(query.tier());
         if (ordinal != null) {
             vector.set(FeatureName.TIER_ORDINAL, ordinal);
         }
+    }
+
+    private static double flag(boolean condition) {
+        if (condition) {
+            return 1.0;
+        }
+        return 0.0;
+    }
+
+    private static Double tierOrdinal(String tier) {
+        if (tier == null) {
+            return null;
+        }
+        return TIER_ORDINALS.get(tier.toUpperCase(Locale.ROOT));
     }
 
     /**

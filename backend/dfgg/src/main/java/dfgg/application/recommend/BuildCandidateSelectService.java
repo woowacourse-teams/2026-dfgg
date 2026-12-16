@@ -56,12 +56,12 @@ public final class BuildCandidateSelectService {
 
         List<BuildCandidate> selectedCandidates = selectDistinctDirections(rankedCandidates);
 
-        int recommendedIndex = selectedCandidates.isEmpty() ? -1 : 0;
+        // 첫 번째 후보가 추천 빌드다. 후보가 없으면 반복이 돌지 않는다.
         List<SelectedBuildCandidate> result = new ArrayList<>(selectedCandidates.size());
         for (int index = 0; index < selectedCandidates.size(); index++) {
             result.add(new SelectedBuildCandidate(
                     selectedCandidates.get(index),
-                    index == recommendedIndex
+                    index == 0
             ));
         }
         return List.copyOf(result);

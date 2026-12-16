@@ -108,9 +108,19 @@ public class StatsFeatureExtractor {
         if (baseRate.gameCountRecent() > 0) {
             double recent = baseRate.rateRecent();
             vector.set(FeatureName.CHAMPION_BASE_RATE_RECENT, recent);
-            // 0으로 나누지 않는다. 전체가 0인데 최근이 있으면 급등 신호이므로 크게 잡는다.
-            vector.set(FeatureName.CHAMPION_BASE_RATE_RECENT_VS_ALL, all > 0 ? recent / all : (recent > 0 ? 2.0 : 1.0));
+            vector.set(FeatureName.CHAMPION_BASE_RATE_RECENT_VS_ALL, recentVsAll(recent, all));
         }
+    }
+
+    /** 0으로 나누지 않는다. 전체가 0인데 최근이 있으면 급등 신호이므로 크게 잡는다. */
+    private static double recentVsAll(double recent, double all) {
+        if (all > 0) {
+            return recent / all;
+        }
+        if (recent > 0) {
+            return 2.0;
+        }
+        return 1.0;
     }
 
     // ── Counter ────────────────────────────────────────────────────────────
@@ -138,7 +148,7 @@ public class StatsFeatureExtractor {
                 .toList();
         vector.set(FeatureName.COUNTER_LIFT_MAX, descending.get(0));
         vector.set(FeatureName.COUNTER_LIFT_TOP1, descending.get(0));
-        vector.set(FeatureName.COUNTER_LIFT_TOP2, descending.size() > 1 ? descending.get(1) : 0.0);
+        vector.set(FeatureName.COUNTER_LIFT_TOP2, secondOrZero(descending));
         vector.set(FeatureName.COUNTER_LIFT_MEAN,
                 descending.stream().mapToDouble(Double::doubleValue).average().orElse(0.0));
         vector.set(FeatureName.COUNTER_PAIR_PROBABILITY_MAX,
@@ -195,12 +205,25 @@ public class StatsFeatureExtractor {
         vector.set(FeatureName.ITEM_PICK_RATE_DELTA_3PATCH, currentPickRate - recentMean);
     }
 
+    private static double secondOrZero(List<Double> descending) {
+        if (descending.size() > 1) {
+            return descending.get(1);
+        }
+        return 0.0;
+    }
+
     private double pickRate(ItemMetaStats stats) {
-        return stats.getScopeGameCount() == 0 ? 0.0 : (double) stats.getPickCount() / stats.getScopeGameCount();
+        if (stats.getScopeGameCount() == 0) {
+            return 0.0;
+        }
+        return (double) stats.getPickCount() / stats.getScopeGameCount();
     }
 
     private double winRate(ItemMetaStats stats) {
-        return stats.getPickCount() == 0 ? 0.0 : (double) stats.getWinCount() / stats.getPickCount();
+        if (stats.getPickCount() == 0) {
+            return 0.0;
+        }
+        return (double) stats.getWinCount() / stats.getPickCount();
     }
 
     /**

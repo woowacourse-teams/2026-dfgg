@@ -632,13 +632,16 @@ public class RiotCollectionOrchestrator {
     private record Failure(String targetId, String reason, RuntimeException cause) {
 
         private static Failure from(String targetId, RuntimeException exception) {
+            return new Failure(targetId, reasonOf(exception), exception);
+        }
+
+        private static String reasonOf(RuntimeException exception) {
             String type = exception.getClass().getSimpleName();
             String message = exception.getMessage();
-            return new Failure(
-                    targetId,
-                    message == null || message.isBlank() ? type : type + ": " + message,
-                    exception
-            );
+            if (message == null || message.isBlank()) {
+                return type;
+            }
+            return type + ": " + message;
         }
     }
 

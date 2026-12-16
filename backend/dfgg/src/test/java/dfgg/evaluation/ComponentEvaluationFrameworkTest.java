@@ -76,7 +76,7 @@ class ComponentEvaluationFrameworkTest {
         output = Path.of(required("evaluation.framework.output"));
         assertThat(Files.exists(output.resolve("replay-results.jsonl"))).as("기존 평가 보존").isFalse();
         response = mapper.readValue(Path.of(required("evaluation.framework.catalog")).toFile(), ItemResponse.class);
-        String version = response.dataVersion() == null ? response.version() : response.dataVersion();
+        String version = response.catalogVersion();
         patch = version.substring(0, version.lastIndexOf('.'));
         catalog = new DataDragonPurchaseItemCatalog(response.data());
         assertThat(lookup.enabled()).as("Preparation 경로를 반드시 실행한다").isTrue();
@@ -230,9 +230,16 @@ class ComponentEvaluationFrameworkTest {
         int done = 0;
         try (var writer = Files.newBufferedWriter(output.resolve("replay-results.jsonl"))) {
             for (var entry : byMatch.entrySet()) {
-                List<NormalizedMatchParticipant> team = events.contains(entry.getKey()) ? participants.findByMatchId(entry.getKey()) : List.of();
-                var bundles = team.size() == 10 ? snapshots.bundlesForMatch(entry.getKey()) : List.<ParticipantItemPurchaseBundle>of();
-                var purchases = team.size() == 10 ? snapshots.snapshotsForMatch(entry.getKey()) : List.<ParticipantItemPurchaseSnapshot>of();
+                List<NormalizedMatchParticipant> team = List.of();
+                if (events.contains(entry.getKey())) {
+                    team = participants.findByMatchId(entry.getKey());
+                }
+                List<ParticipantItemPurchaseBundle> bundles = List.of();
+                List<ParticipantItemPurchaseSnapshot> purchases = List.of();
+                if (team.size() == 10) {
+                    bundles = snapshots.bundlesForMatch(entry.getKey());
+                    purchases = snapshots.snapshotsForMatch(entry.getKey());
+                }
                 for (var label : entry.getValue()) {
                     var result = identity(label);
                     result.put("statisticsContainsMatch", inStats.contains(entry.getKey()));
@@ -281,12 +288,12 @@ class ComponentEvaluationFrameworkTest {
                 row.put("observedCoreRank", prediction.coreRank());
                 row.put("branchStatus", prediction.component().status().name());
                 row.put("candidateCount", prediction.component().rankedPurchases().size());
-                row.put("reason", prediction.component().status() == ComponentRecommendationService.Status.OK ? "CANDIDATE_MISS" : prediction.component().status().name());
+                row.put("reason", missReason(prediction.component().status()));
                 for (var purchase : prediction.component().rankedPurchases()) {
                     if (!purchase.candidate().itemQuantities().equals(observed)) continue;
                     row.put("observedComponentRank", purchase.rankWithinTarget());
                     row.put("positiveSource", purchase.candidateSource().name());
-                    row.put("reason", purchase.rankWithinTarget() == 1 ? "SUCCESS" : "COMPONENT_RANK_MISS");
+                    row.put("reason", rankReason(purchase.rankWithinTarget()));
                 }
             }
         } catch (RuntimeException exception) {
@@ -327,6 +334,21 @@ class ComponentEvaluationFrameworkTest {
         if (name == null) throw new IllegalArgumentException("Champion catalog missing: " + id);
         assertThat(champions.findChampionByName(name).getChampionId()).isEqualTo((long) id);
         return new ChampionDto(name, role);
+    }
+
+    /** 후보 생성이 성공했는데 관측 구매가 없으면 후보 누락이다. */
+    private static String missReason(ComponentRecommendationService.Status status) {
+        if (status == ComponentRecommendationService.Status.OK) {
+            return "CANDIDATE_MISS";
+        }
+        return status.name();
+    }
+
+    private static String rankReason(int rankWithinTarget) {
+        if (rankWithinTarget == 1) {
+            return "SUCCESS";
+        }
+        return "COMPONENT_RANK_MISS";
     }
 
     private Map<String, Object> identity(JsonNode label) {

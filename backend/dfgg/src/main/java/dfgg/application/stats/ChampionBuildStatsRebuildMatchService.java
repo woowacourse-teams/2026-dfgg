@@ -304,29 +304,10 @@ public class ChampionBuildStatsRebuildMatchService {
             throw new IllegalArgumentException("participantPuuids must not be empty");
         }
         // 관리자 replay 동시성 제어와 매치 단위 트랜잭션은 추후 고도화 시 고려한다.
-        NormalizedMatch normalized = useTierSample
-                ? matchNormalizationService.normalizeAsTierSample(
-                        rawMatch.getMatchId(),
-                        rawMatch.getRawData(),
-                        timeline.getRawData(),
-                        coreItemIds,
-                        tier
-                )
-                : matchNormalizationService.normalize(
-                        rawMatch.getMatchId(),
-                        rawMatch.getRawData(),
-                        timeline.getRawData(),
-                        coreItemIds
-                );
+        NormalizedMatch normalized = normalize(rawMatch, timeline, coreItemIds, tier, useTierSample);
         ensureParticipantsExist(normalized, requestedPuuids);
 
-        List<String> targetPuuids = useTierSample
-                ? normalized.participants().stream()
-                        .map(NormalizedMatchParticipant::puuid)
-                        .distinct()
-                        .sorted()
-                        .toList()
-                : requestedPuuids;
+        List<String> targetPuuids = targetPuuids(normalized, requestedPuuids, useTierSample);
 
         // 기존 기여를 삭제한 뒤 정규화 데이터와 새 통계를 반영한다.
         for (String puuid : targetPuuids) {
@@ -400,6 +381,46 @@ public class ChampionBuildStatsRebuildMatchService {
         if (aggregationRevision == null || aggregationRevision.isBlank()) {
             throw new IllegalArgumentException("aggregationRevision must not be blank");
         }
+    }
+
+    private NormalizedMatch normalize(
+            RawMatch rawMatch,
+            RawMatchTimeline timeline,
+            Set<Integer> coreItemIds,
+            String tier,
+            boolean useTierSample
+    ) {
+        if (useTierSample) {
+            return matchNormalizationService.normalizeAsTierSample(
+                    rawMatch.getMatchId(),
+                    rawMatch.getRawData(),
+                    timeline.getRawData(),
+                    coreItemIds,
+                    tier
+            );
+        }
+        return matchNormalizationService.normalize(
+                rawMatch.getMatchId(),
+                rawMatch.getRawData(),
+                timeline.getRawData(),
+                coreItemIds
+        );
+    }
+
+    /** 티어 표본이면 매치의 참가자 전원을, 아니면 요청한 참가자만 다시 집계한다. */
+    private List<String> targetPuuids(
+            NormalizedMatch normalized,
+            List<String> requestedPuuids,
+            boolean useTierSample
+    ) {
+        if (!useTierSample) {
+            return requestedPuuids;
+        }
+        return normalized.participants().stream()
+                .map(NormalizedMatchParticipant::puuid)
+                .distinct()
+                .sorted()
+                .toList();
     }
 
     /**

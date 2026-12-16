@@ -58,7 +58,7 @@ public record NextItemRecommendationV5Request(
      */
     public NextItemRecommendationV4Request toV4Request() {
         return new NextItemRecommendationV4Request(
-                myChampion == null ? null : myChampion.toChampion(),
+                championOf(myChampion),
                 purchasedItemIds, championsOf(allies), championsOf(enemies),
                 tier, patch, inventoryItems, availableGold, gameTimeMs);
     }
@@ -85,8 +85,24 @@ public record NextItemRecommendationV5Request(
             return null;
         }
         return players.stream()
-                .map(player -> player == null ? null : player.toChampion())
+                .map(NextItemRecommendationV5Request::championOf)
                 .toList();
+    }
+
+    /** 검증 전에도 부르므로 빠진 내 챔피언은 빠진 채로 옮긴다. */
+    private static ChampionDto championOf(MyChampionStateRequest myChampion) {
+        if (myChampion == null) {
+            return null;
+        }
+        return myChampion.toChampion();
+    }
+
+    /** 검증 전에도 부르므로 빠진 선수는 빠진 채로 옮긴다. */
+    private static ChampionDto championOf(PlayerStateRequest player) {
+        if (player == null) {
+            return null;
+        }
+        return player.toChampion();
     }
 
     private static List<ReportedGameState.Player> statesOf(List<PlayerStateRequest> players) {

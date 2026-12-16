@@ -23,7 +23,7 @@ class ParticipantSamplerTest {
         List<String> positions = List.of("TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY");
         return IntStream.range(0, 10)
                 .mapToObj(i -> new NormalizedMatchParticipant(
-                        "puuid-" + i, i + 1, 100 + i, i < 5 ? 100 : 200,
+                        "puuid-" + i, i + 1, 100 + i, teamIdOf(i),
                         positions.get(i % 5), "EMERALD", true,
                         List.of(3031), List.of(3031), true))
                 .toList();
@@ -87,8 +87,8 @@ class ParticipantSamplerTest {
         List<String> positions = List.of("TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY");
         return IntStream.range(0, 10)
                 .mapToObj(i -> new NormalizedMatchParticipant(
-                        "puuid-" + i, i + 1, 100 + i, i < 5 ? 100 : 200,
-                        positions.get(i % 5), i < 4 ? "PLATINUM" : "EMERALD", true,
+                        "puuid-" + i, i + 1, 100 + i, teamIdOf(i),
+                        positions.get(i % 5), mixedTierOf(i), true,
                         List.of(3031), List.of(3031), true))
                 .toList();
     }
@@ -125,5 +125,20 @@ class ParticipantSamplerTest {
 
         // then
         assertThat(second).isEqualTo(first);
+    }
+
+    private static int teamIdOf(int index) {
+        if (index < 5) {
+            return 100;
+        }
+        return 200;
+    }
+
+    /** 앞 4명만 PLATINUM, 나머지는 EMERALD다. */
+    private static String mixedTierOf(int index) {
+        if (index < 4) {
+            return "PLATINUM";
+        }
+        return "EMERALD";
     }
 }

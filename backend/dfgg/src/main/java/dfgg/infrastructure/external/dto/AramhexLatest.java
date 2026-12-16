@@ -25,7 +25,10 @@ public record AramhexLatest(
     private static final int EXPECTED_SCHEMA_VERSION = 1;
 
     public AramhexLatest {
-        files = files == null ? Map.of() : Map.copyOf(files);
+        if (files == null) {
+            files = Map.of();
+        }
+        files = Map.copyOf(files);
     }
 
     /** 패치는 파일 주소와 S3 키에 들어가는 외부 값이다. {@code PatchVersion}과 표기가 어긋나지 않게 앞자리 0도 막는다. */
@@ -46,7 +49,10 @@ public record AramhexLatest(
 
     /** 임시 증강이 없는 스냅샷은 이 값이 비어 있다. */
     public int provisionalAugmentCount() {
-        return provisional == null ? 0 : provisional.augments();
+        if (provisional == null) {
+            return 0;
+        }
+        return provisional.augments();
     }
 
     public void verify(String file, byte[] content) {

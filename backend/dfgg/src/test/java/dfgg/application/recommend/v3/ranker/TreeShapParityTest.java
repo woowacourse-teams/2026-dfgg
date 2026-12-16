@@ -56,9 +56,17 @@ class TreeShapParityTest {
         JsonNode values = testCase.get("features");
         double[] features = new double[values.size()];
         for (int index = 0; index < features.length; index++) {
-            features[index] = values.get(index).isNull() ? Double.NaN : values.get(index).asDouble();
+            features[index] = featureValue(values.get(index));
         }
         return features;
+    }
+
+    /** JSON에는 NaN 리터럴이 없어 결측이 null로 실려 있다. */
+    private static double featureValue(JsonNode value) {
+        if (value.isNull()) {
+            return Double.NaN;
+        }
+        return value.asDouble();
     }
 
     @Test

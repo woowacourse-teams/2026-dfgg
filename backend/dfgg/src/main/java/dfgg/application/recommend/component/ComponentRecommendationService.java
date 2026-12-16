@@ -44,7 +44,7 @@ public final class ComponentRecommendationService {
 
     public List<TargetRecommendation> recommend(ComponentRecommendationQuery query, ItemResponse response) {
         if (lookup.enabled() && query.championId() == null) throw new IllegalArgumentException("정책 추천에는 Champion ID가 필요합니다.");
-        String version = response.dataVersion() == null ? response.version() : response.dataVersion();
+        String version = response.catalogVersion();
         if (version == null || !version.matches("\\d+\\.\\d+\\.\\d+")
                 || !version.substring(0, version.lastIndexOf('.')).equals(query.patch())) {
             throw new IllegalArgumentException("요청과 아이템 카탈로그의 패치가 다릅니다.");
@@ -68,12 +68,24 @@ public final class ComponentRecommendationService {
             return new TargetRecommendation(id, Status.OK, ranked, null);
         } catch (IllegalArgumentException | IllegalStateException exception) {
             String reason = exception.getMessage();
-            Status status = reason != null && reason.startsWith("UNSUPPORTED_TARGET_MECHANIC") ? Status.UNSUPPORTED_TARGET_MECHANIC
-                    : reason != null && reason.startsWith("UNSUPPORTED_CATALOG_ITEM") ? Status.UNSUPPORTED_CATALOG_ITEM
-                    : reason != null && reason.startsWith("UNSUPPORTED_TARGET_TYPE") ? Status.UNSUPPORTED_TARGET_TYPE
-                    : Status.CALCULATION_FAILED;
-            return failure(id, status, reason);
+            return failure(id, failureStatus(reason), reason);
         }
+    }
+
+    private Status failureStatus(String reason) {
+        if (reason == null) {
+            return Status.CALCULATION_FAILED;
+        }
+        if (reason.startsWith("UNSUPPORTED_TARGET_MECHANIC")) {
+            return Status.UNSUPPORTED_TARGET_MECHANIC;
+        }
+        if (reason.startsWith("UNSUPPORTED_CATALOG_ITEM")) {
+            return Status.UNSUPPORTED_CATALOG_ITEM;
+        }
+        if (reason.startsWith("UNSUPPORTED_TARGET_TYPE")) {
+            return Status.UNSUPPORTED_TARGET_TYPE;
+        }
+        return Status.CALCULATION_FAILED;
     }
 
     private TargetRecommendation failure(int id, Status status, String reason) {

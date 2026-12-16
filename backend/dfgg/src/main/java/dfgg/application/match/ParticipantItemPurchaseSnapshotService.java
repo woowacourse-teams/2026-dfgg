@@ -100,8 +100,7 @@ public class ParticipantItemPurchaseSnapshotService {
 
     private List<ParticipantItemPurchaseSnapshot> snapshots(List<NormalizedMatchParticipantItemEvent> normalizedEvents) {
         boolean replaySourceMissing = normalizedEvents.stream().anyMatch(event -> !event.hasReplaySource());
-        List<ParticipantItemEvent> events = replaySourceMissing ? List.of() : normalizedEvents.stream()
-                .map(NormalizedMatchParticipantItemEvent::toParticipantItemEvent).toList();
+        List<ParticipantItemEvent> events = replayEvents(normalizedEvents, replaySourceMissing);
         var positions = new dfgg.application.ChampionPositionNormalizer();
         var supports = normalizedEvents.stream()
                 .filter(event -> positions.normalize(event.getPosition())
@@ -109,8 +108,7 @@ public class ParticipantItemPurchaseSnapshotService {
                 .map(NormalizedMatchParticipantItemEvent::getParticipantId)
                 .collect(java.util.stream.Collectors.toSet());
         Map<ParticipantItemEvent, PurchaseInventoryReconstructor.PurchaseState> inventoryStates =
-                inventoryReconstructor.reconstruct(events,
-                        normalizedEvents.isEmpty() ? null : normalizedEvents.getFirst().getPatch(), supports);
+                inventoryReconstructor.reconstruct(events, patchOf(normalizedEvents), supports);
         List<ParticipantItemPurchaseSnapshot> snapshots = new ArrayList<>();
         for (NormalizedMatchParticipantItemEvent event : normalizedEvents) {
             if (event.isPurchase()) {
@@ -143,12 +141,7 @@ public class ParticipantItemPurchaseSnapshotService {
             return result(purchase, sourceEvent, state.inventoryBefore(), Status.EXCLUDED, Reason.PURCHASE_UNDONE);
         }
         if (state.inventoryBefore() == null || state.inventoryFailure() != null) {
-            Reason reason = state.inventoryFailure() == null ? Reason.INVENTORY_UNRESOLVED
-                    : switch (state.inventoryFailure()) {
-                        case TRANSFORM_OUTPUT_UNOBSERVED -> Reason.TRANSFORM_OUTPUT_UNOBSERVED;
-                        default -> Reason.INVENTORY_UNRESOLVED;
-                    };
-            return result(purchase, sourceEvent, null, Status.UNRESOLVED, reason);
+            return result(purchase, sourceEvent, null, Status.UNRESOLVED, unresolvedReason(state));
         }
         if (purchase.getGoldLower() == null && purchase.getGoldUpper() == null) {
             return result(purchase, sourceEvent, state.inventoryBefore(), Status.EXCLUDED, Reason.GOLD_RANGE_MISSING);
@@ -164,6 +157,36 @@ public class ParticipantItemPurchaseSnapshotService {
         Integer lower = purchase.getGoldLower();
         Integer upper = purchase.getGoldUpper();
         return lower != null && upper != null && lower >= 0 && upper >= lower;
+    }
+
+    /** 원천 좌표가 없는 행이 하나라도 있으면 매치 전체를 재생하지 않는다. */
+    private static List<ParticipantItemEvent> replayEvents(
+            List<NormalizedMatchParticipantItemEvent> normalizedEvents,
+            boolean replaySourceMissing
+    ) {
+        if (replaySourceMissing) {
+            return List.of();
+        }
+        return normalizedEvents.stream()
+                .map(NormalizedMatchParticipantItemEvent::toParticipantItemEvent)
+                .toList();
+    }
+
+    private static String patchOf(List<NormalizedMatchParticipantItemEvent> normalizedEvents) {
+        if (normalizedEvents.isEmpty()) {
+            return null;
+        }
+        return normalizedEvents.getFirst().getPatch();
+    }
+
+    private static Reason unresolvedReason(PurchaseInventoryReconstructor.PurchaseState state) {
+        if (state.inventoryFailure() == null) {
+            return Reason.INVENTORY_UNRESOLVED;
+        }
+        return switch (state.inventoryFailure()) {
+            case TRANSFORM_OUTPUT_UNOBSERVED -> Reason.TRANSFORM_OUTPUT_UNOBSERVED;
+            default -> Reason.INVENTORY_UNRESOLVED;
+        };
     }
 
     private ParticipantItemPurchaseSnapshot result(NormalizedMatchParticipantItemEvent purchase,

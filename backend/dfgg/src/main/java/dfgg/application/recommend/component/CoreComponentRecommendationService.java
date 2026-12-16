@@ -34,7 +34,7 @@ public class CoreComponentRecommendationService {
 
     public List<TargetRecommendation> recommend(NextItemRecommendationRequest request, ItemInventory inventory,
             long availableGold, long gameTimeMs, ItemResponse catalog) {
-        String version = catalog.dataVersion() == null ? catalog.version() : catalog.dataVersion();
+        String version = catalog.catalogVersion();
         if (version == null || !version.matches("\\d+\\.\\d+\\.\\d+") || request.patch() == null
                 || !request.patch().equals(version.substring(0, version.lastIndexOf('.')))) {
             throw new IllegalArgumentException("Core 요청과 Component 카탈로그의 명시적인 동일 패치가 필요합니다.");

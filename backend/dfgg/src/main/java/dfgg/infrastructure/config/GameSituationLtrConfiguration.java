@@ -48,7 +48,7 @@ public class GameSituationLtrConfiguration {
             return GameSituationRanking.absent();
         }
         // 지금 모델의 경로와 같은 규칙이다. 접두사 없는 경로는 classpath로 본다.
-        Resource resource = resources.getResource(modelPath.contains(":") ? modelPath : "classpath:" + modelPath);
+        Resource resource = resources.getResource(resourceLocation(modelPath));
         if (!resource.exists()) {
             log.warn("게임 상황 Core 모델 파일이 없습니다: {} ({}). 새 추천 API는 지금 모델로 답합니다.",
                     modelPath, resource.getDescription());
@@ -59,6 +59,13 @@ public class GameSituationLtrConfiguration {
         GradientBoostedTrees model = LightGbmModelLoader.load(
                 new ByteArrayInputStream(content), contract.names(), contract.fingerprint());
         return GameSituationRanking.available(rankingOf(model, contract, pipeline));
+    }
+
+    private static String resourceLocation(String modelPath) {
+        if (modelPath.contains(":")) {
+            return modelPath;
+        }
+        return "classpath:" + modelPath;
     }
 
     private byte[] read(Resource resource, String modelPath) {
@@ -73,7 +80,10 @@ public class GameSituationLtrConfiguration {
     private String fingerprintOf(byte[] content) {
         try {
             JsonNode root = OBJECT_MAPPER.readTree(content);
-            return root == null ? "" : root.path("schema_fingerprint").asText("");
+            if (root == null) {
+                return "";
+            }
+            return root.path("schema_fingerprint").asText("");
         } catch (IOException exception) {
             return "";
         }

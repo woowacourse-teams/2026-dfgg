@@ -260,9 +260,7 @@ public class MatchNormalizationService {
 
         // sampleTier가 주어지면 참가자별 Player 조회를 건너뛰고 매치 전체에 같은 티어를 적용한다.
         // 주어지지 않은 기존 경로에서는 저장된 실제 티어를 계속 사용한다.
-        Map<String, String> tiersByPuuid = sampleTier == null
-                ? findTiersByPuuid(matchParticipants)
-                : Map.of();
+        Map<String, String> tiersByPuuid = tiersByPuuid(matchParticipants, sampleTier);
 
         // Match 참가자 배열의 순서를 유지한다.
         // 배열 위치(index + 1)는 participantId가 없을 때 사용하는 마지막 보완값이다.
@@ -300,10 +298,7 @@ public class MatchNormalizationService {
         // 1. Match 응답의 participantId
         // 2. Timeline metadata에서 PUUID가 위치한 순번
         // 3. Match 참가자 배열의 순번
-        int participantId = participant.participantId() != null
-                ? participant.participantId()
-                : timeline.participantIdForPuuid(participant.puuid())
-                        .orElse(fallbackParticipantId);
+        int participantId = participantIdOf(participant, timeline, fallbackParticipantId);
 
         // item0~item5와 필요한 roleBoundItem을 모은 뒤 다음 순서로 정리한다.
         // 1. 3티어 신발을 실제 구매한 신발 ID로 보정
@@ -324,9 +319,7 @@ public class MatchNormalizationService {
                 participant.championId(),
                 participant.teamId(),
                 participant.teamPosition(),
-                sampleTier != null
-                        ? sampleTier
-                        : tiersByPuuid.getOrDefault(participant.puuid(), UNRANKED_TIER),
+                tierOf(participant, tiersByPuuid, sampleTier),
                 participant.win(),
                 finalCoreItems,
                 // 구매 순서를 완전히 복원하지 못한 경우 빈 목록으로 저장하고,
@@ -408,9 +401,7 @@ public class MatchNormalizationService {
 
         // BOTTOM 역할 퀘스트 완료 후 신발은 일반 인벤토리에서 빠지고
         // roleBoundItem에 남을 수 있으므로 BOTTOM 참가자에게만 추가한다.
-        Stream<Integer> roleBoundItemIds = BOTTOM_POSITION.equals(participant.teamPosition())
-                ? Stream.of(participant.roleBoundItem())
-                : Stream.empty();
+        Stream<Integer> roleBoundItemIds = roleBoundItemIds(participant);
 
         // 아직 코어 아이템 여부는 검사하지 않는다.
         // 먼저 신발 ID를 구매 기준으로 통일한 뒤 호출부에서 코어 아이템만 남긴다.
@@ -418,6 +409,43 @@ public class MatchNormalizationService {
                 .filter(Predicate.not(Objects::isNull))
                 .filter(itemId -> itemId > 0)
                 .map(MatchNormalizationService::normalizeTierThreeBoot);
+    }
+
+    private Map<String, String> tiersByPuuid(List<MatchParticipant> participants, String sampleTier) {
+        if (sampleTier != null) {
+            return Map.of();
+        }
+        return findTiersByPuuid(participants);
+    }
+
+    private static int participantIdOf(
+            MatchParticipant participant,
+            MatchTimelineResponse timeline,
+            int fallbackParticipantId
+    ) {
+        if (participant.participantId() != null) {
+            return participant.participantId();
+        }
+        return timeline.participantIdForPuuid(participant.puuid())
+                .orElse(fallbackParticipantId);
+    }
+
+    private static String tierOf(
+            MatchParticipant participant,
+            Map<String, String> tiersByPuuid,
+            String sampleTier
+    ) {
+        if (sampleTier != null) {
+            return sampleTier;
+        }
+        return tiersByPuuid.getOrDefault(participant.puuid(), UNRANKED_TIER);
+    }
+
+    private static Stream<Integer> roleBoundItemIds(MatchParticipant participant) {
+        if (!BOTTOM_POSITION.equals(participant.teamPosition())) {
+            return Stream.empty();
+        }
+        return Stream.of(participant.roleBoundItem());
     }
 
     private static int normalizeTierThreeBoot(int itemId) {

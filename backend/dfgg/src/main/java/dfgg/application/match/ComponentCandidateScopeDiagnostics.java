@@ -92,10 +92,16 @@ public final class ComponentCandidateScopeDiagnostics {
                                   String evidence, List<Integer> related, String reason) {
         Long purchasedAt = gameTime(bundle.purchases().getFirst());
         Long completedAt = gameTime(snapshot);
-        Long elapsed = purchasedAt == null || completedAt == null || completedAt < purchasedAt
-                ? null : completedAt - purchasedAt;
         return new Completion(snapshot.purchase().getItemId(), snapshot.purchase().getPurchaseOrder(), completedAt,
-                elapsed, evidence, related, reason);
+                elapsed(purchasedAt, completedAt), evidence, related, reason);
+    }
+
+    /** 시각을 모르거나 순서가 뒤집혔으면 걸린 시간을 계산하지 않는다. */
+    private static Long elapsed(Long purchasedAt, Long completedAt) {
+        if (purchasedAt == null || completedAt == null || completedAt < purchasedAt) {
+            return null;
+        }
+        return completedAt - purchasedAt;
     }
 
     private Diagnostic result(ParticipantItemPurchaseBundle bundle, ComponentTrainingDataService.Example example,
@@ -112,12 +118,22 @@ public final class ComponentCandidateScopeDiagnostics {
                 example.inventoryBefore(), example.targetItemId(), example.observedItems(), outside,
                 example.candidates().stream().map(c -> c.candidate().itemQuantities()).toList(),
                 candidateSetStatus(example),
-                path, example.inventoryBefore() == null ? null : example.completedCoreCount(),
+                path, completedCoreCount(example),
                 example.status(), example.exclusionReasons(), status, reason, next, completions);
     }
 
+    private static Long completedCoreCount(ComponentTrainingDataService.Example example) {
+        if (example.inventoryBefore() == null) {
+            return null;
+        }
+        return example.completedCoreCount();
+    }
+
     private Long gameTime(ParticipantItemPurchaseSnapshot snapshot) {
-        return snapshot.sourceEvent() == null ? null : snapshot.sourceEvent().gameTimeMs();
+        if (snapshot.sourceEvent() == null) {
+            return null;
+        }
+        return snapshot.sourceEvent().gameTimeMs();
     }
 
     private String candidateSetStatus(ComponentTrainingDataService.Example example) {

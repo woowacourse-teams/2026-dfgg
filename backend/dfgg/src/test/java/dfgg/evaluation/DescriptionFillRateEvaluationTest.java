@@ -268,7 +268,10 @@ class DescriptionFillRateEvaluationTest {
         }
 
         private double percent(int part, int total) {
-            return total == 0 ? 0.0 : 100.0 * part / total;
+            if (total == 0) {
+                return 0.0;
+            }
+            return 100.0 * part / total;
         }
     }
 }
