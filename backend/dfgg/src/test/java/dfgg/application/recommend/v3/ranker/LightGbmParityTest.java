@@ -56,10 +56,16 @@ class LightGbmParityTest {
         JsonNode values = testCase.get("features");
         double[] features = new double[values.size()];
         for (int index = 0; index < features.length; index++) {
-            JsonNode value = values.get(index);
-            features[index] = value.isNull() ? Double.NaN : value.asDouble();
+            features[index] = featureValue(values.get(index));
         }
         return features;
+    }
+
+    private static double featureValue(JsonNode value) {
+        if (value.isNull()) {
+            return Double.NaN;
+        }
+        return value.asDouble();
     }
 
     @Test

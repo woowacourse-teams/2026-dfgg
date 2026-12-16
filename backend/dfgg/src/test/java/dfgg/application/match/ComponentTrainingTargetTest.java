@@ -83,7 +83,21 @@ class ComponentTrainingTargetTest {
 
     private void prepare(List<ParticipantItemPurchaseSnapshot> purchases) {
         when(snapshots.prepareForMatch("KR_TEST")).thenReturn(new ParticipantItemPurchaseSnapshotService.PreparedPurchases(
-                purchases, purchases.stream().map(s -> new ParticipantItemPurchaseBundle(List.of(s), s.purchase().getItemCost() == null ? Set.of(ParticipantItemPurchaseBundle.Reason.COST_UNKNOWN) : Set.of())).toList()));
+                purchases, purchases.stream().map(s -> new ParticipantItemPurchaseBundle(List.of(s), exclusionsOf(s))).toList()));
+    }
+
+    private static Set<ParticipantItemPurchaseBundle.Reason> exclusionsOf(ParticipantItemPurchaseSnapshot snapshot) {
+        if (snapshot.purchase().getItemCost() == null) {
+            return Set.of(ParticipantItemPurchaseBundle.Reason.COST_UNKNOWN);
+        }
+        return Set.of();
+    }
+
+    private static int componentCostOf(int observed) {
+        if (observed == 1) {
+            return 300;
+        }
+        return 200;
     }
 
     @Test
@@ -211,7 +225,7 @@ class ComponentTrainingTargetTest {
         var served = serving.recommend(81, List.of(500), ItemInventory.empty(), 1200, 20_000,
                 "TOP", "16.18", response, NO_TAGS).getFirst().rankedPurchases();
         for (int observed : List.of(1, 3070)) {
-            prepare(List.of(snapshot(observed, ItemPurchaseType.COMPONENT, 1, observed == 1 ? 300 : 200, ItemInventory.empty()),
+            prepare(List.of(snapshot(observed, ItemPurchaseType.COMPONENT, 1, componentCostOf(observed), ItemInventory.empty()),
                     snapshot(500, ItemPurchaseType.CORE, 2, 1000, ItemInventory.empty().add(observed))));
             var row = training.datasetForMatch("KR_TEST", response, java.util.Map.of(1, 81)).examples().getFirst();
             assertThat(row.status()).isEqualTo("READY");

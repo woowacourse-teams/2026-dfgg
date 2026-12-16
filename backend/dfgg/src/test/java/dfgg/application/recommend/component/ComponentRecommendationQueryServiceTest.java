@@ -58,9 +58,17 @@ class ComponentRecommendationQueryServiceTest {
             assertThat(p.additionalCost()).isLessThanOrEqualTo(200);
             assertThat(p.candidate().features().get(22)).isEqualTo(10);
             assertThat(p.candidate().features().subList(46, 55)).isEqualTo(COMPOSITION.values());
-            assertThat(p.candidate().features().get(28)).isEqualTo(position == null ? 1.0 : 0.0);
+            assertThat(p.candidate().features().get(28)).isEqualTo(unknownPositionFlag(position));
         });
         assertThat(inventory.quantities()).isEqualTo(Map.of(1, 1));
+    }
+
+    /** 포지션을 모르면 "알 수 없는 포지션" feature가 1이다. */
+    private static double unknownPositionFlag(ChampionPosition position) {
+        if (position == null) {
+            return 1.0;
+        }
+        return 0.0;
     }
 
     @Test

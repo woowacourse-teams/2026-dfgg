@@ -102,7 +102,7 @@ class BuildPathResolverTest {
         broken.put(3, item(3, 1000, 4));
         var cyclic = new BuildPathResolver(id -> java.util.Optional.ofNullable(broken.get(id)));
         assertThatThrownBy(() -> cyclic.resolve(4, ItemInventory.empty(), 5000)).isInstanceOf(IllegalStateException.class);
-        var missing = new BuildPathResolver(id -> id == 1 ? java.util.Optional.empty() : catalog.find(id));
+        var missing = new BuildPathResolver(id -> catalog.find(id).filter(item -> id != 1));
         assertThatThrownBy(() -> missing.resolve(4, ItemInventory.empty(), 5000)).isInstanceOf(IllegalStateException.class);
     }
 

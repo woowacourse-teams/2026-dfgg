@@ -51,13 +51,12 @@ class ComponentDatasetExportTest {
         byte[] championMetadataBytes = mapper.writeValueAsBytes(championMetadata);
         Files.write(directory.resolve("champion-tags.json"), championMetadataBytes);
         var catalog = mapper.readValue(catalogPath.toFile(), ItemResponse.class);
-        String version = catalog.dataVersion() == null ? catalog.version() : catalog.dataVersion();
+        String version = catalog.catalogVersion();
         String patch = version.substring(0, version.lastIndexOf('.'));
         String participantSource = System.getProperty("evaluation.component.participants");
         Map<String, Map<Integer, Integer>> participantMetadata = participantMetadata(mapper, participantSource, patch);
         String lookupSource = System.getProperty("evaluation.component.policy-lookup");
-        var lookup = lookupSource == null ? dfgg.domain.match.ComponentPolicyLookup.disabled()
-                : dfgg.infrastructure.recommend.ComponentPolicyLookupLoader.load(Files.readAllBytes(Path.of(lookupSource)));
+        var lookup = policyLookup(lookupSource);
         var service = new ComponentTrainingDataService(snapshots, mapper, lookup, compositions);
         boolean scopeOnly = Boolean.getBoolean("evaluation.component.scope-only");
         String comparisonSource = System.getProperty("evaluation.component.compare-source");
@@ -84,7 +83,7 @@ class ComponentDatasetExportTest {
             }
             Files.copy(Path.of(lookupSource), directory.resolve("component-policy-lookup.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         }
-        try (var all = trainingWriter(directory.resolve(Boolean.getBoolean("evaluation.component.gzip-all") ? "all.jsonl.gz" : "all.jsonl"), scopeOnly);
+        try (var all = trainingWriter(directory.resolve(allFileName()), scopeOnly);
              var train = trainingWriter(directory.resolve("train.jsonl"), scopeOnly);
              var validation = trainingWriter(directory.resolve("validation.jsonl"), scopeOnly);
              var test = trainingWriter(directory.resolve("test.jsonl"), scopeOnly);
@@ -92,10 +91,10 @@ class ComponentDatasetExportTest {
                      directory.resolve("out-of-target-path-purchases.jsonl.gz"))), StandardCharsets.UTF_8);
              var unresolved = new OutputStreamWriter(new GZIPOutputStream(Files.newOutputStream(
                      directory.resolve("candidate-scope-unresolved.jsonl.gz"))), StandardCharsets.UTF_8);
-             var baseline = comparisonSource == null ? null : Files.newBufferedReader(Path.of(comparisonSource))) {
+             var baseline = openOrNull(comparisonSource)) {
             for (int i = 0; i < matches.size(); i++) {
-                String split = i < trainEnd ? "train" : i < validationEnd ? "validation" : "test";
-                var writer = i < trainEnd ? train : i < validationEnd ? validation : test;
+                String split = splitOf(i, trainEnd, validationEnd);
+                var writer = writerOf(split, train, validation, test);
                 long splitReady = 0;
                 Map<Integer, Integer> championIds = new TreeMap<>(participantMetadata.getOrDefault(matches.get(i), Map.of()));
                 jdbc.query("select participant_id, champion_id from normalized_match_participants where match_id = ?",
@@ -163,7 +162,7 @@ class ComponentDatasetExportTest {
         report.put("rankingGroupsByTargetKind", targetKinds);
         report.put("matches", matches.size()); report.put("bundles", rows);
         report.put("candidateComparableBundles", eligible); report.put("missingObservedBundles", missing);
-        report.put("missingRate", eligible == 0 ? null : (double) missing / eligible);
+        report.put("missingRate", ratioOrNull(missing, eligible));
         report.put("rankingGroups", ready); report.put("statuses", statuses); report.put("exclusionReasonsOverlapping", exclusions);
         mapper.writerWithDefaultPrettyPrinter().writeValue(directory.resolve("report.json").toFile(), report);
         Map<String, Object> scopeReport = new LinkedHashMap<>();
@@ -178,12 +177,83 @@ class ComponentDatasetExportTest {
         scopeReport.put("comparedTrainingRows", comparedRows);
         scopeReport.put("comparisonSource", comparisonSource);
         scopeReport.put("participantMetadataSource", participantSource);
-        scopeReport.put("participantMetadataSha256", participantSource == null ? null : HexFormat.of().formatHex(
-                MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(Path.of(participantSource)))));
+        scopeReport.put("participantMetadataSha256", sha256OrNull(participantSource));
         scopeReport.put("futureLinkEvidence", "RECIPE_MEMBERSHIP_ONLY_NOT_MATERIAL_CONSUMPTION");
         mapper.writerWithDefaultPrettyPrinter().writeValue(directory.resolve("candidate-scope-summary.json").toFile(), scopeReport);
         System.out.println("COMPONENT_SCOPE " + mapper.writeValueAsString(scopeReport));
         System.out.println("COMPONENT_EXPORT " + mapper.writeValueAsString(report));
+    }
+
+    private static dfgg.domain.match.ComponentPolicyLookup policyLookup(String lookupSource) throws java.io.IOException {
+        if (lookupSource == null) {
+            return dfgg.domain.match.ComponentPolicyLookup.disabled();
+        }
+        return dfgg.infrastructure.recommend.ComponentPolicyLookupLoader.load(Files.readAllBytes(Path.of(lookupSource)));
+    }
+
+    private static String allFileName() {
+        if (Boolean.getBoolean("evaluation.component.gzip-all")) {
+            return "all.jsonl.gz";
+        }
+        return "all.jsonl";
+    }
+
+    private static java.io.BufferedReader openOrNull(String source) throws java.io.IOException {
+        if (source == null) {
+            return null;
+        }
+        return Files.newBufferedReader(Path.of(source));
+    }
+
+    /** 해시 순서로 앞 80%는 train, 다음 10%는 validation, 나머지는 test다. */
+    private static String splitOf(int index, int trainEnd, int validationEnd) {
+        if (index < trainEnd) {
+            return "train";
+        }
+        if (index < validationEnd) {
+            return "validation";
+        }
+        return "test";
+    }
+
+    private static Writer writerOf(String split, Writer train, Writer validation, Writer test) {
+        if (split.equals("train")) {
+            return train;
+        }
+        if (split.equals("validation")) {
+            return validation;
+        }
+        return test;
+    }
+
+    private static Double ratioOrNull(long part, long whole) {
+        if (whole == 0) {
+            return null;
+        }
+        return (double) part / whole;
+    }
+
+    private static String sha256OrNull(String source) throws Exception {
+        if (source == null) {
+            return null;
+        }
+        return HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(Path.of(source))));
+    }
+
+    private static Map<Integer, Integer> inventoryQuantities(ParticipantItemPurchaseSnapshot state) {
+        if (state.inventoryBefore() == null) {
+            return null;
+        }
+        return state.inventoryBefore().quantities();
+    }
+
+    private static Long occupiedSlots(dfgg.domain.match.PurchaseItemCatalog catalog,
+                                      ParticipantItemPurchaseSnapshot state) {
+        if (state.inventoryBefore() == null) {
+            return null;
+        }
+        return catalog.occupiedSlots(state.inventoryBefore());
     }
 
     private Writer trainingWriter(Path path, boolean scopeOnly) throws java.io.IOException {
@@ -238,9 +308,9 @@ class ComponentDatasetExportTest {
                 row.put("purchaseOrder", state.purchase().getPurchaseOrder());
                 row.put("source", state.sourceEvent());
                 row.put("reason", state.reason());
-                row.put("inventory", state.inventoryBefore() == null ? null : state.inventoryBefore().quantities());
+                row.put("inventory", inventoryQuantities(state));
                 row.put("bootsInQuestSlot", state.inventoryBefore() != null && state.inventoryBefore().bootsInQuestSlot());
-                row.put("slots", state.inventoryBefore() == null ? null : catalog.occupiedSlots(state.inventoryBefore()));
+                row.put("slots", occupiedSlots(catalog, state));
                 return row;
             }).toList());
             report.put("events", jdbc.queryForList("select participant_id,event_order,purchase_order,event_type,item_id,game_time_ms,undo_before_item_id,undo_after_item_id from normalized_match_participant_item_events where match_id=? order by participant_id,event_order", matchId));
