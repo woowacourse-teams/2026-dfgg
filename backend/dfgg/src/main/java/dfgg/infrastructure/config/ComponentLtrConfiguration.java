@@ -39,7 +39,7 @@ public class ComponentLtrConfiguration {
         try (var input = modelResource.getInputStream()) {
             byte[] bytes = input.readAllBytes();
             var json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(bytes);
-            String expected = json.path("policy_lookup_sha256").isTextual() ? json.get("policy_lookup_sha256").asText() : null;
+            String expected = policyLookupSha256(json);
             if (!java.util.Objects.equals(expected, lookup.sha256())) {
                 throw new IllegalArgumentException("Component 모델과 정책 조회표 SHA-256 불일치");
             }
@@ -51,5 +51,12 @@ public class ComponentLtrConfiguration {
         } catch (IOException exception) {
             throw new UncheckedIOException("Component LTR 모델을 읽지 못했습니다: " + modelResource, exception);
         }
+    }
+
+    private static String policyLookupSha256(com.fasterxml.jackson.databind.JsonNode model) {
+        if (!model.path("policy_lookup_sha256").isTextual()) {
+            return null;
+        }
+        return model.get("policy_lookup_sha256").asText();
     }
 }

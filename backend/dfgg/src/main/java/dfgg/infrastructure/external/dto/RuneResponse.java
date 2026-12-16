@@ -39,13 +39,20 @@ public record RuneResponse(
                 return List.of();
             }
             return slots.stream()
-                    .flatMap(slot -> slot.runes() == null ? Stream.empty() : slot.runes().stream())
+                    .flatMap(Slot::runeStream)
                     .toList();
         }
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Slot(List<Perk> runes) {
+
+        Stream<Perk> runeStream() {
+            if (runes == null) {
+                return Stream.empty();
+            }
+            return runes.stream();
+        }
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

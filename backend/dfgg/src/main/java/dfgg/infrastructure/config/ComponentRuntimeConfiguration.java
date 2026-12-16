@@ -28,7 +28,7 @@ public class ComponentRuntimeConfiguration {
         // 패치를 읽다 실패해도 오류 로그에 남길 수 있게 try 밖에 둔다.
         String patch = null;
         try {
-            ComponentRecommendationService service = modelPath.isBlank() ? null : recommendations.getIfAvailable();
+            ComponentRecommendationService service = serviceOf(recommendations, modelPath);
             if (service == null) {
                 log.info("Component 모델이 설정되지 않아 Component 추천을 비활성화합니다.");
                 return ComponentRecommendationRuntime.unavailable();
@@ -43,6 +43,15 @@ public class ComponentRuntimeConfiguration {
             log.error("Component 추천 준비 실패: patch={}. Component 추천을 비활성화합니다.", patch, exception);
             return ComponentRecommendationRuntime.unavailable();
         }
+    }
+
+    /** 모델 경로가 비어 있으면 추천 서비스를 만들지 않는다. */
+    private static ComponentRecommendationService serviceOf(
+            ObjectProvider<ComponentRecommendationService> recommendations, String modelPath) {
+        if (modelPath.isBlank()) {
+            return null;
+        }
+        return recommendations.getIfAvailable();
     }
 
     private DataDragonClient catalogClient(RestClient.Builder restClients) {

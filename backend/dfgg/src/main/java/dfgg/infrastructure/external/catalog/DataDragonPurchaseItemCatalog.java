@@ -38,8 +38,7 @@ public class DataDragonPurchaseItemCatalog implements PurchaseItemCatalog {
                     Boolean.TRUE.equals(data.gold().purchasable()),
                     parseIds(data.from()),
                     parseIds(data.into()),
-                    // 카탈로그의 stacks=0 또는 생략은 일반 단일 아이템으로 처리한다.
-                    data.stacks() == null || data.stacks() == 0 ? 1 : data.stacks(),
+                    stackSizeOf(data),
                     !(data.tags() != null && data.tags().contains("Trinket"))
                             && !dfgg.domain.match.ItemInventory.isNonInventoryMarker(itemId),
                     data.tags() != null && data.tags().contains("Boots")
@@ -48,6 +47,14 @@ public class DataDragonPurchaseItemCatalog implements PurchaseItemCatalog {
         } catch (IllegalArgumentException exception) {
             return Optional.empty();
         }
+    }
+
+    /** 카탈로그의 stacks=0 또는 생략은 일반 단일 아이템으로 처리한다. */
+    private static int stackSizeOf(ItemData data) {
+        if (data.stacks() == null || data.stacks() == 0) {
+            return 1;
+        }
+        return data.stacks();
     }
 
     /** Data Dragon의 nullable from/into 목록을 양의 정수 ID 목록으로 변환한다. null 목록은 빈 목록으로 취급한다. */
