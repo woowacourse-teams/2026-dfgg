@@ -33,7 +33,7 @@ public class LtrModelConfiguration {
             @Value("${recommendation.ltr.model-path:ltr/model.json}") String modelPath,
             ResourceLoader resources) {
         // 기존 접두사 없는 경로는 classpath로 유지하고 EC2의 file:/...도 허용한다.
-        var resource = resources.getResource(modelPath.contains(":") ? modelPath : "classpath:" + modelPath);
+        var resource = resources.getResource(resourceLocation(modelPath));
         try (var input = resource.getInputStream()) {
             return LightGbmModelLoader.loadBaseline(input);
         } catch (IOException exception) {
@@ -65,5 +65,13 @@ public class LtrModelConfiguration {
     public CandidateRanker candidateRanker(
             FeatureExtractionPipeline pipeline, @Qualifier("ltrModel") GradientBoostedTrees ltrModel) {
         return new LambdaMartRanker(pipeline, ltrModel, FeatureSchemaFingerprint.BASELINE);
+    }
+
+    /** 접두사(classpath:, file: 등)가 없는 경로는 classpath로 본다. */
+    private static String resourceLocation(String modelPath) {
+        if (modelPath.contains(":")) {
+            return modelPath;
+        }
+        return "classpath:" + modelPath;
     }
 }

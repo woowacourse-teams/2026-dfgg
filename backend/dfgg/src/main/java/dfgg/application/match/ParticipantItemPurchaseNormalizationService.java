@@ -75,10 +75,12 @@ public class ParticipantItemPurchaseNormalizationService {
         for (ParticipantItemEvent event : events) {
             NormalizedMatchParticipantItemEvent purchase = purchasesBySource.get(
                     new EventSource(event.participantId(), event.eventOrder()));
-            normalizedEvents.add(purchase == null
-                    ? NormalizedMatchParticipantItemEvent.nonPurchase(event, patch,
-                            positionsByParticipant.get(event.participantId()))
-                    : purchase);
+            if (purchase != null) {
+                normalizedEvents.add(purchase);
+                continue;
+            }
+            normalizedEvents.add(NormalizedMatchParticipantItemEvent.nonPurchase(event, patch,
+                    positionsByParticipant.get(event.participantId())));
         }
         // 구매의 계산 결과와 전체 상태 변경 이벤트를 같은 테이블에 원자적으로 교체한다.
         eventRepository.deleteEventsByMatchId(matchId);

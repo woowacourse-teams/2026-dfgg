@@ -69,12 +69,9 @@ public class TreeShapCalculator {
         }
 
         int splitFeature = tree.splitFeature()[childIndex];
-        double value = features[splitFeature];
-        boolean goLeft = Double.isNaN(value)
-                ? tree.defaultLeft()[childIndex]
-                : value <= tree.threshold()[childIndex];
-        int hot = goLeft ? tree.left()[childIndex] : tree.right()[childIndex];
-        int cold = goLeft ? tree.right()[childIndex] : tree.left()[childIndex];
+        boolean goLeft = tree.goesLeft(childIndex, features[splitFeature]);
+        int hot = tree.childOf(childIndex, goLeft);
+        int cold = tree.childOf(childIndex, !goLeft);
 
         double incomingZero = 1.0;
         double incomingOne = 1.0;
@@ -139,12 +136,20 @@ public class TreeShapCalculator {
             featureIndex[at] = feature;
             zeroFraction[at] = zero;
             oneFraction[at] = one;
-            weight[at] = depth == 0 ? 1.0 : 0.0;
+            weight[at] = initialWeight(depth);
 
             for (int i = depth - 1; i >= 0; i--) {
                 weight[offset + i + 1] += one * weight[offset + i] * (i + 1) / (double) (depth + 1);
                 weight[offset + i] = zero * weight[offset + i] * (depth - i) / (double) (depth + 1);
             }
+        }
+
+        /** 경로의 첫 칸만 가중치 1로 시작한다. */
+        private static double initialWeight(int depth) {
+            if (depth == 0) {
+                return 1.0;
+            }
+            return 0.0;
         }
 
         private void unwind(int offset, int depth, int pathIndex) {
@@ -200,9 +205,16 @@ public class TreeShapCalculator {
                 weighted += tree.leafValue()[leaf] * tree.leafCover()[leaf];
                 cover += tree.leafCover()[leaf];
             }
-            total += cover == 0.0 ? 0.0 : weighted / cover;
+            total += weightedAverage(weighted, cover);
         }
         return total;
+    }
+
+    private static double weightedAverage(double weighted, double cover) {
+        if (cover == 0.0) {
+            return 0.0;
+        }
+        return weighted / cover;
     }
 
     private static int maxDepth(GradientBoostedTrees model) {

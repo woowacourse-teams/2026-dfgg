@@ -42,11 +42,25 @@ public final class SpellCalculation {
     /** @param percentFollows 원문에서 자리표시자 바로 뒤에 {@code %}가 있었는지 */
     Optional<String> format(Map<String, Double> dataValues, double multiplier, boolean percentFollows,
                             Language language) {
-        String unit = percent || percentFollows ? "%" : "";
-        double scale = percent ? multiplier * 100 : multiplier;
+        String unit = unitOf(percentFollows);
+        double scale = scaleOf(multiplier);
         return valueWith(dataValues).flatMap(value -> rangedNoteOf(value, dataValues, scale, unit, language)
                 .map(rangedNote -> value.baseText(scale, unit) + levelNote(value, language) + rangedNote
                         + value.scalingText(percent, multiplier, language)));
+    }
+
+    private String unitOf(boolean percentFollows) {
+        if (percent || percentFollows) {
+            return "%";
+        }
+        return "";
+    }
+
+    private double scaleOf(double multiplier) {
+        if (percent) {
+            return multiplier * 100;
+        }
+        return multiplier;
     }
 
     private Optional<CalculationValue> valueWith(Map<String, Double> dataValues) {
@@ -79,8 +93,13 @@ public final class SpellCalculation {
         return rangedMultiplier.valueWith(dataValues)
                 .filter(CalculationValue::isConstant)
                 .map(ranged -> DisplayNumber.of(value.low() * ranged.low() * scale) + unit)
-                .map(rangedValue -> language == Language.KO_KR
-                        ? "(원거리 " + rangedValue + ")"
-                        : " (Ranged: " + rangedValue + ")");
+                .map(rangedValue -> rangedNote(rangedValue, language));
+    }
+
+    private static String rangedNote(String rangedValue, Language language) {
+        if (language == Language.KO_KR) {
+            return "(원거리 " + rangedValue + ")";
+        }
+        return " (Ranged: " + rangedValue + ")";
     }
 }

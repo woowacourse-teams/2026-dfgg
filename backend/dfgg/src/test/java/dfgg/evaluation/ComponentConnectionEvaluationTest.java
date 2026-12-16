@@ -78,7 +78,7 @@ class ComponentConnectionEvaluationTest {
     void connect() throws Exception {
         var mapper = new ObjectMapper();
         String corePath = environment.getRequiredProperty("recommendation.ltr.model-path");
-        var coreResource = resources.getResource(corePath.contains(":") ? corePath : "classpath:" + corePath);
+        var coreResource = resources.getResource(resourceLocation(corePath));
         byte[] coreBytes;
         try (var input = coreResource.getInputStream()) { coreBytes = input.readAllBytes(); }
         assertThat(mapper.readTree(coreBytes).path("objective").asText())
@@ -96,7 +96,7 @@ class ComponentConnectionEvaluationTest {
         int topK = Integer.getInteger("evaluation.component.core-top-k", 5);
         if (topK < 1) throw new IllegalArgumentException("Core Top-K는 양수여야 합니다.");
         var response = mapper.readValue(Path.of(required("evaluation.component.catalog")).toFile(), ItemResponse.class);
-        String version = response.dataVersion() == null ? response.version() : response.dataVersion();
+        String version = response.catalogVersion();
         assertThat(version).matches("\\d+\\.\\d+\\.\\d+");
         String patch = version.substring(0, version.lastIndexOf('.'));
         ParticipantItemPurchaseBundle bundle = snapshots.bundlesForMatch(matchId).stream()
@@ -173,5 +173,13 @@ class ComponentConnectionEvaluationTest {
 
     private static String sha256(byte[] bytes) throws Exception {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    }
+
+    /** 접두사가 없는 경로는 classpath에서 찾는다. */
+    private static String resourceLocation(String path) {
+        if (path.contains(":")) {
+            return path;
+        }
+        return "classpath:" + path;
     }
 }

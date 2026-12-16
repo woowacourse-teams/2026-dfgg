@@ -19,7 +19,6 @@ import dfgg.common.exception.InvalidRecommendationRequestException;
 import dfgg.domain.champion.ChampionPosition;
 import dfgg.domain.language.Language;
 import dfgg.domain.match.ItemInventory;
-import dfgg.infrastructure.config.LeagueOfLegendsVersionProperties;
 import dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog;
 import dfgg.infrastructure.external.dto.ItemResponse;
 import dfgg.presentation.dto.ChampionDto;
@@ -65,7 +64,7 @@ public class NextItemRecommendationV4Service {
     private final ChampionPositionReader positions;
     private final CompositionFeatureCalculator compositions;
     private final ComponentPurchaseBundleMapper bundles;
-    private final LeagueOfLegendsVersionProperties version;
+    private final ServingPatch servingPatch;
     private final SituationalComponentRuntime situational;
     private final SituationalItemMapper situationalItems;
     private final MeterRegistry meterRegistry;
@@ -73,7 +72,7 @@ public class NextItemRecommendationV4Service {
     public NextItemRecommendationV4Service(NextItemRecommendationService coreRecommendations,
             ComponentRecommendationRuntime components, ChampionService champions, ChampionPositionReader positions,
             CompositionFeatureCalculator compositions, ComponentPurchaseBundleMapper bundles,
-            LeagueOfLegendsVersionProperties version, SituationalComponentRuntime situational,
+            ServingPatch servingPatch, SituationalComponentRuntime situational,
             SituationalItemMapper situationalItems, MeterRegistry meterRegistry) {
         this.coreRecommendations = coreRecommendations;
         this.components = components;
@@ -81,7 +80,7 @@ public class NextItemRecommendationV4Service {
         this.positions = positions;
         this.compositions = compositions;
         this.bundles = bundles;
-        this.version = version;
+        this.servingPatch = servingPatch;
         this.situational = situational;
         this.situationalItems = situationalItems;
         this.meterRegistry = meterRegistry;
@@ -238,7 +237,7 @@ public class NextItemRecommendationV4Service {
      * 새 패치 출시 직후처럼 클라이언트가 다른 패치를 보내도 거부하지 않고, 차이는 로그로만 남긴다.
      */
     private String operatingPatch(String requested) {
-        String operating = version.version();
+        String operating = servingPatch.current();
         if (requested != null && !requested.isBlank() && !operating.equals(requested)) {
             log.warn("v4 요청 패치가 운영 패치와 달라 운영 패치로 추천합니다: requested={}, operating={}", requested, operating);
         }

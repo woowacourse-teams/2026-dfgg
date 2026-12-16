@@ -46,7 +46,6 @@ import dfgg.domain.item.Item;
 import dfgg.domain.item.ItemExclusionGroups;
 import dfgg.domain.item.trait.ItemTraitCatalog;
 import dfgg.domain.language.Language;
-import dfgg.infrastructure.config.LeagueOfLegendsVersionProperties;
 import dfgg.presentation.dto.ChampionDto;
 import dfgg.presentation.dto.RecommendedItemDto;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
@@ -127,7 +126,7 @@ class NextItemRecommendationServiceGameSituationTest {
                 new ChampionDirectory(mock(ChampionRepository.class)),
                 new ItemTraitCatalog(),
                 new ImageUrls("test-bucket", "ap-northeast-2", "99.1"),
-                new LeagueOfLegendsVersionProperties("99.1"),
+                ServingPatchFixture.fixed("99.1"),
                 gameSituation
         );
     }
@@ -325,7 +324,7 @@ class NextItemRecommendationServiceGameSituationTest {
                 new CandidateTopK(20, 20, 20, 30), shapCalculatorOf(BASELINE_BASE_VALUE),
                 new ChampionDirectory(mock(ChampionRepository.class)), new ItemTraitCatalog(),
                 new ImageUrls("test-bucket", "ap-northeast-2", "99.1"),
-                new LeagueOfLegendsVersionProperties("99.1"));
+                ServingPatchFixture.fixed("99.1"));
         givenCandidates(KRAKEN);
         givenRanking(baselineRanker, KRAKEN);
 

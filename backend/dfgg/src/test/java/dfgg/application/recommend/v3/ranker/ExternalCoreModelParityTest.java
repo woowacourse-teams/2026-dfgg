@@ -70,8 +70,7 @@ class ExternalCoreModelParityTest {
         baselineContract = BASELINE_CONTRACT.equals(contract);
 
         try (InputStream input = Files.newInputStream(Path.of(modelPath))) {
-            // 고른 계약과 대조한다. 다른 계약의 모델을 넘기면 여기서 거부된다.
-            model = baselineContract ? LightGbmModelLoader.loadBaseline(input) : LightGbmModelLoader.load(input);
+            model = loadModel(input);
         }
         fixture = new ObjectMapper().readTree(Path.of(parityPath).toFile());
     }
@@ -81,20 +80,46 @@ class ExternalCoreModelParityTest {
         JsonNode values = testCase.get("features");
         double[] features = new double[values.size()];
         for (int index = 0; index < features.length; index++) {
-            JsonNode value = values.get(index);
-            features[index] = value.isNull() ? Double.NaN : value.asDouble();
+            features[index] = featureValue(values.get(index));
         }
         return features;
+    }
+
+    private static double featureValue(JsonNode value) {
+        if (value.isNull()) {
+            return Double.NaN;
+        }
+        return value.asDouble();
+    }
+
+    /** 고른 계약과 대조한다. 다른 계약의 모델을 넘기면 여기서 거부된다. */
+    private static GradientBoostedTrees loadModel(InputStream input) throws IOException {
+        if (baselineContract) {
+            return LightGbmModelLoader.loadBaseline(input);
+        }
+        return LightGbmModelLoader.load(input);
+    }
+
+    private static String expectedFingerprint() {
+        if (baselineContract) {
+            return FeatureSchemaFingerprint.BASELINE;
+        }
+        return FeatureSchemaFingerprint.EXPECTED;
+    }
+
+    private static int expectedFeatureCount() {
+        if (baselineContract) {
+            return FeatureName.baselineExportNames().size();
+        }
+        return FeatureName.values().length;
     }
 
     @Test
     @DisplayName("fixture가 모델과 같은 계약으로 만들어졌다 — 다른 모델의 fixture로 통과하는 일을 막는다")
     void fixture_WhenMadeFromTheSameModel_MatchesTheContract() {
         // given
-        String expectedFingerprint = baselineContract
-                ? FeatureSchemaFingerprint.BASELINE : FeatureSchemaFingerprint.EXPECTED;
-        int expectedFeatureCount = baselineContract
-                ? FeatureName.baselineExportNames().size() : FeatureName.values().length;
+        String expectedFingerprint = expectedFingerprint();
+        int expectedFeatureCount = expectedFeatureCount();
 
         // when & then
         assertThat(fixture.get("schema_fingerprint").asText()).isEqualTo(expectedFingerprint);

@@ -76,7 +76,11 @@ public class ParticipantItemEventExtractor {
             int eventOrder = 0;
             int purchaseOrder = 0;
             for (IndexedItemEvent event : events) {
-                Integer currentPurchaseOrder = PURCHASED.equals(event.eventType()) ? ++purchaseOrder : null;
+                // 구매 이벤트만 구매 순서를 받는다. 나머지 이벤트는 null이다.
+                Integer currentPurchaseOrder = null;
+                if (PURCHASED.equals(event.eventType())) {
+                    currentPurchaseOrder = ++purchaseOrder;
+                }
                 result.add(new ParticipantItemEvent(
                         matchId, event.participantId(), ++eventOrder, currentPurchaseOrder,
                         event.frameIndex(), event.eventIndex(), event.eventType(), event.itemId(),

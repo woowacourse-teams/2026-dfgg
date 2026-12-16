@@ -35,11 +35,18 @@ public record RecommendationProperties (
             throw new IllegalArgumentException("recommendation.v2-tiers must not be empty");
         }
         v2Tiers = v2Tiers.stream()
-                .map(tier -> tier == null ? "" : tier.trim().toUpperCase(Locale.ROOT))
+                .map(RecommendationProperties::normalizeTier)
                 .distinct()
                 .toList();
         if (v2Tiers.stream().anyMatch(tier -> !SUPPORTED_TIERS.contains(tier))) {
             throw new IllegalArgumentException("recommendation.v2-tiers contains an unsupported tier");
         }
+    }
+
+    private static String normalizeTier(String tier) {
+        if (tier == null) {
+            return "";
+        }
+        return tier.trim().toUpperCase(Locale.ROOT);
     }
 }

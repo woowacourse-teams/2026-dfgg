@@ -157,6 +157,7 @@ check "dev 복제 전에는 prod 복제를 거부한다" bash -c "! '$pipeline/r
 out=$(replicate load --target dev --dump "$dump" 2>&1)
 while IFS= read -r line; do echo "     | $line"; done <<< "$out"
 check "dev 복제가 성공한다" has "load done: dev" "$out"
+check "교체하면 서빙 데이터 버전이 1 오른다" eq "$(target "SELECT version FROM data_version WHERE name = 'serving_stats'")" 1
 check "대회 픽이 main 값으로 바뀐다" eq "$(target 'SELECT count(*) FROM pro_picks')" 40
 check "대회 픽 아이템도 함께 바뀐다" eq "$(target 'SELECT count(*) FROM pro_pick_items')" 50
 check "예전 대회는 사라진다" eq "$(target "SELECT count(*) FROM pro_tournaments WHERE league = 'OLD'")" 0
@@ -187,6 +188,7 @@ check "VACUUM이 끝나 Heap Fetches가 0이다" has "Heap Fetches: 0" "$plan"
 
 # 5. 같은 덤프의 prod 복제
 check "dev가 성공한 덤프는 prod 복제가 된다" has "load done: prod" "$(replicate load --target prod --dump "$dump" 2>&1)"
+check "다시 교체하면 버전이 또 오른다" eq "$(target "SELECT version FROM data_version WHERE name = 'serving_stats'")" 2
 
 # 6. Flyway 버전이 다르면 대기
 target "INSERT INTO flyway_schema_history VALUES (999, '999', true)"
@@ -206,6 +208,7 @@ printf 'not gzip' > "$broken/normalized_match_participants.copy.gz"
 check "덤프가 깨지면 복제가 실패한다" bash -c "! '$pipeline/replicate.sh' load --target dev --dump '$broken' > /dev/null 2>&1"
 check "실패해도 기존 참가자가 남는다" eq "$(target 'SELECT count(*) FROM normalized_match_participants')" 3000
 check "실패해도 다른 테이블도 바뀌지 않는다 (한꺼번에 교체)" eq "$(target 'SELECT count(*) FROM champion_position_stats')" 10
+check "실패하면 버전이 오르지 않는다" eq "$(target "SELECT version FROM data_version WHERE name = 'serving_stats'")" 2
 check "실패 뒤 작업용 스키마가 남지 않는다" eq "$(target "SELECT count(*) FROM pg_namespace WHERE nspname IN ('replica_stage','replica_old')")" 0
 
 # 7-1. 원본이 비었는데 대상에 값이 있으면 지우지 않는다 (main 칼바람 동기화가 아직 안 된 경우 등)
@@ -217,6 +220,14 @@ check "원본이 빈 테이블로 대상을 비우지 않는다" has "empty in t
 check "그 경우 대상 칼바람 값이 남는다" eq "$(target 'SELECT count(*) FROM aram_mayhem_augments')" 1
 sql repl_main "INSERT INTO aram_mayhem_augments (patch, augment_id, name, rarity) VALUES ('16.22', 1, '{\"ko-KR\":\"증강\"}', 'GOLD')"
 sql repl_main "INSERT INTO aram_mayhem_champion_augments (patch, champion_id, augment_id, games, pick_rate) VALUES ('16.22', 1, 1, 100, 12.5)"
+
+# 7-2. 버전 행이 없으면 교체 전에 멈춘다 (교체해도 버전이 안 올라 앱 캐시가 조용히 멈추므로)
+sql repl_target "DELETE FROM data_version WHERE name = 'serving_stats'"
+sql repl_target "DELETE FROM champion_position_stats WHERE id = (SELECT max(id) FROM champion_position_stats)"
+out=$(replicate load --target dev --dump "$dump" 2>&1 || true)
+check "버전 행이 없으면 복제가 실패한다" has "data_version row 'serving_stats' is missing" "$out"
+check "그 경우 테이블을 바꾸지 않는다" eq "$(target 'SELECT count(*) FROM champion_position_stats')" 9
+sql repl_target "INSERT INTO data_version (name, version) VALUES ('serving_stats', 2)"
 
 # 8. load-target.sh: S3에서 받아 넣고, 최근 패치 창이 바뀌면 재기동을 알린다 (가짜 aws가 로컬 폴더를 버킷처럼 쓴다)
 bucket="$work/bucket"
@@ -241,6 +252,7 @@ sql repl_main "UPDATE normalized_match_participants SET patch = '16.22' WHERE id
 replicate dump --out "$bucket/nightly-1" > /dev/null 2>&1
 out=$(load_target --target dev --dump nightly-1)
 check "load-target이 dev에 넣는다" has "status=done" "$out"
+check "load-target이 앱 서버 확인 결과를 낸다 (upstream이 없으면 건너뜀)" has "cache=ok" "$out"
 check "새 패치가 생기면 재기동을 알린다" has "restart=yes" "$out"
 check "dev 성공 표시를 S3에 남긴다" test -f "$bucket/nightly-1/dev.ok"
 check "같은 덤프의 prod는 S3의 dev 성공 표시로 진행된다" has "status=done" "$(load_target --target prod --dump nightly-1)"

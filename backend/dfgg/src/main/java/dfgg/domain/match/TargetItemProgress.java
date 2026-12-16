@@ -38,8 +38,14 @@ public final class TargetItemProgress {
         double coverage = 1.0 - (double) missingLeaves / totalLeaves;
         double progress = Math.clamp(1.0 - (double) remainingGold / target.totalPrice(), 0.0, 1.0);
         // 기존 구매 정책은 목표를 한 번에 조합 구매할 수 있다. leaf 구매는 조합 연산이 아니다.
-        int combinations = target.ingredients().isEmpty() ? 0 : 1;
-        return new Progress(remainingGold, combinations, coverage, progress);
+        return new Progress(remainingGold, combinationCount(target), coverage, progress);
+    }
+
+    private int combinationCount(PurchaseCatalogItem target) {
+        if (target.ingredients().isEmpty()) {
+            return 0;
+        }
+        return 1;
     }
 
     private int leafCount(PurchaseCatalogItem item, Set<Integer> path) {

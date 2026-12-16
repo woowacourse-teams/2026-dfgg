@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.DoubleStream;
 
 /**
  * MAGE 챔피언의 첫 3코어 군집을 대표 방향으로 분류하고,
@@ -197,10 +198,9 @@ public final class MageBuildPolicy implements ChampionBuildPolicy {
             return Optional.empty();
         }
 
-        int highestDirectionCount = 0;
-        highestDirectionCount += Double.compare(burstDamageScore, highestScore) == 0 ? 1 : 0;
-        highestDirectionCount += Double.compare(sustainedDamageScore, highestScore) == 0 ? 1 : 0;
-        highestDirectionCount += Double.compare(survivalResponseScore, highestScore) == 0 ? 1 : 0;
+        long highestDirectionCount = DoubleStream.of(burstDamageScore, sustainedDamageScore, survivalResponseScore)
+                .filter(score -> Double.compare(score, highestScore) == 0)
+                .count();
 
         // 최고점 방향이 여러 개면 임의의 대표 방향을 선택하지 않는다.
         if (highestDirectionCount > 1) {

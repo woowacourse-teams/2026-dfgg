@@ -111,8 +111,15 @@ class ComponentGameContextParityTest {
         var event = new ParticipantItemEvent("M", 1, order, order, 0, order, "ITEM_PURCHASED", id,
                 null, null, order * 20_000L, "{}", "test");
         var purchase = new NormalizedMatchParticipantItemEvent(event, type, "16.18", "TOP");
-        purchase.recordCostHypothesis(order == 1 ? 300 : 700);
+        purchase.recordCostHypothesis(costOf(order));
         purchase.recordGoldRange(new GoldRange(600, 1000), GoldRangeStatus.BASE);
         return new ParticipantItemPurchaseSnapshot(purchase, event, before, ParticipantItemPurchaseSnapshot.Status.READY, null);
+    }
+
+    private static int costOf(int order) {
+        if (order == 1) {
+            return 300;
+        }
+        return 700;
     }
 }

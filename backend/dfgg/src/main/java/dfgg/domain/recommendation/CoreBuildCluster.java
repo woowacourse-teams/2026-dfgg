@@ -62,9 +62,7 @@ public final class CoreBuildCluster {
         // 동률이면 기존 값을 유지하므로 먼저 관측된 순서가 대표가 된다.
         PurchaseOrderSummary representative = sequenceSummaries.values()
                 .stream()
-                .reduce((current, candidate) ->
-                        isBetter(candidate, current) ? candidate : current
-                )
+                .reduce(CoreBuildCluster::better)
                 .orElseThrow();
 
         return new CoreBuildCluster(clusterKey, observedStats, totalGameCount, totalWinCount,
@@ -290,6 +288,13 @@ public final class CoreBuildCluster {
                 && candidate.winCount() > current.winCount();
     }
 
+    private static PurchaseOrderSummary better(PurchaseOrderSummary current, PurchaseOrderSummary candidate) {
+        if (isBetter(candidate, current)) {
+            return candidate;
+        }
+        return current;
+    }
+
     private static boolean isBetter(
             PurchaseOrderSummary candidate,
             PurchaseOrderSummary current
@@ -321,7 +326,10 @@ public final class CoreBuildCluster {
     }
 
     private static int countOrZero(Integer count) {
-        return count == null ? 0 : Math.max(count, 0);
+        if (count == null) {
+            return 0;
+        }
+        return Math.max(count, 0);
     }
 
     public List<Long> getClusterKey() {

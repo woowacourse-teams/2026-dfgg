@@ -44,7 +44,7 @@ public record ItemData(
     public ItemData(String name, List<String> from, List<String> into, List<String> tags,
                     Map<String, Boolean> maps, Boolean consumed, Integer depth, Map<String, Integer> gold) {
         this(name, from, into, tags, maps, consumed, depth,
-                gold == null ? null : new Gold(gold.get("base"), gold.get("total"), null),
+                goldOf(gold),
                 null, null, null);
     }
 
@@ -73,5 +73,12 @@ public record ItemData(
             Boolean consumed
     ) {
         this(name, from, into, tags, maps, consumed, null, null);
+    }
+
+    private static Gold goldOf(Map<String, Integer> gold) {
+        if (gold == null) {
+            return null;
+        }
+        return new Gold(gold.get("base"), gold.get("total"), null);
     }
 }

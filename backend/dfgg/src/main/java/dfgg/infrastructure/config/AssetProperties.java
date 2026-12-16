@@ -12,13 +12,20 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record AssetProperties(S3 s3) {
 
     public AssetProperties {
-        requireText(s3 == null ? null : s3.bucket(), "assets.s3.bucket");
+        requireText(bucketOf(s3), "assets.s3.bucket");
         requireText(s3.region(), "assets.s3.region");
     }
 
-    /** @param version 이미지를 올린 버전 폴더({@code riot.version}) */
+    /** @param version 이미지를 올린 버전 폴더(서빙 패치) */
     public ImageUrls imageUrls(String version) {
         return new ImageUrls(s3.bucket(), s3.region(), version);
+    }
+
+    private static String bucketOf(S3 s3) {
+        if (s3 == null) {
+            return null;
+        }
+        return s3.bucket();
     }
 
     private static void requireText(String value, String property) {

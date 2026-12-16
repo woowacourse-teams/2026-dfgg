@@ -172,7 +172,10 @@ public class RecommendationBuildComposer {
      * 과거 데이터에서 집계 수가 null로 조회되는 경우 추천 계산에서는 0으로 취급한다.
      */
     private int orZero(Integer value) {
-        return value == null ? 0 : value;
+        if (value == null) {
+            return 0;
+        }
+        return value;
     }
 
     /**

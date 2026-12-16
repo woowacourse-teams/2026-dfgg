@@ -29,7 +29,6 @@ import dfgg.domain.champion.ChampionPosition;
 import dfgg.domain.image.ImageUrls;
 import dfgg.domain.item.Item;
 import dfgg.domain.language.Language;
-import dfgg.infrastructure.config.LeagueOfLegendsVersionProperties;
 import dfgg.domain.item.trait.ItemTrait;
 import dfgg.domain.item.trait.ItemTraitCatalog;
 import dfgg.presentation.dto.ChampionDto;
@@ -83,7 +82,7 @@ public class NextItemRecommendationService {
     private final ChampionDirectory championDirectory;
     private final ItemTraitCatalog itemTraitCatalog;
     private final ImageUrls imageUrls;
-    private final LeagueOfLegendsVersionProperties leagueOfLegendsVersion;
+    private final ServingPatch servingPatch;
 
     public NextItemRecommendationService(
             ChampionService championService,
@@ -96,10 +95,10 @@ public class NextItemRecommendationService {
             ChampionDirectory championDirectory,
             ItemTraitCatalog itemTraitCatalog,
             ImageUrls imageUrls,
-            LeagueOfLegendsVersionProperties leagueOfLegendsVersion
+            ServingPatch servingPatch
     ) {
         this(championService, itemService, generators, hardValidityFilter, candidateRanker, candidateTopK,
-                treeShapCalculator, championDirectory, itemTraitCatalog, imageUrls, leagueOfLegendsVersion,
+                treeShapCalculator, championDirectory, itemTraitCatalog, imageUrls, servingPatch,
                 GameSituationRanking.absent());
     }
 
@@ -116,7 +115,7 @@ public class NextItemRecommendationService {
             ChampionDirectory championDirectory,
             ItemTraitCatalog itemTraitCatalog,
             ImageUrls imageUrls,
-            LeagueOfLegendsVersionProperties leagueOfLegendsVersion,
+            ServingPatch servingPatch,
             GameSituationRanking gameSituationRanking
     ) {
         this.championService = championService;
@@ -129,7 +128,7 @@ public class NextItemRecommendationService {
         this.championDirectory = championDirectory;
         this.itemTraitCatalog = itemTraitCatalog;
         this.imageUrls = imageUrls;
-        this.leagueOfLegendsVersion = leagueOfLegendsVersion;
+        this.servingPatch = servingPatch;
     }
 
     public NextItemRecommendationResponse recommendNextItem(
@@ -320,7 +319,7 @@ public class NextItemRecommendationService {
 
     private String patchOf(NextItemRecommendationRequest request) {
         if (request.patch() == null || request.patch().isBlank()) {
-            return leagueOfLegendsVersion.version();
+            return servingPatch.current();
         }
         return request.patch();
     }

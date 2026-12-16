@@ -36,4 +36,15 @@ public interface ChampionRepository extends JpaRepository<Champion, Long> {
             WHERE champion.championId IN :championIds
             """)
     List<Champion> findAllWithTagsByChampionIdIn(@Param("championIds") Collection<Long> championIds);
+
+    /**
+     * 모든 챔피언을 태그까지 함께 읽어온다. 이름 색인은 읽은 챔피언을 트랜잭션이 끝난 뒤에도
+     * 들고 있다가 여러 요청에 돌려주므로, 태그를 지금 채워 두지 않으면 나중에 읽을 때 실패한다.
+     */
+    @Query("""
+            SELECT DISTINCT champion
+            FROM Champion champion
+            LEFT JOIN FETCH champion.championTags
+            """)
+    List<Champion> findAllWithTags();
 }

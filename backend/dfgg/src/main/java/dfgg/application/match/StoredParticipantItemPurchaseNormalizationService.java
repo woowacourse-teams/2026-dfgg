@@ -187,7 +187,7 @@ public class StoredParticipantItemPurchaseNormalizationService {
             if (!teamPosition.isMissingNode() && !teamPosition.isNull() && !teamPosition.isTextual()) {
                 throw new IllegalArgumentException("Raw Match의 참가자 포지션이 문자열이 아닙니다.");
             }
-            String position = teamPosition.isTextual() ? teamPosition.textValue() : null;
+            String position = textOrNull(teamPosition);
             if (position != null && position.length() > 32) {
                 throw new IllegalArgumentException("Raw Match의 참가자 포지션이 32자를 초과합니다.");
             }
@@ -197,6 +197,13 @@ public class StoredParticipantItemPurchaseNormalizationService {
             positions.put(id.intValue(), position);
         }
         return Collections.unmodifiableMap(positions);
+    }
+
+    private static String textOrNull(JsonNode node) {
+        if (!node.isTextual()) {
+            return null;
+        }
+        return node.textValue();
     }
 
     private record MatchContext(String patch, Map<Integer, String> positionsByParticipant) {

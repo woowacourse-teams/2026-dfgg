@@ -32,7 +32,10 @@ public class PurchaseInventoryReconstructor {
             return Optional.of(inventory);
         }
         // 제거 이벤트 자체가 직전 보유의 근거다. 이전 구매 시점으로 소급하지 않는다.
-        ItemInventory before = inventory.quantityOf(itemId) == 0 ? inventory.add(itemId) : inventory;
+        ItemInventory before = inventory;
+        if (inventory.quantityOf(itemId) == 0) {
+            before = inventory.add(itemId);
+        }
         if (enabled && itemId == 2422 && atMoment(event, events, "ITEM_DESTROYED", 1202)) {
             return Optional.of(before); // Bot 퀘스트 슬롯 이동은 보유 자체의 소멸이 아니다.
         }
@@ -148,8 +151,7 @@ public class PurchaseInventoryReconstructor {
     private void replay(List<ParticipantItemEvent> events, Map<ParticipantItemEvent, PurchaseState> states,
                         boolean patchRulesEnabled, boolean supportParticipant) {
         boolean midQuestCompleted = false;
-        ItemInventory inventory = patchRulesEnabled && supportParticipant
-                ? ItemInventory.empty().moveControlWardsToQuestSlot() : ItemInventory.empty();
+        ItemInventory inventory = startingInventory(patchRulesEnabled && supportParticipant);
         ArrayDeque<Transaction> transactions = new ArrayDeque<>();
         boolean reliable = true;
         InventoryFailure firstFailure = null;
@@ -173,15 +175,13 @@ public class PurchaseInventoryReconstructor {
                     reliable = false;
                     continue;
                 }
-                Optional<ItemInventory> after = event.itemId() == null || event.itemId() <= 0
-                        ? Optional.empty() : Optional.of(afterPurchase(event, events, inventory, patchRulesEnabled, midQuestCompleted));
-                if (after.isEmpty()) {
+                if (event.itemId() == null || event.itemId() <= 0) {
                     firstFailure = InventoryFailure.INVALID_ITEM_EVENT;
                     states.put(event, PurchaseState.unresolved(firstFailure));
                     reliable = false;
                     continue;
                 }
-                ItemInventory nextInventory = after.orElseThrow();
+                ItemInventory nextInventory = afterPurchase(event, events, inventory, patchRulesEnabled, midQuestCompleted);
                 states.put(event, PurchaseState.restored(before.orElseThrow()));
                 transactions.addLast(new Transaction(TransactionType.PURCHASE, event.itemId(),
                         before.orElseThrow(), nextInventory, event));
@@ -267,16 +267,39 @@ public class PurchaseInventoryReconstructor {
         if (!transaction.after().equals(inventory) || !transaction.matchesUndo(event)) {
             return Optional.empty();
         }
-        ParticipantItemEvent undonePurchase = transaction.type() == TransactionType.PURCHASE
-                ? transaction.sourcePurchase() : null;
-        return Optional.of(new UndoResult(transaction.before(), undonePurchase));
+        return Optional.of(new UndoResult(transaction.before(), undonePurchaseOf(transaction)));
+    }
+
+    /** 구매를 되돌린 경우에만 되돌린 구매가 있다. 판매 되돌리기는 null이다. */
+    private static ParticipantItemEvent undonePurchaseOf(Transaction transaction) {
+        if (transaction.type() != TransactionType.PURCHASE) {
+            return null;
+        }
+        return transaction.sourcePurchase();
+    }
+
+    /** 패치 규칙상 서포터는 제어 와드 전용 슬롯을 가진 채 시작한다. */
+    private static ItemInventory startingInventory(boolean controlWardQuestSlot) {
+        if (controlWardQuestSlot) {
+            return ItemInventory.empty().moveControlWardsToQuestSlot();
+        }
+        return ItemInventory.empty();
+    }
+
+    /** 되돌린 이벤트가 구매 취소 모양(전: 아이템, 후: 없음)일 때만 어떤 구매였는지 안다. */
+    private static Integer possiblePurchaseItemId(ParticipantItemEvent undo) {
+        boolean hadItemBefore = undo.beforeItemId() != null && undo.beforeItemId() > 0;
+        boolean hasNoItemAfter = undo.afterItemId() == null || undo.afterItemId() == 0;
+        if (hadItemBefore && hasNoItemAfter) {
+            return undo.beforeItemId();
+        }
+        return null;
     }
 
     private void markUnresolvedUndo(ParticipantItemEvent undo,
                                     ArrayDeque<Transaction> transactions,
                                     Map<ParticipantItemEvent, PurchaseState> states) {
-        Integer possiblePurchaseItemId = undo.beforeItemId() != null && undo.beforeItemId() > 0
-                && (undo.afterItemId() == null || undo.afterItemId() == 0) ? undo.beforeItemId() : null;
+        Integer possiblePurchaseItemId = possiblePurchaseItemId(undo);
         for (Transaction transaction : transactions) {
             if (transaction.type() != TransactionType.PURCHASE || transaction.sourcePurchase() == null) {
                 continue;
@@ -299,7 +322,10 @@ public class PurchaseInventoryReconstructor {
                                                    boolean patchRulesEnabled, boolean midQuestCompleted) {
         Optional<List<Integer>> materials = materialLinker.link(purchase, events);
         if (materials.isEmpty()) {
-            return hasUnlinkedDestroy(purchase, events) ? Optional.empty() : Optional.of(inventory);
+            if (hasUnlinkedDestroy(purchase, events)) {
+                return Optional.empty();
+            }
+            return Optional.of(inventory);
         }
         return Optional.of(inventory.restore(materials.orElseThrow().stream()
                 .filter(itemId -> isMaterial(purchase, itemId, patchRulesEnabled, midQuestCompleted)).toList()));

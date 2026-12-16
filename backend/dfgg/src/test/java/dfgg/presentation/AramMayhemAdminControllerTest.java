@@ -451,7 +451,7 @@ class AramMayhemAdminControllerTest {
         // when
         for (int round = 0; round < 60; round++) {
             when(aramhexClient.getLatestPatchData())
-                    .thenReturn(round % 2 == 0 ? patchDataOf(41, 80) : patchDataOf(1, 40));
+                    .thenReturn(alternatingPatchData(round));
             syncService.sync();
         }
         finished.set(true);
@@ -471,6 +471,14 @@ class AramMayhemAdminControllerTest {
                 failures.add(exception);
             }
         }
+    }
+
+    /** 짝수 번째는 41~80, 홀수 번째는 1~40 증강으로 번갈아 바꾼다. */
+    private AramhexPatchData alternatingPatchData(int round) {
+        if (round % 2 == 0) {
+            return patchDataOf(41, 80);
+        }
+        return patchDataOf(1, 40);
     }
 
     private AramhexPatchData patchDataOf(int firstAugmentId, int lastAugmentId) {

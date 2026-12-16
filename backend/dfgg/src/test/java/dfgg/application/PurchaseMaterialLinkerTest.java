@@ -62,9 +62,15 @@ class PurchaseMaterialLinkerTest {
 
     private static ParticipantItemEvent event(int order, String type, Integer itemId,
                                                Long timestamp, int eventIndex) {
-        return new ParticipantItemEvent("TEST", 1, order,
-                "ITEM_PURCHASED".equals(type) ? order : null,
+        return new ParticipantItemEvent("TEST", 1, order, purchaseOrderOf(order, type),
                 1, eventIndex, type, itemId, null, null, timestamp,
                 "{}", ParticipantItemEventExtractor.NORMALIZATION_VERSION);
+    }
+
+    private static Integer purchaseOrderOf(int order, String type) {
+        if (!"ITEM_PURCHASED".equals(type)) {
+            return null;
+        }
+        return order;
     }
 }

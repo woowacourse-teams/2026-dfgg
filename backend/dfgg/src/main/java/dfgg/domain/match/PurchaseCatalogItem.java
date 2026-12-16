@@ -36,7 +36,10 @@ public record PurchaseCatalogItem(
         if (quantity < 0) {
             throw new IllegalArgumentException("보유 수량은 음수일 수 없습니다.");
         }
-        return usesInventorySlot ? Math.toIntExact((quantity + (long) stackSize - 1) / stackSize) : 0;
+        if (!usesInventorySlot) {
+            return 0;
+        }
+        return Math.toIntExact((quantity + (long) stackSize - 1) / stackSize);
     }
 
     /** 유효한 ID·가격·조합 관계만 보관하고 전달받은 목록을 복사한다. */

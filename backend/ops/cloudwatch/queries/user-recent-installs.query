@@ -1,0 +1,7 @@
+# dfgg/최근 요청한 기기
+# 로그 그룹: /dfgg/prod 또는 /dfgg/dev
+# 시간 범위 안에 요청을 보낸 설치 ID를 마지막 요청 순으로 본다. 헤더가 없는 옛 앱(none)은 뺀다.
+filter @logStream like "app-" and logger_name = "dfgg.common.logging.RequestLoggingFilter" and installId not in ["none", "invalid"]
+| stats count(*) as requests, max(@timestamp) as last_seen, latest(clientVersion) as version by installId
+| sort last_seen desc
+| limit 50

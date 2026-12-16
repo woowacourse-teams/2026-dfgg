@@ -34,7 +34,10 @@ public class WindowFactory {
     }
 
     private double weightFor(boolean win, double winWeight) {
-        return win ? winWeight : 1.0;
+        if (win) {
+            return winWeight;
+        }
+        return 1.0;
     }
 
     public Window createContentContextWindow(ContentContext contentContext) {

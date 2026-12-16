@@ -94,12 +94,25 @@ public class RiotPlayerSyncService {
 
         for (String puuid : new LinkedHashSet<>(puuids)) {
             LeagueEntryResponse soloRank = findSoloRank(puuid);
-            String tier = soloRank == null ? UNRANKED_TIER : soloRank.tier();
-            String division = soloRank == null ? UNRANKED_DIVISION : soloRank.rank();
-            savePlayer(puuid, tier, division, collectedAt);
+            String tier = tierOf(soloRank);
+            savePlayer(puuid, tier, divisionOf(soloRank), collectedAt);
             tiersByPuuid.put(puuid, tier);
         }
         return Map.copyOf(tiersByPuuid);
+    }
+
+    private static String tierOf(LeagueEntryResponse soloRank) {
+        if (soloRank == null) {
+            return UNRANKED_TIER;
+        }
+        return soloRank.tier();
+    }
+
+    private static String divisionOf(LeagueEntryResponse soloRank) {
+        if (soloRank == null) {
+            return UNRANKED_DIVISION;
+        }
+        return soloRank.rank();
     }
 
     private LeagueEntryResponse findSoloRank(String puuid) {

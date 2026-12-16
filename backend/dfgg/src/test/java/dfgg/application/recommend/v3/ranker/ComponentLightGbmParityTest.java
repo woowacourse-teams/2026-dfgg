@@ -58,7 +58,7 @@ class ComponentLightGbmParityTest {
             assertThat(values.size()).isEqualTo(ComponentCandidateFeatures.FEATURE_NAMES.size());
             double[] vector = new double[values.size()];
             for (int i = 0; i < vector.length; i++) {
-                vector[i] = values.get(i).isNull() ? Double.NaN : values.get(i).asDouble();
+                vector[i] = featureValue(values.get(i));
             }
             if (java.util.Arrays.stream(vector).anyMatch(Double::isNaN)) missingCases++;
             double actual = model.predict(vector);
@@ -78,5 +78,13 @@ class ComponentLightGbmParityTest {
                 "modelSha256", fixture.path("model_sha256").asText());
         mapper.writerWithDefaultPrettyPrinter().writeValue(fixturePath.resolveSibling("java-parity-report.json").toFile(), report);
         System.out.println("COMPONENT_PARITY " + report);
+    }
+
+    /** JSON에는 NaN 리터럴이 없어 결측이 null로 실려 있다. */
+    private static double featureValue(com.fasterxml.jackson.databind.JsonNode value) {
+        if (value.isNull()) {
+            return Double.NaN;
+        }
+        return value.asDouble();
     }
 }

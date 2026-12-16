@@ -109,7 +109,7 @@ class ComponentCoreBridgeReplayTest {
         states.sort(Comparator.comparing((ReplayPoint p) -> hash("MD5", identity(p.label())))
                 .thenComparing(p -> identity(p.label())));
         int limit = Integer.getInteger("evaluation.bridge.limit", 300);
-        var selected = limit <= 0 ? states : states.subList(0, Math.min(limit, states.size()));
+        var selected = limited(states, limit);
         assertThat(selected).as("추론 가능한 첫 Core 상태가 필요합니다").isNotEmpty();
         var metadata = new LinkedHashMap<String, Object>();
         metadata.put("purpose", "PRODUCTION_SNAPSHOT_DIAGNOSTIC_NOT_INDEPENDENT_HOLDOUT");
@@ -213,18 +213,54 @@ class ComponentCoreBridgeReplayTest {
         row.put("oracleObservedRank", observedRank(oracle, observedItems));
         row.put("oracleMatchesExportedCandidates", matchesExport(oracle, label.path("candidates")));
         var observedBranch = branches.stream().filter(b -> (int) b.get("coreId") == observedCore).findFirst().orElse(null);
-        row.put("observedCoreRank", observedBranch == null ? null : observedBranch.get("rank"));
-        row.put("observedCoreCandidateCount", observedBranch == null ? null : observedBranch.get("candidateCount"));
-        Integer rank = observedBranch == null ? null : observedRank(observedBranch, observedItems);
+        row.put("observedCoreRank", valueOrNull(observedBranch, "rank"));
+        row.put("observedCoreCandidateCount", valueOrNull(observedBranch, "candidateCount"));
+        Integer rank = observedRankOrNull(observedBranch, observedItems);
         row.put("observedPurchaseCandidatePresent", rank != null);
         row.put("observedPurchaseComponentRank", rank);
-        String failure = observedBranch == null ? "OBSERVED_CORE_NOT_IN_TOP5"
-                : observedBranch.get("failureReason") != null ? (String) observedBranch.get("failureReason")
-                : (int) observedBranch.get("candidateCount") == 0 ? "NO_COMPONENT_CANDIDATE"
-                : rank == null ? "OBSERVED_PURCHASE_CANDIDATE_MISSING"
-                : rank != 1 ? "COMPONENT_RANK_MISS" : null;
-        row.put("firstFailureReason", failure);
+        row.put("firstFailureReason", firstFailureReason(observedBranch, rank));
         return row;
+    }
+
+    private static <T> List<T> limited(List<T> states, int limit) {
+        if (limit <= 0) {
+            return states;
+        }
+        return states.subList(0, Math.min(limit, states.size()));
+    }
+
+    private static Object valueOrNull(Map<String, Object> branch, String key) {
+        if (branch == null) {
+            return null;
+        }
+        return branch.get(key);
+    }
+
+    private Integer observedRankOrNull(Map<String, Object> observedBranch, Map<Integer, Integer> observedItems) {
+        if (observedBranch == null) {
+            return null;
+        }
+        return observedRank(observedBranch, observedItems);
+    }
+
+    /** 관측 구매가 1위로 나오기까지 처음 막힌 단계. 모두 통과하면 null이다. */
+    private static String firstFailureReason(Map<String, Object> observedBranch, Integer rank) {
+        if (observedBranch == null) {
+            return "OBSERVED_CORE_NOT_IN_TOP5";
+        }
+        if (observedBranch.get("failureReason") != null) {
+            return (String) observedBranch.get("failureReason");
+        }
+        if ((int) observedBranch.get("candidateCount") == 0) {
+            return "NO_COMPONENT_CANDIDATE";
+        }
+        if (rank == null) {
+            return "OBSERVED_PURCHASE_CANDIDATE_MISSING";
+        }
+        if (rank != 1) {
+            return "COMPONENT_RANK_MISS";
+        }
+        return null;
     }
 
     /** 정답 라벨을 받지 않는 입력 경계. 각 Core의 후보를 섞지 않고 순위를 매긴다. */
@@ -242,7 +278,8 @@ class ComponentCoreBridgeReplayTest {
             branch.put("rank", i + 1);
             branch.put("score", core.modelScore());
             // Core feature의 결측 NaN은 JSON null로 기록한다.
-            branch.put("coreFeatures", Arrays.stream(core.features().values()).boxed().map(v -> Double.isFinite(v) ? v : null).toList());
+            branch.put("coreFeatures", Arrays.stream(core.features().values()).boxed()
+                    .map(ComponentCoreBridgeReplayTest::finiteOrNull).toList());
             branches.add(branch);
         }
         return branches;
@@ -251,7 +288,7 @@ class ComponentCoreBridgeReplayTest {
     private Map<String, Object> inferComponent(ParticipantItemPurchaseBundle bundle, RecommendationQuery query, int target) {
         var branch = new LinkedHashMap<String, Object>();
         branch.put("coreId", target);
-        branch.put("name", response.data().containsKey("" + target) ? response.data().get("" + target).name() : null);
+        branch.put("name", itemName(target));
         branch.put("purchaseType", purchaseTypes.getOrDefault(target, ItemPurchaseType.OTHER).name());
         branch.put("candidateCount", 0);
         branch.put("componentPredictions", List.of());
@@ -269,10 +306,35 @@ class ComponentCoreBridgeReplayTest {
         }
         branch.put("candidateCount", predictions.size());
         branch.put("componentPredictions", predictions);
-        branch.put("candidateGenerationStatus", result.status() == dfgg.application.recommend.component.ComponentRecommendationService.Status.OK
-                ? (predictions.size() == 1 ? "ONLY_ONE_COMPONENT_CANDIDATE" : "READY") : result.status().name());
+        branch.put("candidateGenerationStatus", candidateGenerationStatus(result, predictions.size()));
         branch.put("failureReason", result.reason());
         return branch;
+    }
+
+    private static Double finiteOrNull(double value) {
+        if (Double.isFinite(value)) {
+            return value;
+        }
+        return null;
+    }
+
+    private String itemName(int target) {
+        if (!response.data().containsKey("" + target)) {
+            return null;
+        }
+        return response.data().get("" + target).name();
+    }
+
+    private static String candidateGenerationStatus(
+            dfgg.application.recommend.component.ComponentRecommendationService.TargetRecommendation result,
+            int predictionCount) {
+        if (result.status() != dfgg.application.recommend.component.ComponentRecommendationService.Status.OK) {
+            return result.status().name();
+        }
+        if (predictionCount == 1) {
+            return "ONLY_ONE_COMPONENT_CANDIDATE";
+        }
+        return "READY";
     }
 
     private Integer observedRank(Map<String, Object> branch, Map<Integer, Integer> observed) {

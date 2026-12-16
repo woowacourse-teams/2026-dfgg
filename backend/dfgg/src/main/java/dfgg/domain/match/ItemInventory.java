@@ -79,7 +79,10 @@ public final class ItemInventory {
 
     /** Bot 퀘스트 완료 시 신발 한 개를 별도 슬롯에 유지한다. 아이템 수량·능력치는 유지한다. */
     public ItemInventory moveBootsToQuestSlot() {
-        return bootsInQuestSlot ? this : new ItemInventory(quantities, true, controlWardsInQuestSlot);
+        if (bootsInQuestSlot) {
+            return this;
+        }
+        return new ItemInventory(quantities, true, controlWardsInQuestSlot);
     }
 
     public boolean bootsInQuestSlot() {
@@ -88,7 +91,10 @@ public final class ItemInventory {
 
     /** 16.18 서포터의 전용 슬롯은 제어 와드 두 개까지 보관한다. 수량은 함께 유지한다. */
     public ItemInventory moveControlWardsToQuestSlot() {
-        return controlWardsInQuestSlot ? this : new ItemInventory(quantities, bootsInQuestSlot, true);
+        if (controlWardsInQuestSlot) {
+            return this;
+        }
+        return new ItemInventory(quantities, bootsInQuestSlot, true);
     }
 
     public boolean controlWardsInQuestSlot() {

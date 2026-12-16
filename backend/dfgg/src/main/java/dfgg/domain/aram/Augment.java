@@ -71,7 +71,11 @@ public class Augment {
 
     /** @param descriptions 언어 키({@code ko-KR})별 설명. 비어 있으면 설명이 없는 증강이다 */
     public void describe(Map<String, String> descriptions) {
-        this.description = descriptions.isEmpty() ? null : Map.copyOf(descriptions);
+        if (descriptions.isEmpty()) {
+            this.description = null;
+            return;
+        }
+        this.description = Map.copyOf(descriptions);
     }
 
     /** 이름처럼 요청 언어가 없으면 한글로 낸다. 한글도 없으면 비어 있다. */

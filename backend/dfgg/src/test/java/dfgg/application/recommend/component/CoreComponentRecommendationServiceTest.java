@@ -34,9 +34,7 @@ class CoreComponentRecommendationServiceTest {
         var catalog = new ItemResponse("16.18.1", null, Map.of());
         var ids = List.of(3071, 6333, 3047, 3869, 3097);
         var coreItems = ids.stream().map(id -> new RecommendedItemDto(id.longValue(), "test", "image", null)).toList();
-        var branches = ids.stream().map(id -> new ComponentRecommendationService.TargetRecommendation(id,
-                id == 3097 ? ComponentRecommendationService.Status.UNSUPPORTED_CATALOG_ITEM : ComponentRecommendationService.Status.OK,
-                List.of(), id == 3097 ? "missing" : null)).toList();
+        var branches = ids.stream().map(CoreComponentRecommendationServiceTest::branchOf).toList();
         when(core.recommendNextItem(request, Language.KO_KR)).thenReturn(new NextItemRecommendationResponse(coreItems));
         var expectedQuery = new ComponentRecommendationQuery(86, ids, ItemInventory.empty(), 350, 600_000,
                 ChampionPosition.TOP, "16.18", NO_TAGS);
@@ -47,5 +45,15 @@ class CoreComponentRecommendationServiceTest {
         assertThat(results.getLast().component().status()).isEqualTo(ComponentRecommendationService.Status.UNSUPPORTED_CATALOG_ITEM);
         verify(core, times(1)).recommendNextItem(request, Language.KO_KR);
         verify(component, times(1)).recommend(expectedQuery, catalog);
+    }
+
+    /** 3097만 카탈로그에 없는 목표로 둔다. */
+    private static ComponentRecommendationService.TargetRecommendation branchOf(int id) {
+        if (id == 3097) {
+            return new ComponentRecommendationService.TargetRecommendation(id,
+                    ComponentRecommendationService.Status.UNSUPPORTED_CATALOG_ITEM, List.of(), "missing");
+        }
+        return new ComponentRecommendationService.TargetRecommendation(id,
+                ComponentRecommendationService.Status.OK, List.of(), null);
     }
 }
