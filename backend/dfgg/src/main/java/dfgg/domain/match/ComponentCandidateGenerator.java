@@ -57,9 +57,18 @@ public final class ComponentCandidateGenerator {
 
     public record Candidate(BuildPathResolver.PurchaseBundle bundle, Source candidateSource,
                             ComponentPolicyEvidence policyEvidence) {
-        public Integer policyItemId() { return policyEvidence == null ? null : policyEvidence.itemId(); }
+        public Integer policyItemId() {
+            if (policyEvidence == null) {
+                return null;
+            }
+            return policyEvidence.itemId();
+        }
+
         public List<Double> policyFeatures() {
-            return policyEvidence == null ? ComponentPolicyEvidence.NONE : policyEvidence.features();
+            if (policyEvidence == null) {
+                return ComponentPolicyEvidence.NONE;
+            }
+            return policyEvidence.features();
         }
     }
 }

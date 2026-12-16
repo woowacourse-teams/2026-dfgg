@@ -27,9 +27,16 @@ public final class SpellValues {
     public Optional<String> format(String name, double multiplier, boolean percentFollows, Language language) {
         Double dataValue = dataValues.get(name);
         if (dataValue != null) {
-            return Optional.of(DisplayNumber.of(dataValue * multiplier) + (percentFollows ? "%" : ""));
+            return Optional.of(DisplayNumber.of(dataValue * multiplier) + percentSuffix(percentFollows));
         }
         return Optional.ofNullable(calculations.get(name))
                 .flatMap(calculation -> calculation.format(dataValues, multiplier, percentFollows, language));
+    }
+
+    private static String percentSuffix(boolean percentFollows) {
+        if (percentFollows) {
+            return "%";
+        }
+        return "";
     }
 }

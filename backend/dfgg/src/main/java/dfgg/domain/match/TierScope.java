@@ -51,6 +51,9 @@ public record TierScope(List<String> values) {
     }
 
     private static String normalize(String tier) {
-        return tier == null ? "" : tier.trim().toUpperCase(Locale.ROOT);
+        if (tier == null) {
+            return "";
+        }
+        return tier.trim().toUpperCase(Locale.ROOT);
     }
 }

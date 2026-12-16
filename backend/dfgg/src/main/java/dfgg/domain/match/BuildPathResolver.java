@@ -49,8 +49,7 @@ public final class BuildPathResolver {
                 if (next == null || !visit(next, visited)) {
                     continue;
                 }
-                bundles.merge(next.itemQuantities(), next, (first, second) ->
-                        first.additionalCost() <= second.additionalCost() ? first : second);
+                bundles.merge(next.itemQuantities(), next, BuildPathResolver::cheaper);
                 pending.addLast(next);
             }
         }
@@ -105,6 +104,14 @@ public final class BuildPathResolver {
         }
         visited.put(state, bundle.additionalCost());
         return true;
+    }
+
+    /** 비용이 같으면 먼저 찾은 묶음을 유지한다. */
+    private static PurchaseBundle cheaper(PurchaseBundle first, PurchaseBundle second) {
+        if (first.additionalCost() <= second.additionalCost()) {
+            return first;
+        }
+        return second;
     }
 
     /** 같은 묶음은 아이템 수량으로 식별한다. purchaseOrder는 실제 실행 가능한 순서의 예시다. */

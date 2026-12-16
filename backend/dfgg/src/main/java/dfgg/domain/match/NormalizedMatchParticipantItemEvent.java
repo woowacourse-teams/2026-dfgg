@@ -131,7 +131,7 @@ public class NormalizedMatchParticipantItemEvent {
         this.undoBeforeItemId = event.beforeItemId();
         this.undoAfterItemId = event.afterItemId();
         this.normalizationVersion = event.normalizationVersion();
-        this.gameTimeMs = event.gameTimeMs() == null ? null : Math.toIntExact(event.gameTimeMs());
+        this.gameTimeMs = toIntegerGameTime(event.gameTimeMs());
         this.patch = patch;
         this.createdAt = LocalDateTime.now();
     }
@@ -159,7 +159,21 @@ public class NormalizedMatchParticipantItemEvent {
         }
         return new ParticipantItemEvent(matchId, participantId, eventOrder, purchaseOrder,
                 frameIndex, eventIndex, eventType, itemId, undoBeforeItemId, undoAfterItemId,
-                gameTimeMs == null ? null : gameTimeMs.longValue(), null, normalizationVersion);
+                toLongGameTime(gameTimeMs), null, normalizationVersion);
+    }
+
+    private static Integer toIntegerGameTime(Long gameTimeMs) {
+        if (gameTimeMs == null) {
+            return null;
+        }
+        return Math.toIntExact(gameTimeMs);
+    }
+
+    private static Long toLongGameTime(Integer gameTimeMs) {
+        if (gameTimeMs == null) {
+            return null;
+        }
+        return gameTimeMs.longValue();
     }
 
     public Integer getEventOrder() {
