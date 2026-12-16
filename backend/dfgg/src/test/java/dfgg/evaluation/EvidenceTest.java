@@ -84,14 +84,19 @@ class EvidenceTest {
                     }
                     String named = evidence.scoreByChampionId().entrySet().stream()
                             .sorted(Map.Entry.<Long, Double>comparingByValue().reversed())
-                            .map(e -> "%s %.2f".formatted(
-                                    profiles.containsKey(e.getKey())
-                                            ? profiles.get(e.getKey()).name().get("ko-KR") : e.getKey(),
-                                    e.getValue()))
+                            .map(e -> "%s %.2f".formatted(championLabel(profiles, e.getKey()), e.getValue()))
                             .reduce((a, b) -> a + ", " + b).orElse("");
                     System.out.println("CHECK>>>     " + source + ": " + named);
                 });
             }
         });
+    }
+
+    /** 프로필이 없는 챔피언은 id를 그대로 보여 준다. */
+    private static Object championLabel(Map<Long, ChampionProfile> profiles, Long championId) {
+        if (!profiles.containsKey(championId)) {
+            return championId;
+        }
+        return profiles.get(championId).name().get("ko-KR");
     }
 }

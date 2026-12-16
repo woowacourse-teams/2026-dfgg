@@ -126,7 +126,7 @@ class MatchStateRestoreProbeTest {
         System.out.printf("[game-state] 경기당 평균: 타임라인 조회 %.1fms, 상태 읽기 %.1fms%n",
                 millis(fetchNanos) / sampled, millis(readNanos) / sampled);
         System.out.printf("[game-state] 상태를 만든 경기당 평균: Core 구매 시각마다 before(t) %.1f번, %.1fms%n",
-                restored == 0 ? 0 : (double) beforeCalls / restored, restored == 0 ? 0 : millis(beforeNanos) / restored);
+                average(beforeCalls, restored), average(millis(beforeNanos), restored));
         System.out.printf("[game-state] 만들지 못한 경기(앞 10개): %s%n",
                 notRestored.subList(0, Math.min(10, notRestored.size())));
         System.out.printf("[game-state] Core 파괴 이벤트 %d건 중 파괴 뒤에도 보유에 남은 것 %d건%n",
@@ -160,7 +160,17 @@ class MatchStateRestoreProbeTest {
     }
 
     private double percent(int part, int whole) {
-        return whole == 0 ? 0 : part * 100.0 / whole;
+        if (whole == 0) {
+            return 0;
+        }
+        return part * 100.0 / whole;
+    }
+
+    private double average(double total, int count) {
+        if (count == 0) {
+            return 0;
+        }
+        return total / count;
     }
 
     private double millis(long nanos) {

@@ -120,7 +120,7 @@ class AllyLiftQualityProbeTest {
                 slots++;
                 lifts.add(item.score());
                 ChampionItemStats stats = statsByItem.get(item.itemId());
-                rates.add(stats == null ? 0.0 : (double) stats.getPurchaseCountAll() / games);
+                rates.add(purchaseRate(stats, games));
                 if (buildItems.contains(item.itemId())) {
                     overlapping++;
                 }
@@ -189,5 +189,12 @@ class AllyLiftQualityProbeTest {
             }
         }
         return snapshots;
+    }
+
+    private static double purchaseRate(ChampionItemStats stats, int games) {
+        if (stats == null) {
+            return 0.0;
+        }
+        return (double) stats.getPurchaseCountAll() / games;
     }
 }

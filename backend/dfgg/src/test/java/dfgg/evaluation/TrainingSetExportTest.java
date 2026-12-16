@@ -293,8 +293,8 @@ class TrainingSetExportTest {
                 snapshot.groundTruthItemId(), laterPurchases, baseRates);
 
         String qid = snapshot.matchId() + "#" + snapshot.query().myChampionId() + "#" + snapshot.purchaseStep();
-        String splitGame = gameSplit.isTrain(snapshot.matchId()) ? "train" : "test";
-        String splitPatch = snapshot.query().patch().equals(latestPatch) ? "test" : "train";
+        String splitGame = splitOf(!gameSplit.isTrain(snapshot.matchId()));
+        String splitPatch = splitOf(snapshot.query().patch().equals(latestPatch));
 
         for (CandidateFeatures features : featurePipeline.extract(valid, snapshot.query())) {
             int label = labeler.label(features.itemId(), context);
@@ -426,7 +426,7 @@ class TrainingSetExportTest {
             championCounts.merge(championId, 1L, Long::sum);
             patchCounts.merge(patch, 1L, Long::sum);
             // 티어 필터가 실제로 걸렸는지 리포트에서 눈으로 확인할 수 있어야 한다.
-            tierCounts.merge(tier == null ? "(없음)" : tier, 1L, Long::sum);
+            tierCounts.merge(tierLabel(tier), 1L, Long::sum);
         }
 
         private String render(Path outputPath, long durationMillis, String latestPatch,
@@ -517,5 +517,19 @@ class TrainingSetExportTest {
                     .append(latestPatchQueries).append("건** — patch split의 test 세트\n");
             return report.toString();
         }
+    }
+
+    private static String splitOf(boolean test) {
+        if (test) {
+            return "test";
+        }
+        return "train";
+    }
+
+    private static String tierLabel(String tier) {
+        if (tier == null) {
+            return "(없음)";
+        }
+        return tier;
     }
 }

@@ -80,9 +80,17 @@ public final class TrainingRowWriter implements AutoCloseable {
     private String toJsonArray(TrainingRow row) {
         StringJoiner values = new StringJoiner(",", "[", "]");
         for (double value : row.vector().values()) {
-            values.add(Double.isNaN(value) ? "null" : Double.toString(value));
+            values.add(jsonNumber(value));
         }
         return values.toString();
+    }
+
+    /** JSON에는 NaN 리터럴이 없어 결측은 null로 쓴다. */
+    private static String jsonNumber(double value) {
+        if (Double.isNaN(value)) {
+            return "null";
+        }
+        return Double.toString(value);
     }
 
     @Override

@@ -248,7 +248,7 @@ class RecallEvaluationTest {
         for (dfgg.domain.champion.ChampionPosition position : dfgg.domain.champion.ChampionPosition.values()) {
             long count = byPosition.getOrDefault(position, 0L);
             report.append("| ").append(position).append(" | ").append(count)
-                    .append(" | ").append(percent(total == 0 ? 0 : (double) count / total)).append(" |\n");
+                    .append(" | ").append(percent(ratio(count, total))).append(" |\n");
         }
 
         long distinctChampions = snapshots.stream()
@@ -361,6 +361,13 @@ class RecallEvaluationTest {
             }
             report.append("\n");
         }
+    }
+
+    private static double ratio(long part, long whole) {
+        if (whole == 0) {
+            return 0;
+        }
+        return (double) part / whole;
     }
 
     private String percent(double ratio) {
