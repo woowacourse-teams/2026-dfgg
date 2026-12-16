@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 /**
  * ASSASSIN 챔피언의 첫 3코어 군집을 대표 방향으로 분류하고,
@@ -190,10 +191,13 @@ public final class AssassinBuildPolicy implements ChampionBuildPolicy {
             return Optional.empty();
         }
 
-        int highestDirectionCount = 0;
-        highestDirectionCount += burstAssassinationScore == highestScore ? 1 : 0;
-        highestDirectionCount += defenseNeutralizationScore == highestScore ? 1 : 0;
-        highestDirectionCount += engageSurvivalScore == highestScore ? 1 : 0;
+        long highestDirectionCount = IntStream.of(
+                        burstAssassinationScore,
+                        defenseNeutralizationScore,
+                        engageSurvivalScore
+                )
+                .filter(score -> score == highestScore)
+                .count();
 
         // 최고점 방향이 여러 개면 임의의 대표 방향을 선택하지 않는다.
         if (highestDirectionCount > 1) {
