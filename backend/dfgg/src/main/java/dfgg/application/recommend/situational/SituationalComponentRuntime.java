@@ -62,7 +62,10 @@ public final class SituationalComponentRuntime {
         if (catalog.find(itemId).isEmpty()) return null;
         try {
             var bundle = new BuildPathResolver(catalog).singlePurchase(itemId, inventory, Long.MAX_VALUE);
-            return bundle == null ? null : bundle.additionalCost();
+            if (bundle == null) {
+                return null;
+            }
+            return bundle.additionalCost();
         } catch (IllegalArgumentException | IllegalStateException unsupported) {
             return null;
         }

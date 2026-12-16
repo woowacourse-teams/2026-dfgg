@@ -39,6 +39,9 @@ public record ComponentRecommendationQuery(
     }
 
     public String positionName() {
-        return position == null ? "UNKNOWN" : position.name();
+        if (position == null) {
+            return "UNKNOWN";
+        }
+        return position.name();
     }
 }

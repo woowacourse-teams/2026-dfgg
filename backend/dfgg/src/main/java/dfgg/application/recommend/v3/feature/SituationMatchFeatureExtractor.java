@@ -24,7 +24,14 @@ public class SituationMatchFeatureExtractor {
             if (Double.isNaN(situation)) {
                 continue;
             }
-            vector.set(match.feature(), match.matches(candidate) ? situation : 0.0);
+            vector.set(match.feature(), matchedSituation(match, candidate, situation));
         }
+    }
+
+    private static double matchedSituation(SituationMatch match, Item candidate, double situation) {
+        if (match.matches(candidate)) {
+            return situation;
+        }
+        return 0.0;
     }
 }
