@@ -16,7 +16,8 @@ set -euo pipefail
 
 ROLE="${ROLE:?ROLE=dev 또는 ROLE=prod 를 넘겨 주세요}"
 RUNNER_TOKEN="${RUNNER_TOKEN:-}"
-BACKEND="${BACKEND:-http://43.203.222.190:8080}"
+# 백엔드 ALB 도메인. ALB가 prod-a, prod-b로 나눠 보낸다.
+BACKEND="${BACKEND:-https://api.dfgg.pro}"
 REPO_URL="https://github.com/woowacourse-teams/2026-dfgg"
 RUNNER_USER="ec2-user"
 RUNNER_DIR="/home/${RUNNER_USER}/actions-runner"
@@ -102,8 +103,19 @@ server {
     error_log  /var/log/nginx/dfgg.error.log;
 ${STATIC_BLOCK}
 
+    # ALB IP는 수시로 바뀐다. proxy_pass에 변수를 써야 nginx가 시작할 때 한 번만 풀지 않고 VPC DNS로 다시 푼다.
+    resolver 169.254.169.253 valid=30s ipv6=off;
+    resolver_timeout 3s;
+    set \$backend ${BACKEND};
+
+    # 백엔드 인증서를 검증하고 SNI로 도메인을 보낸다. 검증 이름은 proxy_pass의 호스트다.
+    proxy_ssl_server_name on;
+    proxy_ssl_verify on;
+    proxy_ssl_verify_depth 3;
+    proxy_ssl_trusted_certificate /etc/pki/tls/certs/ca-bundle.crt;
+
     location /api/recommendations {
-        proxy_pass ${BACKEND};
+        proxy_pass \$backend;
         proxy_set_header Host              \$host;
         proxy_set_header X-Real-IP         \$remote_addr;
         proxy_set_header X-Forwarded-For   \$proxy_add_x_forwarded_for;
@@ -112,7 +124,7 @@ ${STATIC_BLOCK}
     }
 
     location /feedback {
-        proxy_pass ${BACKEND};
+        proxy_pass \$backend;
         proxy_set_header Host              \$host;
         proxy_set_header X-Real-IP         \$remote_addr;
         proxy_set_header X-Forwarded-For   \$proxy_add_x_forwarded_for;
