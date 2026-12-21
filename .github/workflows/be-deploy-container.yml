@@ -1,6 +1,7 @@
 name: BE Deploy Container (reusable)
 
-# 컨테이너 슬롯 블루-그린 배포. 두 슬롯 모두 Quadlet이 사용자 systemd에서 띄운다.
+# 컨테이너 슬롯 배포. 두 슬롯 모두 Quadlet이 사용자 systemd에서 띄운다.
+# blue-green은 꺼진 슬롯을 띄워 Nginx를 넘기고, recreate는 켜진 슬롯을 내렸다가 새 이미지로 다시 띄운다.
 on:
   workflow_call:
     inputs:
@@ -21,6 +22,11 @@ on:
         required: false
         type: string
         default: ''
+      strategy:
+        description: "배포 방식 (blue-green | recreate). recreate는 사용자 요청이 없는 서버(scheduling)용으로, 진행 중인 작업을 마무리하고 내린 뒤 같은 슬롯으로 다시 띄운다"
+        required: false
+        type: string
+        default: blue-green
     outputs:
       recovery:
         description: "전환 단계 실패 시 복구 결과 (restored | new-slot-active | uncertain). 전환 전에 멈췄으면 비어 있다"
@@ -41,13 +47,14 @@ jobs:
     runs-on: [ self-hosted, "${{ inputs.runner-label }}" ]
     timeout-minutes: 30
     outputs:
-      recovery: ${{ steps.switch.outputs.recovery }}
+      recovery: ${{ steps.switch.outputs.recovery || steps.restart.outputs.recovery }}
       image: ${{ steps.resolve.outputs.image }}
       model: ${{ steps.resolve.outputs.model }}
     env:
       IMAGE: ${{ inputs.image }}
       PROFILE: ${{ inputs.profile }}
       MODEL: ${{ inputs.model }}
+      STRATEGY: ${{ inputs.strategy }}
     defaults:
       run:
         shell: bash
@@ -63,6 +70,7 @@ jobs:
           [[ "$IMAGE" == current || "$IMAGE" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]] || { echo "::error::Invalid image reference"; exit 1; }
           [[ -z "$MODEL" || "$MODEL" == current || "$MODEL" =~ ^ltr-[0-9]{6}(-[0-9]+)?$ ]] || { echo "::error::Invalid model bundle"; exit 1; }
           [[ "$PROFILE" =~ ^(dev|prod)$ ]] || { echo "::error::Invalid profile"; exit 1; }
+          [[ "$STRATEGY" =~ ^(blue-green|recreate)$ ]] || { echo "::error::Invalid strategy"; exit 1; }
           for tool in curl jq flock sha256sum systemctl nginx podman ps ss; do
             command -v "$tool" > /dev/null
           done
@@ -254,6 +262,7 @@ jobs:
 
       - name: Deploy with Blue-Green switch
         id: switch
+        if: inputs.strategy == 'blue-green'
         timeout-minutes: 15
         run: |
           set -euo pipefail
@@ -482,6 +491,98 @@ jobs:
           date -u '+deployment_completed=%Y-%m-%dT%H:%M:%SZ'
           echo "SUCCESS: $DFGG_NEW active (container); $DFGG_OLD stopped"
 
+      # 같은 슬롯을 내렸다가 새 이미지로 다시 띄운다. systemd stop은 SIGTERM을 보내고,
+      # 앱은 graceful shutdown(30s)으로 진행 중인 요청과 트랜잭션을 마친 뒤 내려간다(StopTimeout 35s).
+      # 수집과 집계는 다시 실행해도 되므로 내려가 있는 동안 멈춘 작업은 다음 실행이 이어 받는다.
+      # 새 이미지가 준비되지 않으면 이전 이미지와 모델로 되돌려 다시 띄운다.
+      - name: Deploy by restarting the active slot
+        id: restart
+        if: inputs.strategy == 'recreate'
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+
+          test ! -L /opt/dfgg/.deploy.lock
+          exec 9>/opt/dfgg/.deploy.lock
+          flock -n 9 || { echo 'Another deployment is running'; exit 1; }
+
+          port=$(grep -oE '127\.0\.0\.1:[0-9]+' /etc/nginx/conf.d/dfgg-upstream.conf | cut -d: -f2)
+          case "$port" in
+            8081) slot=blue ;;
+            8082) slot=green ;;
+            *) echo "::error::Unexpected upstream port: $port"; exit 1 ;;
+          esac
+          unit="dfgg@${slot}.service"
+          slot_dir="/opt/dfgg/$slot"
+          test ! -L "$slot_dir"
+          [[ "$(systemctl --user show "$unit" -p ActiveState --value)" == active ]] \
+            || { echo "::error::$unit is not running"; exit 1; }
+
+          ready() {
+            local code
+            code=$(curl --noproxy '*' --connect-timeout 3 --max-time 15 -sS -o "$RUNNER_TEMP/ready.json" \
+              -w '%{http_code}' "http://127.0.0.1:${port}/actuator/health/readiness") || return 1
+            [[ "$code" == 200 ]] && jq -e '.status == "UP"' "$RUNNER_TEMP/ready.json" > /dev/null
+          }
+          start_and_wait() {
+            local deadline
+            systemctl --user start "$unit" || return 1
+            deadline=$((SECONDS + 120))
+            until ready; do
+              if (( SECONDS >= deadline )); then echo 'Readiness timed out'; return 1; fi
+              sleep 2
+            done
+            [[ "$(systemctl --user show "$unit" -p SubState --value)" == running ]] || return 1
+            [[ "$(podman inspect -f '{{.State.Running}}' "dfgg-$slot")" == true ]]
+          }
+
+          # 되돌릴 수 있도록 이전 이미지와 모델, model.env를 옆에 둔다.
+          podman tag "localhost/dfgg:$slot" localhost/dfgg:previous
+          rm -rf -- "$slot_dir/.model.previous" "$slot_dir/.model.env.previous"
+          cp "$slot_dir/model.env" "$slot_dir/.model.env.previous"
+          TOUCHED=true
+          mv "$slot_dir/model" "$slot_dir/.model.previous"
+
+          restore() {
+            systemctl --user stop "$unit" || true
+            podman tag localhost/dfgg:previous "localhost/dfgg:$slot" || return 1
+            rm -rf -- "$slot_dir/model"
+            mv "$slot_dir/.model.previous" "$slot_dir/model" || return 1
+            mv "$slot_dir/.model.env.previous" "$slot_dir/model.env" || return 1
+            start_and_wait
+          }
+          finish() {
+            local result=$?
+            trap - EXIT
+            set +e
+            if [[ "$result" != 0 && "${TOUCHED:-false}" == true ]]; then
+              if restore; then
+                echo "recovery=restored" >> "$GITHUB_OUTPUT"
+                echo '::error::Deployment failed; previous image and model restored.'
+              else
+                echo "recovery=uncertain" >> "$GITHUB_OUTPUT"
+                echo "::error::Recovery uncertain. Inspect $unit and $slot_dir by hand."
+              fi
+            fi
+            rm -f "$RUNNER_TEMP/ready.json"
+            exit "$result"
+          }
+          trap finish EXIT
+
+          podman tag "$DEPLOY_IMAGE" "localhost/dfgg:$slot"
+          ln -s "$MODEL_DIR" "$slot_dir/model"
+          install -m 0644 backend/ops/podman/model-bundle.env "$slot_dir/model.env"
+          echo "Restarting $unit; image=$DEPLOY_IMAGE; model=$MODEL_DIR"
+
+          date -u '+stop_started=%Y-%m-%dT%H:%M:%SZ'
+          systemctl --user stop "$unit"
+          date -u '+stopped=%Y-%m-%dT%H:%M:%SZ'
+          start_and_wait
+          TOUCHED=false
+          rm -rf -- "$slot_dir/.model.previous" "$slot_dir/.model.env.previous"
+          date -u '+deployment_completed=%Y-%m-%dT%H:%M:%SZ'
+          echo "SUCCESS: $unit restarted with the new image"
+
       # 두 슬롯 태그(localhost/dfgg:blue|green)가 현재와 직전 이미지를 붙잡는다.
       # digest로 받은 이미지는 ghcr 이름이 남아 prune만으로는 지워지지 않으므로,
       # 슬롯이 쓰지 않는 ghcr 이미지를 직접 지운다.
@@ -489,7 +590,7 @@ jobs:
         if: success()
         run: |
           set -euo pipefail
-          keep=$(for slot in blue green; do podman image inspect -f '{{.Id}}' "localhost/dfgg:$slot" 2> /dev/null || true; done)
+          keep=$(for slot in blue green previous; do podman image inspect -f '{{.Id}}' "localhost/dfgg:$slot" 2> /dev/null || true; done)
           podman images --no-trunc --format '{{.ID}} {{.Repository}}' \
             | awk '$2 ~ /^ghcr\.io\/.+\/backend$/ { sub(/^sha256:/, "", $1); print $1 }' | sort -u \
             | while IFS= read -r id; do

@@ -180,7 +180,7 @@ jobs:
       model: ${{ needs.record-prod.outputs.previous-model }}
 
   # prod에서 5분을 버틴 같은 digest와 모델 묶음을 scheduling에 전파한다.
-  # blue/green 전환 동안 두 슬롯이 함께 뜨지만 수집은 advisory lock을 잡은 한쪽만 한다.
+  # 사용자 요청이 없는 서버라 blue/green 없이 진행 중인 작업을 마무리하고 내린 뒤 다시 띄운다.
   deploy-scheduling:
     needs: [ deploy-prod, verify-prod ]
     if: ${{ !cancelled() && needs.verify-prod.result == 'success' }}
@@ -194,6 +194,7 @@ jobs:
     with:
       runner-label: dfgg2-scheduling
       profile: dev
+      strategy: recreate
       image: ${{ needs.deploy-prod.outputs.image }}
       model: ${{ needs.deploy-prod.outputs.model }}
 
