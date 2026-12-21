@@ -1,0 +1,206 @@
+name: BE CD - 새 계정
+
+# 새 AWS 계정 서버로 배포한다. dev 서버 없이 prod에 바로 올린다.
+# image 빌드 → 승인 → prod 이전 이미지 기록 → prod 배포 → 5분 체류 검증
+#   → 통과하면 scheduling 전파 / 실패하면 기록한 이전 이미지로 prod 자동 롤백.
+# 이전이 끝나기 전에는 수동 실행만 한다. 전환할 때 push 트리거를 켜고 be-cd.yml을 지운다.
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "배포할 이미지 (ghcr.io/...@sha256:... | current). 비우면 현재 커밋을 빌드한다"
+        required: false
+        type: string
+        default: ''
+      model:
+        description: "모델 묶음 (ltr-YYMMDD[-N] | current). 비우면 켜진 슬롯 묶음을 그대로 쓴다"
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    if: github.ref == 'refs/heads/BE/dev' && !inputs.image
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/be-image.yml
+
+  # production 환경의 필수 검토자가 승인해야 prod 배포가 시작된다.
+  approve-prod:
+    needs: image
+    if: ${{ !cancelled() && github.ref == 'refs/heads/BE/dev' && (needs.image.result == 'success' || (needs.image.result == 'skipped' && inputs.image)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: production
+    steps:
+      - name: Record approval
+        env:
+          IMAGE: ${{ inputs.image || needs.image.outputs.image }}
+          MODEL: ${{ inputs.model }}
+        run: echo "prod 배포 승인됨 (image=$IMAGE, model=${MODEL:-켜진 슬롯 묶음})"
+
+  # 배포 전에 prod 켜진 슬롯의 이미지를 적어 둔다. 체류 검증이 실패하면 이 이미지로 되돌린다.
+  # 첫 배포라 켜진 슬롯이 없으면 비워 두고, 그때는 자동 롤백 없이 알림만 보낸다.
+  record-prod:
+    needs: approve-prod
+    if: ${{ !cancelled() && needs.approve-prod.result == 'success' }}
+    runs-on: [ self-hosted, dfgg2-prod ]
+    timeout-minutes: 5
+    outputs:
+      previous: ${{ steps.previous.outputs.image }}
+    steps:
+      - name: Record the image of the active slot
+        id: previous
+        shell: bash
+        run: |
+          set -euo pipefail
+          upstream=/etc/nginx/conf.d/dfgg-upstream.conf
+          if [[ ! -r "$upstream" ]]; then
+            echo "::warning::No active slot yet; automatic rollback is disabled for this run"
+            echo "image=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          port=$(grep -oE '127\.0\.0\.1:[0-9]+' "$upstream" | cut -d: -f2)
+          case "$port" in
+            8081) active=blue ;;
+            8082) active=green ;;
+            *) echo "::error::Unexpected upstream port: $port"; exit 1 ;;
+          esac
+          digests=$(podman image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "localhost/dfgg:$active" 2> /dev/null || true)
+          previous=$(grep -m1 -E '^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$' <<< "$digests" || true)
+          [[ -n "$previous" ]] || echo "::warning::Active slot ($active) has no ghcr digest; automatic rollback is disabled"
+          echo "previous image: ${previous:-none}"
+          echo "image=$previous" >> "$GITHUB_OUTPUT"
+
+  deploy-prod:
+    needs: [ image, record-prod ]
+    if: ${{ !cancelled() && needs.record-prod.result == 'success' }}
+    concurrency:
+      group: dfgg2-backend-deployment-prod
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/be-deploy-container.yml
+    with:
+      runner-label: dfgg2-prod
+      profile: prod
+      image: ${{ inputs.image || needs.image.outputs.image }}
+      model: ${{ inputs.model }}
+
+  # 전환 직후는 배포 workflow가 준비 상태를 확인한다. 여기서는 5분 동안 죽었다 살아나지 않는지,
+  # API가 계속 응답하는지 본다.
+  verify-prod:
+    needs: deploy-prod
+    if: ${{ !cancelled() && needs.deploy-prod.result == 'success' }}
+    runs-on: [ self-hosted, dfgg2-prod ]
+    timeout-minutes: 15
+    steps:
+      - name: Soak and verify prod
+        shell: bash
+        env:
+          SOAK_SECONDS: '300'
+        run: |
+          set -euo pipefail
+
+          port=$(grep -oE '127\.0\.0\.1:[0-9]+' /etc/nginx/conf.d/dfgg-upstream.conf | cut -d: -f2)
+          case "$port" in
+            8081) slot=blue ;;
+            8082) slot=green ;;
+            *) echo "::error::Unexpected upstream port: $port"; exit 1 ;;
+          esac
+          unit="dfgg@${slot}.service"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+
+          probe() {
+            local target=$1 path=$2 filter=$3 code
+            code=$(curl --noproxy '*' --connect-timeout 3 --max-time 15 -sS \
+              -o /tmp/verify-prod.json -w '%{http_code}' "http://127.0.0.1:${target}${path}") || return 1
+            [[ "$code" == 200 ]] || { echo "::error::$path returned $code"; return 1; }
+            jq -e "$filter" /tmp/verify-prod.json > /dev/null
+          }
+
+          pid_before=$(systemctl --user show "$unit" -p MainPID --value)
+          restarts_before=$(systemctl --user show "$unit" -p NRestarts --value)
+          echo "watching $unit (pid=$pid_before) for ${SOAK_SECONDS}s"
+          probe "$port" /actuator/health/readiness '.status == "UP"'
+
+          sleep "$SOAK_SECONDS"
+
+          [[ "$(systemctl --user show "$unit" -p ActiveState --value)" == active ]] \
+            || { echo "::error::$unit is not active after soak"; exit 1; }
+          [[ "$(systemctl --user show "$unit" -p MainPID --value)" == "$pid_before" ]] \
+            || { echo "::error::$unit restarted during soak"; exit 1; }
+          [[ "$(systemctl --user show "$unit" -p NRestarts --value)" == "$restarts_before" ]] \
+            || { echo "::error::$unit restart count grew"; exit 1; }
+          probe "$port" /actuator/health/readiness '.status == "UP"'
+          probe 8080 /v3/api-docs '(.openapi | type == "string") and (.paths | type == "object")'
+          rm -f /tmp/verify-prod.json
+          echo "prod is still healthy after ${SOAK_SECONDS}s"
+
+  # 배포 또는 체류 검증이 실패하면 기록해 둔 이전 이미지를 같은 방식으로 다시 올린다.
+  # 이전 이미지와 새 이미지가 같으면(같은 이미지 재배포) 되돌릴 것이 없으므로 건너뛴다.
+  rollback-prod:
+    needs: [ image, record-prod, deploy-prod, verify-prod ]
+    if: >-
+      ${{ always() && needs.record-prod.outputs.previous != ''
+      && needs.record-prod.outputs.previous != needs.deploy-prod.outputs.image
+      && (contains(fromJSON('["failure","cancelled"]'), needs.deploy-prod.result)
+      || contains(fromJSON('["failure","cancelled"]'), needs.verify-prod.result)) }}
+    concurrency:
+      group: dfgg2-backend-deployment-prod
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/be-deploy-container.yml
+    with:
+      runner-label: dfgg2-prod
+      profile: prod
+      image: ${{ needs.record-prod.outputs.previous }}
+      model: current
+
+  # prod에서 5분을 버틴 같은 digest와 모델 묶음을 scheduling에 전파한다.
+  deploy-scheduling:
+    needs: [ deploy-prod, verify-prod ]
+    if: ${{ !cancelled() && needs.verify-prod.result == 'success' }}
+    concurrency:
+      group: dfgg2-backend-deployment-scheduling
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/be-deploy-container.yml
+    with:
+      runner-label: dfgg2-scheduling
+      profile: dev
+      image: ${{ needs.deploy-prod.outputs.image }}
+      model: ${{ needs.deploy-prod.outputs.model }}
+
+  notify-failure:
+    needs: [ image, approve-prod, record-prod, deploy-prod, verify-prod, rollback-prod, deploy-scheduling ]
+    if: >-
+      ${{ always() && (contains(fromJSON('["failure","cancelled"]'), needs.image.result)
+      || contains(fromJSON('["failure","cancelled"]'), needs.record-prod.result)
+      || contains(fromJSON('["failure","cancelled"]'), needs.deploy-prod.result)
+      || contains(fromJSON('["failure","cancelled"]'), needs.verify-prod.result)
+      || contains(fromJSON('["failure","cancelled"]'), needs.deploy-scheduling.result)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Notify Slack
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          LEVEL: failure
+          TITLE: 새 계정 배포
+          MESSAGE: "prod=${{ needs.deploy-prod.result }}, verify=${{ needs.verify-prod.result }}, rollback=${{ needs.rollback-prod.result }}, scheduling=${{ needs.deploy-scheduling.result }}"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/notify-pipeline.sh
