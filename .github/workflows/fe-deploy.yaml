@@ -1,7 +1,7 @@
 name: fe-deploy
 
-# FE/dev push → 빌드 → dev 배포 → 5분 대기 → prod 배포
-# 핫픽스: Actions 탭에서 "Run workflow" 클릭 → 대기 중인 이전 실행을 취소하고 대기 없이 dev·prod 즉시 배포
+# FE/dev push → 빌드 → S3 업로드 → CloudFront 캐시 무효화
+# 수동 실행: Actions 탭에서 "Run workflow" 클릭
 on:
   push:
     branches: [FE/dev]
@@ -11,11 +11,16 @@ on:
 permissions:
   contents: read
 
-# 새 실행이 오면 이전 실행(대기 중 포함)을 취소한다. 최신 커밋만 prod에 간다.
-# rsync --delay-updates 로 파일을 마지막에 한 번에 교체하므로 중간 취소돼도 반쯤 배포된 상태가 거의 남지 않는다.
+# 새 실행이 오면 이전 실행을 취소한다. 최신 커밋만 배포된다.
 concurrency:
   group: fe-deploy
   cancel-in-progress: true
+
+env:
+  AWS_REGION: ap-northeast-2
+  AWS_ROLE_ARN: arn:aws:iam::920725278370:role/dfgg-fe-deploy
+  S3_BUCKET: dfgg-fe-prod
+  CF_DISTRIBUTION_ID: E5X0QGJOHI3MY
 
 jobs:
   build:
@@ -49,34 +54,51 @@ jobs:
           path: frontend/dist
           retention-days: 7
 
-  deploy-dev:
-    name: DEPLOY-DEV
+  deploy:
+    name: DEPLOY
     needs: build
-    runs-on: [self-hosted, dfgg-fe-dev]
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist
-      - run: rsync -a --delete-after --delay-updates dist/ /var/www/dfgg/
-
-  wait:
-    name: WAIT-5MIN
-    needs: deploy-dev
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    steps:
-      - run: sleep 300
-
-  deploy-prod:
-    name: DEPLOY-PROD
-    needs: [deploy-dev, wait]
-    # wait가 skip(수동 실행)이어도 진행, 실패·취소면 중단
-    if: ${{ !cancelled() && needs.deploy-dev.result == 'success' && needs.wait.result != 'failure' }}
-    runs-on: [self-hosted, dfgg-fe-prod]
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: dist
           path: dist
-      - run: rsync -a --delete-after --delay-updates dist/ /var/www/dfgg/
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # 1) 해시가 붙은 JS·폰트: 1년 캐시
+      - name: Upload hashed assets
+        run: |
+          aws s3 sync dist/ "s3://${S3_BUCKET}/" \
+            --exclude "*" --include "*.js" --include "*.woff2" \
+            --cache-control "public,max-age=31536000,immutable"
+
+      # 2) 그 외 정적 파일(이미지, robots, sitemap 등): 1시간 캐시
+      - name: Upload other static files
+        run: |
+          aws s3 sync dist/ "s3://${S3_BUCKET}/" \
+            --exclude "*.html" --exclude "*.js" --exclude "*.woff2" \
+            --cache-control "public,max-age=3600"
+
+      # 3) HTML은 마지막에, 항상 최신 확인
+      - name: Upload HTML
+        run: |
+          aws s3 sync dist/ "s3://${S3_BUCKET}/" \
+            --exclude "*" --include "*.html" \
+            --cache-control "no-cache"
+
+      # 4) 빌드에서 사라진 옛 파일 정리 (내용이 같은 파일은 건드리지 않는다)
+      - name: Remove stale files
+        run: aws s3 sync dist/ "s3://${S3_BUCKET}/" --delete --size-only
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${CF_DISTRIBUTION_ID}" \
+            --paths "/*"
