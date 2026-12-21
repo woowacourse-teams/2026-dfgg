@@ -17,7 +17,7 @@ on:
         required: true
         type: string
       model:
-        description: "모델 묶음 (ltr-YYMMDD[-N] | current). 비우면 켜진 슬롯의 묶음을 그대로 쓰고, 묶음이 없으면 app-config/model.json을 쓴다"
+        description: "모델 묶음 (ltr-YYMMDD[-N] | current). 비우면 켜진 슬롯의 묶음을 그대로 쓰고, 묶음이 없으면 S3 current.json의 묶음을 쓴다"
         required: false
         type: string
         default: ''
@@ -29,7 +29,7 @@ on:
         description: "실제로 배포한 이미지 digest. current를 풀어낸 값이라 다음 서버에 그대로 넘긴다"
         value: ${{ jobs.deploy.outputs.image }}
       model:
-        description: "실제로 배포한 모델 묶음 이름. 묶음 없이 app-config/model.json을 썼으면 비어 있다"
+        description: "실제로 배포한 모델 묶음 이름"
         value: ${{ jobs.deploy.outputs.model }}
 
 permissions:
@@ -114,12 +114,10 @@ jobs:
             name=$(basename "$(readlink -f "$active_model")")
             echo "keep the bundle of the active slot: $name"
           fi
+          # 켜진 슬롯에도 묶음이 없으면 S3 current.json이 가리키는 묶음을 받는다.
           if [[ -z "$name" ]]; then
-            jq -e -s 'length == 1 and (.[0] | type == "object")' "$APP_CONFIG/model.json" > /dev/null
-            echo "MODEL_DIR=" >> "$GITHUB_ENV"
-            echo "model=" >> "$GITHUB_OUTPUT"
-            echo "model: $APP_CONFIG/model.json (no bundle)"
-            exit 0
+            name=current
+            echo "no bundle on the active slot; use the current bundle"
           fi
           args=(--name "$name")
           if [[ "$name" == current ]]; then args=(); fi
@@ -432,20 +430,12 @@ jobs:
           podman tag "$DEPLOY_IMAGE" "localhost/dfgg:$DFGG_NEW"
           # 서버의 슬롯 .env는 app-config/.env를 가리키는 링크다. 복사하지 않고 링크를 유지한다.
           ln -sfn "$APP_CONFIG/.env" "/opt/dfgg/$DFGG_NEW/.env"
-          # 묶음이면 슬롯의 model을 묶음 링크로 두고 Component 경로를 슬롯의 model.env로 지정한다.
-          # 묶음이 아니면 기존처럼 app-config/model.json을 복사하고 Component는 .env 경로를 따른다.
+          # 슬롯의 model은 S3에서 받은 묶음 링크로 두고 Component 경로를 슬롯의 model.env로 지정한다.
           slot_model="/opt/dfgg/$DFGG_NEW/model"
-          if [[ -n "$MODEL_DIR" ]]; then
-            rm -rf -- "$slot_model"
-            ln -s "$MODEL_DIR" "$slot_model"
-            install -m 0644 backend/ops/podman/model-bundle.env "/opt/dfgg/$DFGG_NEW/model.env"
-          else
-            if [[ -L "$slot_model" ]]; then rm -f "$slot_model"; fi
-            mkdir -p "$slot_model/core"
-            install -m 0644 "$APP_CONFIG/model.json" "$slot_model/core/model.json"
-            : > "/opt/dfgg/$DFGG_NEW/model.env"
-          fi
-          echo "Deploying $DFGG_OLD -> $DFGG_NEW; image=$DEPLOY_IMAGE; model=${MODEL_DIR:-app-config}"
+          rm -rf -- "$slot_model"
+          ln -s "$MODEL_DIR" "$slot_model"
+          install -m 0644 backend/ops/podman/model-bundle.env "/opt/dfgg/$DFGG_NEW/model.env"
+          echo "Deploying $DFGG_OLD -> $DFGG_NEW; image=$DEPLOY_IMAGE; model=$MODEL_DIR"
 
           # 3. 기동·Readiness를 확인한다. 준비에 실패하면 경로를 바꾸지 않는다.
           DFGG_STARTED=true
