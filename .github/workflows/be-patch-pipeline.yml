@@ -1,6 +1,6 @@
 name: BE Patch Pipeline (nightly)
 
-# 매일 03:00 KST: main 집계·칼바람 동기화 → (새 패치면) 아이콘 동기화 → 덤프 → dev 교체 → (패치 창이 바뀌면) dev 재기동 → prod 교체 → (바뀌면) prod 재기동 승인 요청.
+# 매일 03:00 KST: main 집계·칼바람 동기화 → (새 패치면) 아이콘 동기화 → 덤프 → prod 교체 검사(dry-run) → prod 교체 → (바뀌면) prod 재기동 승인 요청.
 # 화·토에는 재학습 여부를 판단한다.
 # 재사용 워크플로다. GitHub 예약 실행은 기본 브랜치(dev)의 파일만 돌기 때문에, dev에 둔 트리거
 # (be-patch-pipeline-trigger.yml)가 매일 이 파일을 BE/dev 기준으로 부른다. 파이프라인 수정은 BE/dev에서만 한다.
@@ -14,7 +14,7 @@ on:
         type: string
         default: auto
       skip-prod:
-        description: "dev까지만 하고 prod는 건너뛴다"
+        description: "덤프까지만 하고 prod는 건너뛴다"
         required: false
         type: boolean
         default: false
@@ -84,49 +84,9 @@ jobs:
           old=$(awk '$1 == "PRE" && $2 ~ /^pipeline-/ { print $2 }' <<< "$listing" | sort -r | tail -n +4)
           for dir in $old; do aws s3 rm --recursive --only-show-errors "$DUMP_S3_PREFIX/$dir"; echo "removed $dir"; done
 
-  load-dev:
-    needs: dump
-    runs-on: [ self-hosted, dfgg-dev ]
-    timeout-minutes: 60
-    # 코드 배포와 같은 그룹이라 dev 배포와 겹치지 않는다.
-    concurrency:
-      group: dfgg-backend-deployment-dev
-      cancel-in-progress: false
-    outputs:
-      status: ${{ steps.load.outputs.status }}
-      restart: ${{ steps.load.outputs.restart }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.SOURCE_REF }}
-      - name: Replace dev tables
-        id: load
-        run: backend/ops/pipeline/load-target.sh --target dev --dump "${{ needs.dump.outputs.name }}"
-
-  # 같은 이미지·모델로 다시 띄운다(be-cd가 dev 검증 뒤 scheduling까지 이어서 재기동한다).
-  restart-dev:
-    needs: load-dev
-    if: needs.load-dev.outputs.status == 'done' && needs.load-dev.outputs.restart == 'yes'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    permissions:
-      contents: read
-      actions: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.SOURCE_REF }}
-          sparse-checkout: .github/scripts
-      - name: Restart dev with the current image and model
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/dispatch-and-wait.sh be-cd.yml "$SOURCE_REF" -f image=current
-
   load-prod:
-    needs: [ dump, load-dev, restart-dev ]
-    if: >-
-      ${{ !cancelled() && !inputs.skip-prod && needs.load-dev.outputs.status == 'done'
-      && contains(fromJSON('["success","skipped"]'), needs.restart-dev.result) }}
+    needs: dump
+    if: ${{ !cancelled() && !inputs.skip-prod && needs.dump.result == 'success' }}
     runs-on: [ self-hosted, dfgg-prod ]
     timeout-minutes: 60
     concurrency:
@@ -217,7 +177,7 @@ jobs:
         run: .github/scripts/notify-pipeline.sh
 
   # 재학습(be-retrain.yml)은 2시간 가까이 걸려 기다리지 않는다. 결과와 모델 배포는 재학습 실행이 이어서 알린다.
-  # 앞쪽 잡(restart-dev 등)이 건너뛰어지면 기본 success()가 거짓이 되어 이 잡도 건너뛴다(11/24). 그래서 !cancelled()를 쓴다.
+  # 앞쪽 잡(restart-prod 등)이 건너뛰어지면 기본 success()가 거짓이 되어 이 잡도 건너뛴다(11/24). 그래서 !cancelled()를 쓴다.
   start-retrain:
     needs: retrain
     if: ${{ !cancelled() && needs.retrain.outputs.run == 'yes' }}
@@ -237,7 +197,7 @@ jobs:
         run: .github/scripts/dispatch-and-wait.sh be-retrain.yml "$SOURCE_REF" --no-wait
 
   notify-failure:
-    needs: [ aggregate, dump, load-dev, restart-dev, load-prod, restart-prod, retrain, start-retrain ]
+    needs: [ aggregate, dump, load-prod, restart-prod, retrain, start-retrain ]
     if: ${{ always() && contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -251,7 +211,7 @@ jobs:
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
           LEVEL: failure
           MESSAGE: |
-            집계 ${{ needs.aggregate.result }} · 덤프 ${{ needs.dump.result }} · dev 교체 ${{ needs.load-dev.result }} · dev 재기동 ${{ needs.restart-dev.result }}
+            집계 ${{ needs.aggregate.result }} · 덤프 ${{ needs.dump.result }}
             prod 교체 ${{ needs.load-prod.result }}, prod 재기동 요청 ${{ needs.restart-prod.result }}, 재학습 판단 ${{ needs.retrain.result }}, 재학습 시작 ${{ needs.start-retrain.result }}
             실패한 단계 뒤는 진행하지 않았습니다. 교체 중 실패했다면 기존 테이블이 그대로 서비스 중입니다.
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
