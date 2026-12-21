@@ -3,8 +3,10 @@ name: BE CD - 새 계정
 # 새 AWS 계정 서버로 배포한다. dev 서버 없이 prod에 바로 올린다.
 # image 빌드 → 승인 → prod 이전 이미지 기록 → prod 배포 → 5분 체류 검증
 #   → 통과하면 scheduling 전파 / 새 슬롯으로 넘어간 뒤 실패하면 기록한 이전 이미지로 prod 자동 롤백.
-# 이전이 끝나기 전에는 수동 실행만 한다. 전환할 때 push 트리거를 켜고 be-cd.yml을 지운다.
+# BE/dev에 push하면 자동으로 돈다. 이미지나 모델을 지정해 다시 올릴 때는 수동 실행한다.
 on:
+  push:
+    branches: [ "BE/dev" ]
   workflow_dispatch:
     inputs:
       image:

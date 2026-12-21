@@ -1,8 +1,7 @@
 name: BE CD - EC2(BE/Dev)
 
+# 기존 계정 서버용. 새 계정으로 옮기는 동안 자동 배포를 끄고 수동 실행만 남긴다.
 on:
-  push:
-    branches: [ "BE/dev" ]
   workflow_dispatch:
     inputs:
       image:
