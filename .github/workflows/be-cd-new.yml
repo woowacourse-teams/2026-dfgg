@@ -2,7 +2,7 @@ name: BE CD - 새 계정
 
 # 새 AWS 계정 서버로 배포한다. dev 서버 없이 prod에 바로 올린다.
 # image 빌드 → 승인 → prod 이전 이미지 기록 → prod 배포 → 5분 체류 검증
-#   → 통과하면 scheduling 전파 / 실패하면 기록한 이전 이미지로 prod 자동 롤백.
+#   → 통과하면 scheduling 전파 / 새 슬롯으로 넘어간 뒤 실패하면 기록한 이전 이미지로 prod 자동 롤백.
 # 이전이 끝나기 전에는 수동 실행만 한다. 전환할 때 push 트리거를 켜고 be-cd.yml을 지운다.
 on:
   workflow_dispatch:
@@ -20,6 +20,11 @@ on:
 
 permissions:
   contents: read
+
+# 두 실행이 기록, 배포, 검증, 롤백 사이에 끼어들지 않도록 실행 단위로 하나씩만 돈다.
+concurrency:
+  group: dfgg2-backend-deploy
+  cancel-in-progress: false
 
 jobs:
   image:
@@ -45,7 +50,8 @@ jobs:
         run: echo "prod 배포 승인됨 (image=$IMAGE, model=${MODEL:-켜진 슬롯 묶음})"
 
   # 배포 전에 prod 켜진 슬롯의 이미지를 적어 둔다. 체류 검증이 실패하면 이 이미지로 되돌린다.
-  # 첫 배포라 켜진 슬롯이 없으면 비워 두고, 그때는 자동 롤백 없이 알림만 보낸다.
+  # 켜진 슬롯이 없으면 배포 workflow가 전환하지 못하므로 여기서 멈춘다.
+  # 첫 배포는 서버에서 blue 슬롯을 손으로 한 번 띄운 뒤 실행한다.
   record-prod:
     needs: approve-prod
     if: ${{ !cancelled() && needs.approve-prod.result == 'success' }}
@@ -53,6 +59,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       previous: ${{ steps.previous.outputs.image }}
+      previous-model: ${{ steps.previous.outputs.model }}
     steps:
       - name: Record the image of the active slot
         id: previous
@@ -60,29 +67,33 @@ jobs:
         run: |
           set -euo pipefail
           upstream=/etc/nginx/conf.d/dfgg-upstream.conf
-          if [[ ! -r "$upstream" ]]; then
-            echo "::warning::No active slot yet; automatic rollback is disabled for this run"
-            echo "image=" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+          [[ -r "$upstream" ]] \
+            || { echo "::error::No upstream yet. Start the blue slot by hand before the first deploy"; exit 1; }
           port=$(grep -oE '127\.0\.0\.1:[0-9]+' "$upstream" | cut -d: -f2)
           case "$port" in
             8081) active=blue ;;
             8082) active=green ;;
             *) echo "::error::Unexpected upstream port: $port"; exit 1 ;;
           esac
-          digests=$(podman image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "localhost/dfgg:$active" 2> /dev/null || true)
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          [[ "$(systemctl --user show "dfgg@${active}.service" -p ActiveState --value)" == active ]] \
+            || { echo "::error::dfgg@${active} is not running. Start it by hand before deploying"; exit 1; }
+          # 슬롯 이미지 조회가 실패하면 롤백 기준을 모르므로 배포하지 않는다.
+          digests=$(podman image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "localhost/dfgg:$active")
           previous=$(grep -m1 -E '^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$' <<< "$digests" || true)
+          # 손으로 올린 로컬 이미지는 ghcr digest가 없다. 이때만 롤백 없이 진행한다.
           [[ -n "$previous" ]] || echo "::warning::Active slot ($active) has no ghcr digest; automatic rollback is disabled"
-          echo "previous image: ${previous:-none}"
+          model=""
+          if [[ -L "/opt/dfgg/$active/model" ]]; then
+            model=$(basename "$(readlink -f "/opt/dfgg/$active/model")")
+          fi
+          echo "previous image: ${previous:-none}, model: ${model:-app-config}"
           echo "image=$previous" >> "$GITHUB_OUTPUT"
+          echo "model=$model" >> "$GITHUB_OUTPUT"
 
   deploy-prod:
     needs: [ image, record-prod ]
     if: ${{ !cancelled() && needs.record-prod.result == 'success' }}
-    concurrency:
-      group: dfgg2-backend-deployment-prod
-      cancel-in-progress: false
     permissions:
       contents: read
       packages: read
@@ -143,18 +154,17 @@ jobs:
           rm -f /tmp/verify-prod.json
           echo "prod is still healthy after ${SOAK_SECONDS}s"
 
-  # 배포 또는 체류 검증이 실패하면 기록해 둔 이전 이미지를 같은 방식으로 다시 올린다.
-  # 이전 이미지와 새 이미지가 같으면(같은 이미지 재배포) 되돌릴 것이 없으므로 건너뛴다.
+  # 새 슬롯으로 넘어간 뒤 실패했을 때만 기록해 둔 이전 이미지와 모델을 다시 올린다.
+  # 전환 전에 멈췄거나 배포 workflow가 스스로 이전 경로를 되살렸으면(restored) prod는 그대로라 건너뛴다.
+  # 실행을 취소한 경우도 되돌리지 않는다. 같은 이미지 재배포도 되돌릴 것이 없다.
   rollback-prod:
     needs: [ image, record-prod, deploy-prod, verify-prod ]
     if: >-
-      ${{ always() && needs.record-prod.outputs.previous != ''
+      ${{ !cancelled() && needs.record-prod.outputs.previous != ''
       && needs.record-prod.outputs.previous != needs.deploy-prod.outputs.image
-      && (contains(fromJSON('["failure","cancelled"]'), needs.deploy-prod.result)
-      || contains(fromJSON('["failure","cancelled"]'), needs.verify-prod.result)) }}
-    concurrency:
-      group: dfgg2-backend-deployment-prod
-      cancel-in-progress: false
+      && (needs.verify-prod.result == 'failure'
+      || (needs.deploy-prod.result == 'failure'
+      && contains(fromJSON('["new-slot-active","uncertain"]'), needs.deploy-prod.outputs.recovery))) }}
     permissions:
       contents: read
       packages: read
@@ -163,9 +173,11 @@ jobs:
       runner-label: dfgg2-prod
       profile: prod
       image: ${{ needs.record-prod.outputs.previous }}
-      model: current
+      # 이전 슬롯이 묶음 없이 app-config/model.json을 썼으면 비어 있고, 그때는 켜진 슬롯 묶음을 쓴다.
+      model: ${{ needs.record-prod.outputs.previous-model }}
 
   # prod에서 5분을 버틴 같은 digest와 모델 묶음을 scheduling에 전파한다.
+  # blue/green 전환 동안 두 슬롯이 함께 뜨지만 수집은 advisory lock을 잡은 한쪽만 한다.
   deploy-scheduling:
     needs: [ deploy-prod, verify-prod ]
     if: ${{ !cancelled() && needs.verify-prod.result == 'success' }}
@@ -186,6 +198,7 @@ jobs:
     needs: [ image, approve-prod, record-prod, deploy-prod, verify-prod, rollback-prod, deploy-scheduling ]
     if: >-
       ${{ always() && (contains(fromJSON('["failure","cancelled"]'), needs.image.result)
+      || contains(fromJSON('["failure","cancelled"]'), needs.approve-prod.result)
       || contains(fromJSON('["failure","cancelled"]'), needs.record-prod.result)
       || contains(fromJSON('["failure","cancelled"]'), needs.deploy-prod.result)
       || contains(fromJSON('["failure","cancelled"]'), needs.verify-prod.result)
