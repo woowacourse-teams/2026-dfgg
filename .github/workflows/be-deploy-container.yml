@@ -86,7 +86,7 @@ jobs:
           test -w /opt/dfgg/blue
           test -w /opt/dfgg/green
           test -r /etc/nginx/conf.d/dfgg-upstream.conf
-          test -L /etc/nginx/sites-enabled/dfgg-backend
+          test -f /etc/nginx/conf.d/dfgg-backend.conf
           # API 문서 관리자 계정. 저장소에 두지 않으므로 서버에서 먼저 만들어야 한다.
           sudo -n test -s /etc/nginx/dfgg-admin.htpasswd
           sudo -n nginx -t
@@ -142,9 +142,10 @@ jobs:
           set -euo pipefail
 
           declare -A targets=(
-            [dfgg-log-format.conf]=/etc/nginx/conf.d/dfgg-log-format.conf
+            # Amazon Linux nginx는 conf.d/*.conf만 이름순으로 읽는다. 로그 형식을 쓰는 서버 블록보다 먼저 읽히게 00-을 붙인다.
+            [dfgg-log-format.conf]=/etc/nginx/conf.d/00-dfgg-log-format.conf
             [dfgg-metrics.conf]=/etc/nginx/conf.d/dfgg-metrics.conf
-            [dfgg-backend.conf]=/etc/nginx/sites-available/dfgg-backend
+            [dfgg-backend.conf]=/etc/nginx/conf.d/dfgg-backend.conf
           )
           backups="$RUNNER_TEMP/nginx-conf-backup"
           rm -rf "$backups"
