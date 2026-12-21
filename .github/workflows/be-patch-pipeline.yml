@@ -37,6 +37,9 @@ jobs:
           ref: ${{ env.SOURCE_REF }}
       # 집계는 실측 3시간 20분이다. 스크립트 기본 대기(1시간)로는 끊기므로 잡 제한(5시간)보다 조금 짧게 기다린다.
       # AGGREGATE_MODE=batch면 Spring Batch Job을 일회성 컨테이너로 돌린다(#326). 저장소 변수로 바꾸고, 검증 전 기본값은 http다.
+      # 서빙이 최근 2패치만 보므로 그보다 오래된 원본 경기를 먼저 지운다. 집계가 읽을 행도 줄어든다.
+      - name: Prune matches older than the recent patches
+        run: backend/ops/pipeline/prune-old-patches.sh
       - name: Aggregate main statistics
         env:
           AGGREGATE_TIMEOUT: '17400'
