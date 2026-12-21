@@ -6,10 +6,10 @@
 #     backup-db.sh feedback -t feedback  prod: feedback 테이블만 (매일)
 #
 #   PGSERVICE         접속할 libpq 서비스 이름 (기본값 main)
-#   BACKUP_S3_PREFIX  올릴 위치 (기본값 s3://dfgg-prod/dfgg/backup). 그 아래 backup-YYMMDD/<이름>.dump로 올린다
+#   BACKUP_S3_PREFIX  올릴 위치 (기본값 s3://dfgg-prod/dfgg/backup). 그 아래 backup-YYMMDD/<이름>-HHMM.dump로 올린다
 #
-#   덤프가 끝까지 성공했을 때만 <이름>.dump.ok에 덤프 크기를 적어 올린다. 실패한 덤프는 지울 권한이 없어 남으므로,
-#   복구할 때는 .ok에 적힌 크기와 덤프 크기가 같은 것만 쓴다(같은 날 다시 돌다 실패하면 크기가 달라진다).
+#   실행마다 파일 이름이 달라 앞선 덤프를 덮어쓰지 않는다. 덤프가 끝까지 성공했을 때만 같은 이름의 .ok에 크기를 적어 올린다.
+#   실패한 덤프는 지울 권한이 없어 남으므로, 복구할 때는 .ok가 있는 덤프만 쓴다.
 
 set -Eeuo pipefail
 
@@ -19,7 +19,7 @@ shift
 
 export PGSERVICE=${PGSERVICE:-main}
 prefix=${BACKUP_S3_PREFIX:-s3://dfgg-prod/dfgg/backup}
-key="$prefix/backup-$(date +%y%m%d)/$name.dump"
+key="$prefix/backup-$(date +%y%m%d)/$name-$(date +%H%M).dump"
 
 # 스트림 업로드는 크기를 모르면 조각 수 한도(1만 개 x 8MB)에 걸린다. DB 크기를 상한으로 알려 준다.
 db_bytes=$(psql -X -A -t -v ON_ERROR_STOP=1 -c "SELECT pg_database_size(current_database())")

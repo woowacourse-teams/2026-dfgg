@@ -1,0 +1,7 @@
+[Unit]
+Description=Alert Slack that %i failed
+
+[Service]
+Type=oneshot
+EnvironmentFile=-%h/.config/dfgg/alert.env
+ExecStart=%h/pipeline/backup-alert.sh %i
