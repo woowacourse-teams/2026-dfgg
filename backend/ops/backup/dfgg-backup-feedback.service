@@ -1,0 +1,7 @@
+[Unit]
+Description=Dump the prod feedback table to S3
+
+[Service]
+Type=oneshot
+Environment=PGSERVICE=main
+ExecStart=%h/pipeline/backup-db.sh feedback -t feedback
