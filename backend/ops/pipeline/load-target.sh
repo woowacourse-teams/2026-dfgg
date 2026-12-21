@@ -12,14 +12,14 @@
 #
 #   DUMP_S3_PREFIX  덤프 위치 (기본값 s3://dfgg-prod/dfgg/backup)
 #   DUMP_ROOT       서버의 덤프 폴더 (기본값 /opt/dfgg/replication)
-#   PATCH_WINDOW    최근 패치 창 크기 (기본값 3, 앱의 recommendation.recent-patch-window-size와 같게)
+#   PATCH_WINDOW    최근 패치 창 크기 (기본값 2, 앱의 recommendation.recent-patch-window-size와 같게)
 
 set -Eeuo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 prefix=${DUMP_S3_PREFIX:-s3://dfgg-prod/dfgg/backup}
 root=${DUMP_ROOT:-/opt/dfgg/replication}
-window=${PATCH_WINDOW:-3}
+window=${PATCH_WINDOW:-2}
 target="" name=""
 
 usage() { echo "usage: $0 --target prod --dump <name>" >&2; exit 2; }
