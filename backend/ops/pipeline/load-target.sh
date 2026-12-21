@@ -78,8 +78,4 @@ else
   output cache=ok
 fi
 
-# dev가 성공한 덤프만 prod에 넣을 수 있다. prod 서버가 받을 수 있게 표시를 S3에도 둔다.
-if [[ "$target" == dev ]]; then
-  aws s3 cp --only-show-errors "$dump/dev.ok" "$prefix/$name/dev.ok"
-fi
 rm -rf "$dump"

@@ -150,9 +150,6 @@ out=$(replicate load --target dev --dump "$dump" --dry-run 2>&1)
 check "dry-run은 검사만 하고 끝난다" has "dry-run: checks passed" "$out"
 check "dry-run 뒤 대상은 그대로다" eq "$(target 'SELECT count(*) FROM normalized_match_participants')" 5
 
-# 3. prod는 같은 덤프의 dev 복제가 먼저 성공해야 한다
-check "dev 복제 전에는 prod 복제를 거부한다" bash -c "! '$pipeline/replicate.sh' load --target prod --dump '$dump' > /dev/null 2>&1"
-
 # 4. dev 복제
 out=$(replicate load --target dev --dump "$dump" 2>&1)
 while IFS= read -r line; do echo "     | $line"; done <<< "$out"
@@ -254,8 +251,7 @@ out=$(load_target --target dev --dump nightly-1)
 check "load-target이 dev에 넣는다" has "status=done" "$out"
 check "load-target이 앱 서버 확인 결과를 낸다 (upstream이 없으면 건너뜀)" has "cache=ok" "$out"
 check "새 패치가 생기면 재기동을 알린다" has "restart=yes" "$out"
-check "dev 성공 표시를 S3에 남긴다" test -f "$bucket/nightly-1/dev.ok"
-check "같은 덤프의 prod는 S3의 dev 성공 표시로 진행된다" has "status=done" "$(load_target --target prod --dump nightly-1)"
+check "dev를 거치지 않고 prod에 바로 넣는다" has "status=done" "$(load_target --target prod --dump nightly-1)"
 out=$(load_target --target dev --dump nightly-1)
 check "패치 창이 그대로면 재기동하지 않는다" has "restart=no" "$out"
 target "INSERT INTO flyway_schema_history VALUES (999, '999', true)"

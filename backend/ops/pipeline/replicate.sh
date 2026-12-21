@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# main의 서빙 테이블을 dev·prod DB로 옮긴다. 대상은 replication-tables.txt의 replicate(바꿔 끼움)·upsert(추가·갱신) 줄이다.
+# main의 서빙 테이블을 prod DB로 옮긴다. 대상은 replication-tables.txt의 replicate(바꿔 끼움)·upsert(추가·갱신) 줄이다.
 #
 #   사용법:
 #     replicate.sh dump --out <폴더>                               main에서 한 스냅숏으로 덤프한다
 #     replicate.sh load --target dev|prod --dump <폴더> [--dry-run]  덤프를 대상 DB에 교체해 넣는다
 #
-#   순서: 같은 덤프를 dev에 먼저 넣고, dev가 성공한 덤프만 prod에 넣는다(덤프 폴더의 dev.ok).
+#   dev 서버가 없으므로 prod에 바로 넣는다. --target dev는 dev DB가 있을 때만 쓴다.
 #   교체: 대상 DB의 replica_stage 스키마에 같은 정의로 테이블을 만들어 적재 → 인덱스·제약 생성 → VACUUM (ANALYZE)
 #         → 한 트랜잭션에서 모든 테이블을 바꿔 끼운다. 중간에 실패하면 기존 테이블이 그대로 남는다.
 #   교체 트랜잭션에서 data_version(serving_stats)을 1 올리고 pg_notify('data_version', 새 값)로 앱에 알린다.
@@ -200,9 +200,6 @@ load() {
   mapfile -t upserts < <(upserted_tables)
   [[ "$(awk '$1 == "table" { print $2 }' "$dump_dir/manifest")" == "$(dumped_tables)" ]] \
     || fail "replicate tables changed since the dump; dump again"
-  if [[ "$target" == prod && ! -f "$dump_dir/dev.ok" ]]; then
-    fail "prod needs a successful dev load of the same dump first ($dump_dir/dev.ok)"
-  fi
 
   manifest_version=$(manifest_value flyway)
   target_version=$(flyway_version "$target")
@@ -319,7 +316,6 @@ load() {
     [[ "$(foreign_key_names public "$table")" == "${before_fk[$table]}" ]] || fail "foreign keys changed after swap: $table"
   done
   [[ "$(invalid_indexes public)" == 0 ]] || fail "invalid index after swap"
-  if [[ "$target" == dev ]]; then date -u +%Y-%m-%dT%H:%M:%SZ > "$dump_dir/dev.ok"; fi
   log "load done: $target"
 }
 
