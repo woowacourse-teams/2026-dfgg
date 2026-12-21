@@ -147,7 +147,7 @@ check "dry-run은 검사만 하고 끝난다" has "dry-run: checks passed" "$out
 check "dry-run 뒤 대상은 그대로다" eq "$(target 'SELECT count(*) FROM normalized_match_participants')" 5
 
 # 3. 대상은 prod만 받는다
-check "dev 대상은 거부한다" bash -c "! '$pipeline/replicate.sh' load --target dev --dump '$dump' > /dev/null 2>&1"
+check "dev 대상은 거부한다" has "usage:" "$("$pipeline/replicate.sh" load --target dev --dump "$dump" 2>&1 || true)"
 
 # 4. prod 복제
 out=$(replicate load --target prod --dump "$dump" 2>&1)
@@ -251,7 +251,7 @@ check "load-target이 prod에 넣는다" has "status=done" "$out"
 check "load-target이 교체 전에 dry-run을 돈다" has "dry-run: checks passed" "$out"
 check "load-target이 앱 서버 확인 결과를 낸다 (upstream이 없으면 건너뜀)" has "cache=ok" "$out"
 check "새 패치가 생기면 재기동을 알린다" has "restart=yes" "$out"
-check "load-target도 dev 대상은 거부한다" bash -c "! PATH='$work/bin:$PATH' '$pipeline/load-target.sh' --target dev --dump nightly-1 > /dev/null 2>&1"
+check "load-target도 dev 대상은 거부한다" has "usage:" "$(load_target --target dev --dump nightly-1 || true)"
 out=$(load_target --target prod --dump nightly-1)
 check "패치 창이 그대로면 재기동하지 않는다" has "restart=no" "$out"
 target "INSERT INTO flyway_schema_history VALUES (999, '999', true)"
