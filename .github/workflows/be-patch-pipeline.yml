@@ -24,12 +24,12 @@ permissions:
 
 env:
   SOURCE_REF: BE/dev
-  DUMP_S3_PREFIX: s3://techcourse-project-2026/dfgg/backup
+  DUMP_S3_PREFIX: s3://dfgg-prod/dfgg/backup
   DUMP_ROOT: /opt/dfgg/replication
 
 jobs:
   aggregate:
-    runs-on: [ self-hosted, dfgg-scheduling ]
+    runs-on: [ self-hosted, dfgg2-scheduling ]
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +59,7 @@ jobs:
 
   dump:
     needs: aggregate
-    runs-on: [ self-hosted, dfgg-scheduling ]
+    runs-on: [ self-hosted, dfgg2-scheduling ]
     timeout-minutes: 30
     outputs:
       name: ${{ steps.dump.outputs.name }}
@@ -87,7 +87,7 @@ jobs:
   load-prod:
     needs: dump
     if: ${{ !cancelled() && !inputs.skip-prod && needs.dump.result == 'success' }}
-    runs-on: [ self-hosted, dfgg-prod ]
+    runs-on: [ self-hosted, dfgg2-prod ]
     timeout-minutes: 60
     concurrency:
       group: dfgg-backend-deployment-prod
@@ -123,7 +123,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          run=$(.github/scripts/dispatch-and-wait.sh be-cd.yml "$SOURCE_REF" --no-wait -f image=current -f target=prod | tail -1)
+          run=$(.github/scripts/dispatch-and-wait.sh be-cd.yml "$SOURCE_REF" --no-wait -f image=current | tail -1)
           echo "url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" >> "$GITHUB_OUTPUT"
       - name: Notify approval needed
         env:
@@ -137,7 +137,7 @@ jobs:
   retrain:
     needs: [ dump, load-prod ]
     if: ${{ !cancelled() && needs.dump.result == 'success' && inputs.retrain != 'skip' }}
-    runs-on: [ self-hosted, dfgg-scheduling ]
+    runs-on: [ self-hosted, dfgg2-scheduling ]
     timeout-minutes: 15
     outputs:
       run: ${{ steps.decide.outputs.run }}

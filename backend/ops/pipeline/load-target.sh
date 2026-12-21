@@ -10,14 +10,14 @@
 #     cache=ok|stale     교체 뒤 앱 서버들이 Build 캐시를 새 복제 버전으로 바꿨는지(confirm-build-cache.sh).
 #                        stale이어도 테이블 교체는 끝났으므로 실패로 끝내지 않는다
 #
-#   DUMP_S3_PREFIX  덤프 위치 (기본값 s3://techcourse-project-2026/dfgg/backup)
+#   DUMP_S3_PREFIX  덤프 위치 (기본값 s3://dfgg-prod/dfgg/backup)
 #   DUMP_ROOT       서버의 덤프 폴더 (기본값 /opt/dfgg/replication)
 #   PATCH_WINDOW    최근 패치 창 크기 (기본값 3, 앱의 recommendation.recent-patch-window-size와 같게)
 
 set -Eeuo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-prefix=${DUMP_S3_PREFIX:-s3://techcourse-project-2026/dfgg/backup}
+prefix=${DUMP_S3_PREFIX:-s3://dfgg-prod/dfgg/backup}
 root=${DUMP_ROOT:-/opt/dfgg/replication}
 window=${PATCH_WINDOW:-3}
 target="" name=""
