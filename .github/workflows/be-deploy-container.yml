@@ -209,6 +209,24 @@ jobs:
 
           # 템플릿이 슬롯의 model.env를 읽으므로 두 슬롯 모두 파일이 있어야 다시 뜬다.
           # 묶음 링크인 슬롯은 묶음 경로를, 아니면 빈 파일을 둔다. 예전 슬롯 drop-in은 지운다.
+          # 템플릿은 Core 모델을 /models/core/model.json에서 읽는다. 예전 구조(맨 위 model.json)인 슬롯은
+          # 롤백이나 집계로 다시 떠도 모델을 찾도록 core/로 옮긴다. 묶음 링크면 묶음 안에 core 링크를 둔다.
+          for slot in blue green; do
+            slot_core="/opt/dfgg/$slot/model"
+            if [[ -L "$slot_core" ]]; then
+              slot_core=$(readlink -f "$slot_core")
+            fi
+            if [[ -f "$slot_core/model.json" && ! -e "$slot_core/core/model.json" ]]; then
+              mkdir -p "$slot_core/core"
+              if [[ -L "/opt/dfgg/$slot/model" ]]; then
+                ln -s ../model.json "$slot_core/core/model.json"
+              else
+                mv "$slot_core/model.json" "$slot_core/core/model.json"
+              fi
+              echo "moved the core model of $slot to core/model.json"
+            fi
+          done
+
           for slot in blue green; do
             rm -f "$quadlet/dfgg@$slot.container.d/model.conf"
             [[ ! -e "/opt/dfgg/$slot/model.env" ]] || continue
