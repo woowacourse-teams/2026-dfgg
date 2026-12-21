@@ -197,15 +197,38 @@ jobs:
       image: ${{ needs.deploy-prod.outputs.image }}
       model: ${{ needs.deploy-prod.outputs.model }}
 
+  # prod와 scheduling이 묶음 이름으로 배포되면 current.json을 그 묶음으로 바꾼다.
+  # 재학습은 current.json의 묶음과 비교하므로, 검증을 통과한 묶음만 기록한다.
+  record-model:
+    needs: [ deploy-prod, deploy-scheduling ]
+    if: ${{ !cancelled() && needs.deploy-scheduling.result == 'success' && startsWith(inputs.model, 'ltr-') }}
+    runs-on: [ self-hosted, dfgg2-scheduling ]
+    timeout-minutes: 5
+    steps:
+      - name: Point current.json at the deployed bundle
+        env:
+          MODEL: ${{ needs.deploy-prod.outputs.model }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$MODEL" =~ ^ltr-[0-9]{6}(-[0-9]+)?$ ]] || { echo "::error::Invalid model bundle: $MODEL"; exit 1; }
+          prefix=${MODEL_S3_PREFIX:-s3://techcourse-project-2026/dfgg/ltr}
+          jq -n --arg name "$MODEL" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg run "$RUN_URL" \
+            '{name: $name, deployedAt: $at, run: $run}' \
+            | aws s3 cp --only-show-errors --content-type application/json - "$prefix/current.json"
+          aws s3 cp "$prefix/current.json" - | jq -e --arg name "$MODEL" '.name == $name' > /dev/null
+          echo "current.json -> $MODEL"
+
   notify-failure:
-    needs: [ image, approve-prod, record-prod, deploy-prod, verify-prod, rollback-prod, deploy-scheduling ]
+    needs: [ image, approve-prod, record-prod, deploy-prod, verify-prod, rollback-prod, deploy-scheduling, record-model ]
     if: >-
       ${{ always() && (contains(fromJSON('["failure","cancelled"]'), needs.image.result)
       || contains(fromJSON('["failure","cancelled"]'), needs.approve-prod.result)
       || contains(fromJSON('["failure","cancelled"]'), needs.record-prod.result)
       || contains(fromJSON('["failure","cancelled"]'), needs.deploy-prod.result)
       || contains(fromJSON('["failure","cancelled"]'), needs.verify-prod.result)
-      || contains(fromJSON('["failure","cancelled"]'), needs.deploy-scheduling.result)) }}
+      || contains(fromJSON('["failure","cancelled"]'), needs.deploy-scheduling.result)
+      || contains(fromJSON('["failure","cancelled"]'), needs.record-model.result)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -217,6 +240,6 @@ jobs:
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
           LEVEL: failure
           TITLE: 새 계정 배포
-          MESSAGE: "prod=${{ needs.deploy-prod.result }}, verify=${{ needs.verify-prod.result }}, rollback=${{ needs.rollback-prod.result }}, scheduling=${{ needs.deploy-scheduling.result }}"
+          MESSAGE: "prod=${{ needs.deploy-prod.result }}, verify=${{ needs.verify-prod.result }}, rollback=${{ needs.rollback-prod.result }}, scheduling=${{ needs.deploy-scheduling.result }}, current.json=${{ needs.record-model.result }}"
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: .github/scripts/notify-pipeline.sh
