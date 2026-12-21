@@ -8,14 +8,14 @@
 #
 #   UPSTREAM_CONF   Nginx upstream 파일 (기본값 /etc/nginx/conf.d/dfgg-upstream.conf)
 #   DDRAGON_URL     Data Dragon 주소 (기본값 https://ddragon.leagueoflegends.com)
-#   ICON_BASE_URL   아이콘 폴더 공개 주소 (기본값 https://techcourse-project-2026.s3.ap-northeast-2.amazonaws.com/dfgg/images)
+#   ICON_BASE_URL   아이콘 폴더 공개 주소 (기본값 https://dfgg-prod.s3.ap-northeast-2.amazonaws.com/dfgg/images)
 #   SYNC_TIMEOUT    동기화 요청 하나를 기다릴 최대 초 (기본값 900)
 
 set -Eeuo pipefail
 
 upstream=${UPSTREAM_CONF:-/etc/nginx/conf.d/dfgg-upstream.conf}
 ddragon=${DDRAGON_URL:-https://ddragon.leagueoflegends.com}
-icons=${ICON_BASE_URL:-https://techcourse-project-2026.s3.ap-northeast-2.amazonaws.com/dfgg/images}
+icons=${ICON_BASE_URL:-https://dfgg-prod.s3.ap-northeast-2.amazonaws.com/dfgg/images}
 timeout=${SYNC_TIMEOUT:-900}
 catalogs=(champions items runes summoner-spells)
 dry_run=false
