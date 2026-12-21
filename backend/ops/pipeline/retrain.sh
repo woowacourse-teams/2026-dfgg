@@ -9,7 +9,7 @@
 #   마지막 줄에 결과 JSON 경로를 출력한다. 비교 결과와 무관하게 끝까지 가면 0, 중간에 실패하면 0이 아니다.
 #
 #   EVALUATION_DB_URL·EVALUATION_DB_USERNAME·EVALUATION_DB_PASSWORD  main 읽기 전용 접속 (필수)
-#   MODEL_S3_PREFIX  묶음 위치 (기본값 s3://techcourse-project-2026/dfgg/ltr)
+#   MODEL_S3_PREFIX  묶음 위치 (기본값 s3://dfgg-prod/dfgg/ltr)
 #   REPO_ROOT        저장소 위치 (기본값 이 스크립트 기준)
 #   GRADLE, UV       명령 (기본값 ./gradlew, uv. 시험에서 바꾼다)
 #   GITHUB_OUTPUT    있으면 name, verdict, s3, summary(비교 요약)를 적는다
@@ -18,7 +18,7 @@ set -Eeuo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=${REPO_ROOT:-$(cd "$here/../../.." && pwd)}
-prefix=${MODEL_S3_PREFIX:-s3://techcourse-project-2026/dfgg/ltr}
+prefix=${MODEL_S3_PREFIX:-s3://dfgg-prod/dfgg/ltr}
 gradle=${GRADLE:-./gradlew}
 uv=${UV:-uv}
 name_pattern='^ltr-[0-9]{6}(-[0-9]+)?$'
