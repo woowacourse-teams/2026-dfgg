@@ -16,7 +16,7 @@ prefix=${MODEL_S3_PREFIX:-s3://dfgg-prod/dfgg/ltr}
 root=${MODEL_ROOT:-/opt/dfgg/models}
 slots=${SLOT_ROOT:-/opt/dfgg}
 keep=${MODEL_KEEP:-3}
-required=(model.json component/model.json component/component-policy-lookup.json
+required=(core/model.json component/model.json component/component-policy-lookup.json
   component/situational-component-lookup.json)
 name_pattern='^ltr-[0-9]{6}(-[0-9]+)?$'
 

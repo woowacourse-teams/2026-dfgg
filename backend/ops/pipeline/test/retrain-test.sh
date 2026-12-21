@@ -146,8 +146,8 @@ run() { "$pipeline/retrain.sh" --work "$work/run-$1" "${@:2}"; }
 export GITHUB_OUTPUT="$work/github-output"
 : > "$calls"
 result=$(COMPARE_CODE=0 run pass --queries 5000 | tail -1)
-check "통과하면 오늘 이름으로 올린다" test -f "$ltr/$today/model.json"
-check "올린 Core 모델은 새로 학습한 모델이다" grep -q '"trees":\[2\]' "$ltr/$today/model.json"
+check "통과하면 오늘 이름으로 올린다" test -f "$ltr/$today/core/model.json"
+check "올린 Core 모델은 새로 학습한 모델이다" grep -q '"trees":\[2\]' "$ltr/$today/core/model.json"
 check "Component 세 파일은 현재 묶음에서 그대로 옮긴다" cmp -s "$ltr/$today/component/component-policy-lookup.json" "$src/component/component-policy-lookup.json"
 check "올린 묶음의 해시가 맞다" bash -c "cd '$ltr/$today' && sha256sum --quiet -c SHA256SUMS"
 check "비교 결과와 export 보고서를 report/에 남긴다" test -f "$ltr/$today/report/compare.json" -a -f "$ltr/$today/report/export.md"
@@ -159,7 +159,7 @@ check "export는 통계를 다시 집계하지 않는다" logged "-Devaluation.a
 check "export는 Flyway와 스키마 검증을 끄고 돈다" logged "gradle flyway=false ddl=none evaluationTest --tests *TrainingSetExportTest"
 check "query 수를 export에 넘긴다" logged "-Devaluation.queries=5000"
 check "후보는 game split·기준 계약으로 학습한다" logged "--split game --baseline"
-check "비교는 현재 운영 모델과 한다" logged "--current $work/run-pass/current/model.json"
+check "비교는 현재 운영 모델과 한다" logged "--current $work/run-pass/current/core/model.json"
 check "Java parity는 기준 계약으로 확인한다" logged "-Devaluation.core.contract=baseline"
 check "비교에 승리 확률 모델과 행동 모델을 넘긴다" logged "--propensity-dir $work/run-pass/propensity --outcome-dir $work/run-pass/outcome"
 check "비교 요약에 후보와 현재 묶음 이름을 쓴다" logged "--current-name ltr-261020 --candidate-name $today"
@@ -168,10 +168,10 @@ unset GITHUB_OUTPUT
 
 # 2. 탈락·표본 부족은 -rejected로, 이름이 겹치지 않게 번호를 붙인다
 COMPARE_CODE=1 run reject > /dev/null
-check "기준 미달이면 -rejected로 올리고 번호를 붙인다" test -f "$ltr/$today-2-rejected/model.json"
+check "기준 미달이면 -rejected로 올리고 번호를 붙인다" test -f "$ltr/$today-2-rejected/core/model.json"
 check "탈락 모델은 통과 이름으로 올리지 않는다" test ! -e "$ltr/$today-2"
 COMPARE_CODE=2 run insufficient > /dev/null
-check "표본 부족도 -rejected로 올린다" test -f "$ltr/$today-3-rejected/model.json"
+check "표본 부족도 -rejected로 올린다" test -f "$ltr/$today-3-rejected/core/model.json"
 check "표본 부족 결과를 적는다" test "$(jq -r .verdict "$work/run-insufficient/result.json")" = insufficient
 
 # 2-1. current.json이 없으면 이름 날짜가 가장 최근인 통과 묶음을 기준으로 삼고, 게임 상황 모델도 옮겨 담는다

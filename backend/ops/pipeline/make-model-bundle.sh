@@ -47,8 +47,8 @@ fi
 
 bundle="$out/$name"
 [[ ! -e "$bundle" ]] || fail "already exists: $bundle"
-mkdir -p "$bundle/component"
-cp "$core" "$bundle/model.json"
+mkdir -p "$bundle/core" "$bundle/component"
+cp "$core" "$bundle/core/model.json"
 for file in "${component_files[@]}"; do
   cp "$component/$file" "$bundle/component/$file"
 done

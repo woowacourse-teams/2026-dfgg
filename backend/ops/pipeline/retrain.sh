@@ -126,7 +126,7 @@ cp "$work/outcome/outcome-game-report.json" "$work/report/" 2> /dev/null || true
 step "compare with $current"
 code=0
 "$uv" run python -m dfgg_ltr.compare_models --data "$data/train.jsonl" --schema "$data/feature_schema.json" \
-  --current "$work/current/model.json" --candidate "$work/candidate/model.json" \
+  --current "$work/current/core/model.json" --candidate "$work/candidate/model.json" \
   --current-name "$current" --candidate-name "$name" \
   --propensity-dir "$work/propensity" --outcome-dir "$work/outcome" --out "$work/report/compare.json" || code=$?
 case "$code" in

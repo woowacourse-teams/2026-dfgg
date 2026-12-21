@@ -423,8 +423,8 @@ jobs:
             install -m 0644 backend/ops/podman/model-bundle.env "/opt/dfgg/$DFGG_NEW/model.env"
           else
             if [[ -L "$slot_model" ]]; then rm -f "$slot_model"; fi
-            mkdir -p "$slot_model"
-            install -m 0644 "$APP_CONFIG/model.json" "$slot_model/model.json"
+            mkdir -p "$slot_model/core"
+            install -m 0644 "$APP_CONFIG/model.json" "$slot_model/core/model.json"
             : > "/opt/dfgg/$DFGG_NEW/model.env"
           fi
           echo "Deploying $DFGG_OLD -> $DFGG_NEW; image=$DEPLOY_IMAGE; model=${MODEL_DIR:-app-config}"
