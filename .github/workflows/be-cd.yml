@@ -85,11 +85,12 @@ jobs:
           previous=$(grep -m1 -E '^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$' <<< "$digests" || true)
           # 손으로 올린 로컬 이미지는 ghcr digest가 없다. 이때만 롤백 없이 진행한다.
           [[ -n "$previous" ]] || echo "::warning::Active slot ($active) has no ghcr digest; automatic rollback is disabled"
-          model=""
+          # 묶음 없이 돌았으면 current로 적는다. 롤백은 S3 current.json이 가리키는 묶음을 받아 새 묶음을 이어 쓰지 않는다.
+          model=current
           if [[ -L "/opt/dfgg/$active/model" ]]; then
             model=$(basename "$(readlink -f "/opt/dfgg/$active/model")")
           fi
-          echo "previous image: ${previous:-none}, model: ${model:-app-config}"
+          echo "previous image: ${previous:-none}, model: $model"
           echo "image=$previous" >> "$GITHUB_OUTPUT"
           echo "model=$model" >> "$GITHUB_OUTPUT"
 
@@ -175,7 +176,7 @@ jobs:
       runner-label: dfgg2-prod
       profile: prod
       image: ${{ needs.record-prod.outputs.previous }}
-      # 이전 슬롯이 묶음 없이 app-config/model.json을 썼으면 비어 있고, 그때는 켜진 슬롯 묶음을 쓴다.
+      # 이전 슬롯에 묶음이 없었으면 current라 S3 current.json의 묶음을 받는다.
       model: ${{ needs.record-prod.outputs.previous-model }}
 
   # prod에서 5분을 버틴 같은 digest와 모델 묶음을 scheduling에 전파한다.
