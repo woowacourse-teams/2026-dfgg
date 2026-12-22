@@ -197,6 +197,24 @@ class AramMayhemAdminControllerTest {
     }
 
     @Test
+    @DisplayName("새 패치를 수집하면 최근 2개 패치만 남기고 더 오래된 패치를 지운다")
+    void sync_WhenThirdPatch_DeletesOldestPatch() {
+        // given
+        patchAvailable("16.9", 1679);
+        sync().then().statusCode(204);
+        patchAvailable("16.10", 1679);
+        sync().then().statusCode(204);
+        patchAvailable("16.21", 2000);
+
+        // when
+        sync().then().statusCode(204);
+
+        // then
+        assertThat(augmentRepository.findDistinctPatches()).containsExactlyInAnyOrder("16.10", "16.21");
+        assertThat(augmentRepository.findByPatch("16.9")).isEmpty();
+    }
+
+    @Test
     @DisplayName("새 패치를 수집하면 이전 패치를 남기고 새 패치로 응답한다")
     void sync_WhenNewerPatch_KeepsOldPatchAndServesNew() {
         // given
