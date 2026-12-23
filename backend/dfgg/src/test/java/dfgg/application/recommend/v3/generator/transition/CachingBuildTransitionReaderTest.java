@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 class CachingBuildTransitionReaderTest {
 
     private static final Set<Long> CORE_ITEM_IDS = Set.of(3031L, 3036L, 6673L);
-    private static final List<TransitionRow> ROWS = List.of(new TransitionRow(3031L, 5, 3, 2, 1));
+    private static final List<TransitionRow> ROWS = List.of(new TransitionRow(3031L, 5, 2));
 
     private CountingReader delegate;
     private RecentPatchWindowCache recentPatchWindow;
