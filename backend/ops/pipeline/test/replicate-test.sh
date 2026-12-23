@@ -138,7 +138,7 @@ indexes_before=$(indexes)
 # 1. 덤프
 dump="$work/dump-1"
 out=$(replicate dump --out "$dump" 2>&1)
-check "덤프가 끝난다" has "dumped 21 tables" "$out"
+check "덤프가 끝난다" has "dumped 23 tables" "$out"
 check "덤프에 main의 Flyway 버전과 행 수가 남는다" has "normalized_match_participants 3000" "$(cat "$dump/manifest")"
 
 # 2. dry-run은 대상을 바꾸지 않는다
