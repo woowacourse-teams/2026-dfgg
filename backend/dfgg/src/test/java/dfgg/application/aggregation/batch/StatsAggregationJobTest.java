@@ -58,7 +58,7 @@ class StatsAggregationJobTest {
     private static final String EXPECTED = "stats_aggregation_job_expected";
     private static final List<String> COMPARED_TABLES = List.of(
             "champion_item_stats", "champion_item_rollup", "champion_pair_item_stats", "item_meta_stats",
-            "champion_position_stats");
+            "champion_build_prefix_stats", "champion_build_next_item_stats", "champion_position_stats");
 
     @Autowired private JobOperator jobOperator;
     @Autowired private JobRepository jobRepository;
@@ -112,7 +112,8 @@ class StatsAggregationJobTest {
         assertThat(stepNames(execution)).contains(
                 "prepare", "createStage", "championItemStats", "championItemRollup",
                 "pairStats", "pairStatsBucket:bucket-0", "pairStatsBucket:bucket-1", "pairStatsBucket:bucket-2",
-                "itemMetaStats", "buildIndexes", "vacuumAnalyze", "swap", "championPositions");
+                "itemMetaStats", "championBuildPrefixStats", "championBuildNextItemStats",
+                "buildIndexes", "vacuumAnalyze", "swap", "championPositions");
     }
 
     @Test
@@ -315,7 +316,8 @@ class StatsAggregationJobTest {
         return jdbcTemplate.queryForList("""
                 SELECT indexname FROM pg_indexes
                 WHERE schemaname = 'public'
-                  AND tablename IN ('champion_item_stats', 'champion_item_rollup', 'champion_pair_item_stats', 'item_meta_stats')
+                  AND tablename IN ('champion_item_stats', 'champion_item_rollup', 'champion_pair_item_stats', 'item_meta_stats',
+                                    'champion_build_prefix_stats', 'champion_build_next_item_stats')
                 ORDER BY indexname
                 """, String.class);
     }

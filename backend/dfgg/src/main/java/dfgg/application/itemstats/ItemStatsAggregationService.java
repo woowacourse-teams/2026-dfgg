@@ -84,18 +84,27 @@ public class ItemStatsAggregationService {
         queries.deleteAll(target, ItemStatsTable.ITEM_META_STATS);
         int itemMetaStatsCount = queries.aggregateItemMetaStats(target, scope);
 
+        queries.deleteAll(target, ItemStatsTable.CHAMPION_BUILD_PREFIX_STATS);
+        int championBuildPrefixStatsCount = queries.aggregateChampionBuildPrefixStats(target, scope);
+
+        queries.deleteAll(target, ItemStatsTable.CHAMPION_BUILD_NEXT_ITEM_STATS);
+        int championBuildNextItemStatsCount = queries.aggregateChampionBuildNextItemStats(target, scope);
+
         ItemStatsAggregationResult result = new ItemStatsAggregationResult(
                 window.patches(),
                 championItemStatsCount,
                 championItemRollupCount,
                 championPairItemStatsCount,
                 itemMetaStatsCount,
+                championBuildPrefixStatsCount,
+                championBuildNextItemStatsCount,
                 System.currentTimeMillis() - startedAt
         );
         log.info(
-                "Item stats aggregation completed: recentPatches={}, championItemStats={}, rollup={}, pair={}, meta={}, durationMs={}",
+                "Item stats aggregation completed: recentPatches={}, championItemStats={}, rollup={}, pair={}, meta={}, buildPrefix={}, buildNextItem={}, durationMs={}",
                 result.recentPatches(), result.championItemStatsCount(), result.championItemRollupCount(),
-                result.championPairItemStatsCount(), result.itemMetaStatsCount(), result.durationMillis()
+                result.championPairItemStatsCount(), result.itemMetaStatsCount(),
+                result.championBuildPrefixStatsCount(), result.championBuildNextItemStatsCount(), result.durationMillis()
         );
         return result;
     }

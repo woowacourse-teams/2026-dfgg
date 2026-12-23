@@ -52,5 +52,13 @@ class AggregationResultCountTest {
         assertThat(result.championItemRollupCount()).isEqualTo(championItemRollupRepository.count());
         assertThat(result.championPairItemStatsCount()).isEqualTo(championPairItemStatsRepository.count());
         assertThat(result.itemMetaStatsCount()).isEqualTo(itemMetaStatsRepository.count());
+        assertThat(result.championBuildPrefixStatsCount()).isPositive()
+                .isEqualTo(rowCount("champion_build_prefix_stats"));
+        assertThat(result.championBuildNextItemStatsCount()).isPositive()
+                .isEqualTo(rowCount("champion_build_next_item_stats"));
+    }
+
+    private long rowCount(String table) {
+        return jdbcTemplate.getJdbcTemplate().queryForObject("SELECT count(*) FROM " + table, Long.class);
     }
 }
