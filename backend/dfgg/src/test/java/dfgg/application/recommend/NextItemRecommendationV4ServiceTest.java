@@ -436,7 +436,7 @@ class NextItemRecommendationV4ServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 3140})
+    @ValueSource(ints = {0, 3100, 3110, 3130, 3140})
     @DisplayName("훈련모드·사용자 설정 게임은 나와 겹치거나 중복이거나 모르는 챔피언을 빼고 추천한다")
     void recommendNextItem_WhenFreeRosterHasDuplicatesAndUnknowns_RecommendWithCleanRoster(int queueId) {
         // given
