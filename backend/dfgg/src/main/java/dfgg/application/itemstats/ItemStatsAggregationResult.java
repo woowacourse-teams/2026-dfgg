@@ -8,6 +8,8 @@ public record ItemStatsAggregationResult(
         long championItemRollupCount,
         long championPairItemStatsCount,
         long itemMetaStatsCount,
+        long championBuildPrefixStatsCount,
+        long championBuildNextItemStatsCount,
         long durationMillis
 ) {
 }

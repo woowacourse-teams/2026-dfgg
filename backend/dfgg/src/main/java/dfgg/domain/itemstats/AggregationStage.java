@@ -7,7 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * 통계 4종을 임시 스키마에 만들고 public과 바꿔 끼운다(#326). 절차는 {@code replicate.sh}와 같다:
+ * 통계 테이블을 임시 스키마에 만들고 public과 바꿔 끼운다(#326). 절차는 {@code replicate.sh}와 같다:
  * 같은 정의로 빈 테이블 → 적재 → 인덱스, 제약 → VACUUM (ANALYZE) → 한 트랜잭션에서 교체.
  */
 @Repository

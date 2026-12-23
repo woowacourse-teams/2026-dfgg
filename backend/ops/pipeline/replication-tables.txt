@@ -9,6 +9,8 @@ replicate champion_item_stats
 replicate champion_item_rollup
 replicate champion_pair_item_stats
 replicate item_meta_stats
+replicate champion_build_prefix_stats
+replicate champion_build_next_item_stats
 # 카운터 API 라인 분포 (U5 집계 결과)
 replicate champion_position_stats
 # 서빙 조회에 쓰는 참가자, 룬 추천

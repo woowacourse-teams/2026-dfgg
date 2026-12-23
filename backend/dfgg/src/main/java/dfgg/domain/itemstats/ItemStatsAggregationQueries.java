@@ -6,7 +6,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * 통계 4종을 {@code normalized_match_participants}에서 다시 만드는 집계 SQL.
+ * 통계 테이블을 {@code normalized_match_participants}에서 다시 만드는 집계 SQL.
  * 넣을 스키마를 {@link AggregationTarget}으로 받아, 서빙 테이블과 Spring Batch 임시 스키마(#326)가 같은 SQL을 쓴다.
  *
  * <p>참가자 수십만~수백만 명을 자바로 끌어올리지 않고 DB에서 집계한다. 자바는 최근 윈도 판정만 넘긴다 —
@@ -229,6 +229,78 @@ public class ItemStatsAggregationQueries {
             GROUP BY pick.patch, pick.normalized_position, pick.item_id
             """;
 
+    /**
+     * 정확한 구매 순서(prefix) 다음에 산 아이템. 원본 쿼리(findNextItemAfterExactPrefix)와 결과가 같아야 하므로 티어로
+     * 거르지 않는다. 조회 키 순으로 넣어 한 키의 행이 같은 블록에 모이게 한다.
+     */
+    private static final String CHAMPION_BUILD_PREFIX_STATS = """
+            INSERT INTO {target} (champion_id, position, prefix, item_id, support_all, support_recent)
+            WITH participant AS (
+                SELECT champion_id,
+                       CASE position
+                           WHEN 'MIDDLE' THEN 'MID'
+                           WHEN 'UTILITY' THEN 'SUPPORT'
+                           ELSE position
+                       END AS normalized_position,
+                       patch, string_to_array(core_item_purchase_order, ',') AS items
+                FROM normalized_match_participants
+                WHERE (patch IS NULL OR patch NOT IN (:excludedPatches))
+                  AND core_item_purchase_order_complete
+                  AND position IN ('TOP', 'JUNGLE', 'MID', 'MIDDLE', 'BOTTOM', 'SUPPORT', 'UTILITY')
+            ),
+            transition AS (
+                SELECT champion_id, normalized_position, patch,
+                       array_to_string(items[1\\:step - 1], ',') AS prefix,
+                       items[step] AS item_id
+                FROM participant
+                CROSS JOIN LATERAL generate_subscripts(items, 1) AS step
+                WHERE items[step] <> ''
+            )
+            SELECT champion_id, normalized_position, prefix, item_id::bigint,
+                   count(*),
+                   count(*) FILTER (WHERE patch IN (:recentPatches))
+            FROM transition
+            GROUP BY champion_id, normalized_position, prefix, item_id
+            ORDER BY champion_id, normalized_position, prefix, item_id
+            """;
+
+    /**
+     * 마지막 아이템 바로 다음에 산 아이템. 같은 아이템이 두 번 나오면 처음 나온 자리만 센다
+     * (원본 쿼리 findNextItemAfterLastItem과 같은 규칙).
+     */
+    private static final String CHAMPION_BUILD_NEXT_ITEM_STATS = """
+            INSERT INTO {target} (champion_id, position, last_item_id, item_id, support_all, support_recent)
+            WITH participant AS (
+                SELECT champion_id,
+                       CASE position
+                           WHEN 'MIDDLE' THEN 'MID'
+                           WHEN 'UTILITY' THEN 'SUPPORT'
+                           ELSE position
+                       END AS normalized_position,
+                       patch, string_to_array(core_item_purchase_order, ',') AS items
+                FROM normalized_match_participants
+                WHERE (patch IS NULL OR patch NOT IN (:excludedPatches))
+                  AND core_item_purchase_order_complete
+                  AND position IN ('TOP', 'JUNGLE', 'MID', 'MIDDLE', 'BOTTOM', 'SUPPORT', 'UTILITY')
+            ),
+            transition AS (
+                SELECT champion_id, normalized_position, patch,
+                       items[step] AS last_item_id,
+                       items[step + 1] AS item_id
+                FROM participant
+                CROSS JOIN LATERAL generate_subscripts(items, 1) AS step
+                WHERE items[step] <> ''
+                  AND items[step + 1] <> ''
+                  AND array_position(items, items[step]) = step
+            )
+            SELECT champion_id, normalized_position, last_item_id::bigint, item_id::bigint,
+                   count(*),
+                   count(*) FILTER (WHERE patch IN (:recentPatches))
+            FROM transition
+            GROUP BY champion_id, normalized_position, last_item_id, item_id
+            ORDER BY champion_id, normalized_position, last_item_id, item_id
+            """;
+
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
     public ItemStatsAggregationQueries(NamedParameterJdbcTemplate jdbcTemplate) {
@@ -262,6 +334,18 @@ public class ItemStatsAggregationQueries {
     /** @return 넣은 행 수 */
     public int aggregateItemMetaStats(AggregationTarget target, AggregationScope scope) {
         return insert(ITEM_META_STATS, target, ItemStatsTable.ITEM_META_STATS, parameters(scope));
+    }
+
+    /** @return 넣은 행 수 */
+    public int aggregateChampionBuildPrefixStats(AggregationTarget target, AggregationScope scope) {
+        return insert(CHAMPION_BUILD_PREFIX_STATS, target, ItemStatsTable.CHAMPION_BUILD_PREFIX_STATS,
+                parameters(scope));
+    }
+
+    /** @return 넣은 행 수 */
+    public int aggregateChampionBuildNextItemStats(AggregationTarget target, AggregationScope scope) {
+        return insert(CHAMPION_BUILD_NEXT_ITEM_STATS, target, ItemStatsTable.CHAMPION_BUILD_NEXT_ITEM_STATS,
+                parameters(scope));
     }
 
     private int insert(String sql, AggregationTarget target, ItemStatsTable table, MapSqlParameterSource parameters) {
