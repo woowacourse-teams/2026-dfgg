@@ -5,6 +5,7 @@ import dfgg.application.dataversion.DataVersionQueries;
 import dfgg.application.dataversion.ServingDataVersion;
 import dfgg.application.item.ItemService;
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
+import dfgg.application.recommend.v3.generator.transition.AggregatedBuildTransitionReader;
 import dfgg.application.recommend.v3.generator.transition.BuildCacheWarmer;
 import dfgg.application.recommend.v3.generator.transition.BuildCacheWarmer.WarmupLimit;
 import dfgg.application.recommend.v3.generator.transition.BuildTransitionReader;
@@ -29,7 +30,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * Build 전이 리더를 고른다. 캐시를 켜면 DB 리더 앞에 Caffeine 캐시를 두고, 복제 알림을 받는 리스너를 띄운다.
+ * Build 전이 리더를 고른다. 집계 테이블을 읽고, 캐시를 켜면 그 앞에 Caffeine 캐시를 두고, 복제 알림을 받는 리스너를 띄운다.
  *
  * <p>학습 데이터 export(평가 프로필)는 과거 경기를 한 번씩만 읽어 히트가 없으므로 캐시를 끈다.
  */
@@ -45,6 +46,7 @@ public class BuildTransitionConfiguration {
 
     @Bean
     BuildTransitionReader buildTransitionReader(
+            JdbcClient jdbcClient,
             NormalizedMatchParticipantRepository participantRepository,
             ChampionPositionNormalizer positionNormalizer,
             RecentPatchWindowCache recentPatchWindow,
@@ -54,8 +56,8 @@ public class BuildTransitionConfiguration {
             @Value(CACHE_ENABLED) boolean cacheEnabled,
             @Value("${recommendation.build-cache.maximum-size:20000}") long maximumSize
     ) {
-        BuildTransitionReader database = new DatabaseBuildTransitionReader(
-                participantRepository, positionNormalizer, recentPatchWindow);
+        BuildTransitionReader database = new AggregatedBuildTransitionReader(jdbcClient,
+                new DatabaseBuildTransitionReader(participantRepository, positionNormalizer, recentPatchWindow));
         if (!cacheEnabled) {
             return database;
         }
