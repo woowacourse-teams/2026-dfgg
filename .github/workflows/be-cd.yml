@@ -25,7 +25,7 @@ permissions:
 
 # 두 실행이 기록, 배포, 검증, 롤백 사이에 끼어들지 않도록 실행 단위로 하나씩만 돈다.
 concurrency:
-  group: dfgg2-backend-deploy
+  group: dfgg-backend-deploy
   cancel-in-progress: false
 
 jobs:
@@ -57,7 +57,7 @@ jobs:
   record-prod:
     needs: approve-prod
     if: ${{ !cancelled() && needs.approve-prod.result == 'success' }}
-    runs-on: [ self-hosted, dfgg2-prod ]
+    runs-on: [ self-hosted, dfgg-prod ]
     timeout-minutes: 5
     outputs:
       previous: ${{ steps.previous.outputs.image }}
@@ -102,7 +102,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/be-deploy-container.yml
     with:
-      runner-label: dfgg2-prod
+      runner-label: dfgg-prod
       profile: prod
       image: ${{ inputs.image || needs.image.outputs.image }}
       model: ${{ inputs.model }}
@@ -112,7 +112,7 @@ jobs:
   verify-prod:
     needs: deploy-prod
     if: ${{ !cancelled() && needs.deploy-prod.result == 'success' }}
-    runs-on: [ self-hosted, dfgg2-prod ]
+    runs-on: [ self-hosted, dfgg-prod ]
     timeout-minutes: 15
     steps:
       - name: Soak and verify prod
@@ -173,7 +173,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/be-deploy-container.yml
     with:
-      runner-label: dfgg2-prod
+      runner-label: dfgg-prod
       profile: prod
       image: ${{ needs.record-prod.outputs.previous }}
       # 이전 슬롯에 묶음이 없었으면 current라 S3 current.json의 묶음을 받는다.
@@ -185,14 +185,14 @@ jobs:
     needs: [ deploy-prod, verify-prod ]
     if: ${{ !cancelled() && needs.verify-prod.result == 'success' }}
     concurrency:
-      group: dfgg2-backend-deployment-scheduling
+      group: dfgg-backend-deployment-scheduling
       cancel-in-progress: false
     permissions:
       contents: read
       packages: read
     uses: ./.github/workflows/be-deploy-container.yml
     with:
-      runner-label: dfgg2-scheduling
+      runner-label: dfgg-scheduling
       profile: dev
       strategy: recreate
       image: ${{ needs.deploy-prod.outputs.image }}
@@ -203,7 +203,7 @@ jobs:
   record-model:
     needs: [ deploy-prod, deploy-scheduling ]
     if: ${{ !cancelled() && needs.deploy-scheduling.result == 'success' && startsWith(inputs.model, 'ltr-') }}
-    runs-on: [ self-hosted, dfgg2-scheduling ]
+    runs-on: [ self-hosted, dfgg-scheduling ]
     timeout-minutes: 5
     steps:
       - name: Point current.json at the deployed bundle

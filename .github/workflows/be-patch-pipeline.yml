@@ -29,7 +29,7 @@ env:
 
 jobs:
   aggregate:
-    runs-on: [ self-hosted, dfgg2-scheduling ]
+    runs-on: [ self-hosted, dfgg-scheduling ]
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +62,7 @@ jobs:
 
   dump:
     needs: aggregate
-    runs-on: [ self-hosted, dfgg2-scheduling ]
+    runs-on: [ self-hosted, dfgg-scheduling ]
     timeout-minutes: 30
     outputs:
       name: ${{ steps.dump.outputs.name }}
@@ -90,7 +90,7 @@ jobs:
   load-prod:
     needs: dump
     if: ${{ !cancelled() && !inputs.skip-prod && needs.dump.result == 'success' }}
-    runs-on: [ self-hosted, dfgg2-prod ]
+    runs-on: [ self-hosted, dfgg-prod ]
     timeout-minutes: 60
     concurrency:
       group: dfgg-backend-deployment-prod
@@ -140,7 +140,7 @@ jobs:
   retrain:
     needs: [ dump, load-prod ]
     if: ${{ !cancelled() && needs.dump.result == 'success' && inputs.retrain != 'skip' }}
-    runs-on: [ self-hosted, dfgg2-scheduling ]
+    runs-on: [ self-hosted, dfgg-scheduling ]
     timeout-minutes: 15
     outputs:
       run: ${{ steps.decide.outputs.run }}
