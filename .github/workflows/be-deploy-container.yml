@@ -6,7 +6,7 @@ on:
   workflow_call:
     inputs:
       runner-label:
-        description: "대상 self-hosted 러너 라벨 (dfgg-dev | dfgg-scheduling | dfgg-prod | dfgg-prod-b)"
+        description: "대상 self-hosted 러너 라벨 (dfgg-prod | dfgg-scheduling)"
         required: true
         type: string
       profile:
