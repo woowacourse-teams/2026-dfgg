@@ -178,10 +178,17 @@ public class ChampionBuildStats {
      * 해당 빌드가 사용된 게임 수를 늘리고, 승리한 게임이면 승리 수도 함께 늘린다.
      */
     public void recordGame(boolean win) {
-        this.gameCount = (this.gameCount == null ? 0 : this.gameCount) + 1;
+        this.gameCount = countOrZero(this.gameCount) + 1;
         if (win) {
-            this.winCount = (this.winCount == null ? 0 : this.winCount) + 1;
+            this.winCount = countOrZero(this.winCount) + 1;
         }
+    }
+
+    private static int countOrZero(Integer count) {
+        if (count == null) {
+            return 0;
+        }
+        return count;
     }
 
     public Long getId() {

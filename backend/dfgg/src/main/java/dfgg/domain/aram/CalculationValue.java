@@ -60,19 +60,43 @@ public record CalculationValue(double low, double high, boolean byLevel, List<St
 
         /** 백분율 계산식은 계수가 작아서({@code 0.00045}) 능력치 100당 값으로 쓴다. */
         String text(boolean percent, double multiplier, Language language) {
-            String value = DisplayNumber.of(coefficient * multiplier * (percent ? 10_000 : 100)) + "%";
+            String value = DisplayNumber.of(coefficient * multiplier * displayScale(percent)) + "%";
             String statName = bonusWord(language) + stat.nameIn(language);
             if (language == Language.KO_KR) {
-                return percent ? " (+" + statName + " 100당 " + value + ")" : " (+" + statName + "의 " + value + ")";
+                return koreanText(percent, statName, value);
             }
-            return percent ? " (+" + value + " per 100 " + statName + ")" : " (+" + value + " " + statName + ")";
+            return englishText(percent, statName, value);
+        }
+
+        private static int displayScale(boolean percent) {
+            if (percent) {
+                return 10_000;
+            }
+            return 100;
+        }
+
+        private static String koreanText(boolean percent, String statName, String value) {
+            if (percent) {
+                return " (+" + statName + " 100당 " + value + ")";
+            }
+            return " (+" + statName + "의 " + value + ")";
+        }
+
+        private static String englishText(boolean percent, String statName, String value) {
+            if (percent) {
+                return " (+" + value + " per 100 " + statName + ")";
+            }
+            return " (+" + value + " " + statName + ")";
         }
 
         private String bonusWord(Language language) {
             if (!bonus) {
                 return "";
             }
-            return language == Language.KO_KR ? "추가 " : "bonus ";
+            if (language == Language.KO_KR) {
+                return "추가 ";
+            }
+            return "bonus ";
         }
     }
 }

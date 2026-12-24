@@ -103,7 +103,7 @@ run_batch() {
     --network host --userns keep-id --memory "$memory"
     --env-file "/etc/dfgg/$slot.env" --env-file "/opt/dfgg/$slot/model.env"
     -v "/opt/dfgg/$slot/.env:/app/.env:ro" -v "/opt/dfgg/$slot/model:/models:ro" -v "$HOME/logs:$HOME/logs"
-    -e TZ=Asia/Seoul -e LTR_MODEL_PATH=file:/models/model.json -e DFGG_SLOT=aggregation
+    -e TZ=Asia/Seoul -e LTR_MODEL_PATH=file:/models/core/model.json -e DFGG_SLOT=aggregation
     -e "LOGGING_FILE_NAME=$HOME/logs/dfgg-aggregation.log" -e "JAVA_TOOL_OPTIONS=-Xms128m -Xmx$heap"
     "localhost/dfgg:$slot"
     --spring.main.web-application-type=none

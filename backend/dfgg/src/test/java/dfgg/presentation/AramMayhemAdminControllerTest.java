@@ -197,6 +197,24 @@ class AramMayhemAdminControllerTest {
     }
 
     @Test
+    @DisplayName("새 패치를 수집하면 최근 2개 패치만 남기고 더 오래된 패치를 지운다")
+    void sync_WhenThirdPatch_DeletesOldestPatch() {
+        // given
+        patchAvailable("16.9", 1679);
+        sync().then().statusCode(204);
+        patchAvailable("16.10", 1679);
+        sync().then().statusCode(204);
+        patchAvailable("16.21", 2000);
+
+        // when
+        sync().then().statusCode(204);
+
+        // then
+        assertThat(augmentRepository.findDistinctPatches()).containsExactlyInAnyOrder("16.10", "16.21");
+        assertThat(augmentRepository.findByPatch("16.9")).isEmpty();
+    }
+
+    @Test
     @DisplayName("새 패치를 수집하면 이전 패치를 남기고 새 패치로 응답한다")
     void sync_WhenNewerPatch_KeepsOldPatchAndServesNew() {
         // given
@@ -451,7 +469,7 @@ class AramMayhemAdminControllerTest {
         // when
         for (int round = 0; round < 60; round++) {
             when(aramhexClient.getLatestPatchData())
-                    .thenReturn(round % 2 == 0 ? patchDataOf(41, 80) : patchDataOf(1, 40));
+                    .thenReturn(alternatingPatchData(round));
             syncService.sync();
         }
         finished.set(true);
@@ -471,6 +489,14 @@ class AramMayhemAdminControllerTest {
                 failures.add(exception);
             }
         }
+    }
+
+    /** 짝수 번째는 41~80, 홀수 번째는 1~40 증강으로 번갈아 바꾼다. */
+    private AramhexPatchData alternatingPatchData(int round) {
+        if (round % 2 == 0) {
+            return patchDataOf(41, 80);
+        }
+        return patchDataOf(1, 40);
     }
 
     private AramhexPatchData patchDataOf(int firstAugmentId, int lastAugmentId) {

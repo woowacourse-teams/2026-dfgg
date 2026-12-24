@@ -143,7 +143,7 @@ class BuildCacheWarmerTest {
     }
 
     private static TransitionRow row(long itemId, int support) {
-        return new TransitionRow(itemId, support, support / 2, support, support / 2);
+        return new TransitionRow(itemId, support, support);
     }
 
     /** 키는 [챔피언, 산 아이템...]. 없는 키는 빈 결과다. */

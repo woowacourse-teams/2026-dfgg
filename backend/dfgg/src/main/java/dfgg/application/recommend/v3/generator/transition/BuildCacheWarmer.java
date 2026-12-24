@@ -30,7 +30,7 @@ import org.springframework.boot.ApplicationRunner;
  * <p>판 수가 많은 챔피언, 포지션의 코어 0개 키부터 읽고, 읽은 결과에서 표본이 큰 다음 아이템 순으로
  * 한 칸씩 넓혀 간다. 실패해도 기동은 막지 않는다.
  */
-public class BuildCacheWarmer implements ApplicationRunner {
+public class BuildCacheWarmer implements ApplicationRunner, GenerationWarmer {
 
     private static final Logger log = LoggerFactory.getLogger(BuildCacheWarmer.class);
 
@@ -56,16 +56,26 @@ public class BuildCacheWarmer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        warm(transitionReader);
+    }
+
+    /** 세대를 바꿀 때 새 세대를 채운다. 기동 때와 같은 순서, 같은 상한으로 읽는다. */
+    @Override
+    public void warm(BuildTransitionReader target) {
         try {
-            WarmupResult result = warm();
+            WarmupResult result = warmInto(target);
             log.info("Build 캐시 워밍업 완료: keys={}, elapsedMs={}, stop={}",
                     result.loadedKeys(), result.elapsed().toMillis(), result.stopReason());
         } catch (RuntimeException exception) {
-            log.warn("Build 캐시 워밍업 실패, 빈 캐시로 시작한다", exception);
+            log.warn("Build 캐시 워밍업 실패, 채운 만큼으로 시작한다", exception);
         }
     }
 
     WarmupResult warm() {
+        return warmInto(transitionReader);
+    }
+
+    private WarmupResult warmInto(BuildTransitionReader target) {
         Instant start = clock.instant();
         Set<Long> coreItemIds = coreItemIds();
         if (coreItemIds.isEmpty()) {
@@ -76,7 +86,7 @@ public class BuildCacheWarmer implements ApplicationRunner {
 
         ExecutorService executor = Executors.newFixedThreadPool(limit.parallelism());
         try {
-            return expand(queue, executor, start);
+            return expand(queue, executor, start, target);
         } finally {
             executor.shutdownNow();
         }
@@ -96,7 +106,8 @@ public class BuildCacheWarmer implements ApplicationRunner {
         }
     }
 
-    private WarmupResult expand(PriorityQueue<Candidate> queue, ExecutorService executor, Instant start) {
+    private WarmupResult expand(
+            PriorityQueue<Candidate> queue, ExecutorService executor, Instant start, BuildTransitionReader target) {
         Instant deadline = start.plus(limit.timeout());
         int loadedKeys = 0;
         while (!queue.isEmpty()) {
@@ -107,7 +118,7 @@ public class BuildCacheWarmer implements ApplicationRunner {
             if (remaining.isNegative() || remaining.isZero()) {
                 return new WarmupResult(loadedKeys, elapsedSince(start), StopReason.TIMEOUT);
             }
-            List<Callable<Expansion>> batch = nextBatch(queue, limit.maxKeys() - loadedKeys);
+            List<Callable<Expansion>> batch = nextBatch(queue, limit.maxKeys() - loadedKeys, target);
             for (Expansion expansion : runBatch(executor, batch, remaining)) {
                 loadedKeys += expansion.loadedKeys();
                 queue.addAll(expansion.children());
@@ -116,12 +127,13 @@ public class BuildCacheWarmer implements ApplicationRunner {
         return new WarmupResult(loadedKeys, elapsedSince(start), StopReason.EXHAUSTED);
     }
 
-    private List<Callable<Expansion>> nextBatch(PriorityQueue<Candidate> queue, int remainingKeys) {
+    private List<Callable<Expansion>> nextBatch(
+            PriorityQueue<Candidate> queue, int remainingKeys, BuildTransitionReader target) {
         int size = Math.min(limit.parallelism(), remainingKeys);
         List<Callable<Expansion>> batch = new ArrayList<>();
         while (batch.size() < size && !queue.isEmpty()) {
             Candidate candidate = queue.poll();
-            batch.add(() -> load(candidate.request()));
+            batch.add(() -> load(candidate.request(), target));
         }
         return batch;
     }
@@ -147,10 +159,10 @@ public class BuildCacheWarmer implements ApplicationRunner {
     }
 
     /** 서빙과 같은 순서로 읽는다: 정확한 prefix가 비면 마지막 아이템으로 물러선다. */
-    private Expansion load(BuildTransitionRequest request) {
-        List<TransitionRow> rows = transitionReader.exactPrefix(request);
+    private Expansion load(BuildTransitionRequest request, BuildTransitionReader target) {
+        List<TransitionRow> rows = target.exactPrefix(request);
         if (rows.isEmpty() && request.hasPurchasedItem()) {
-            transitionReader.lastItem(request);
+            target.lastItem(request);
             return new Expansion(2, List.of());
         }
         return new Expansion(1, childrenOf(request, rows));

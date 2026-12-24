@@ -58,7 +58,10 @@ public class MatchStateTimelineReader {
         }
         try {
             JsonNode frames = objectMapper.readTree(rawTimeline).path("info").path("frames");
-            return frames.isArray() ? Optional.of(frames) : Optional.empty();
+            if (!frames.isArray()) {
+                return Optional.empty();
+            }
+            return Optional.of(frames);
         } catch (JsonProcessingException exception) {
             return Optional.empty();
         }

@@ -24,7 +24,10 @@ public record AramhexMeta(
     private static final String EXPECTED_LICENSE = "CC BY-NC 4.0";
 
     public AramhexMeta {
-        provisionalAugments = provisionalAugments == null ? Map.of() : Map.copyOf(provisionalAugments);
+        if (provisionalAugments == null) {
+            provisionalAugments = Map.of();
+        }
+        provisionalAugments = Map.copyOf(provisionalAugments);
     }
 
     public Set<Integer> provisionalAugmentIds() {

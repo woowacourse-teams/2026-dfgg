@@ -35,7 +35,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 야간 통계 집계 Job(#326). 집계 SQL은 DB 안에서 돌고, Spring Batch는 단계별 커밋, 실패 단계부터 재시작,
- * 중복 실행 방지, 실행 기록을 맡는다. 통계 4종은 임시 스키마에 적재한 뒤 한 트랜잭션에서 public과 바꿔 끼운다.
+ * 중복 실행 방지, 실행 기록을 맡는다. 통계 테이블은 임시 스키마에 적재한 뒤 한 트랜잭션에서 public과 바꿔 끼운다.
  */
 @Configuration
 public class StatsAggregationJobConfiguration {
@@ -93,6 +93,10 @@ public class StatsAggregationJobConfiguration {
                 .next(pairStats())
                 .next(statsStep("itemMetaStats", ItemStatsTable.ITEM_META_STATS,
                         scope -> queries.aggregateItemMetaStats(AggregationStage.STAGE, scope)))
+                .next(statsStep("championBuildPrefixStats", ItemStatsTable.CHAMPION_BUILD_PREFIX_STATS,
+                        scope -> queries.aggregateChampionBuildPrefixStats(AggregationStage.STAGE, scope)))
+                .next(statsStep("championBuildNextItemStats", ItemStatsTable.CHAMPION_BUILD_NEXT_ITEM_STATS,
+                        scope -> queries.aggregateChampionBuildNextItemStats(AggregationStage.STAGE, scope)))
                 .next(step("buildIndexes", (contribution, context) -> finish(stage::buildIndexes)))
                 .next(autocommitStep("vacuumAnalyze", (contribution, context) -> finish(stage::vacuumAnalyze)))
                 .next(autocommitStep("swap", swap()))

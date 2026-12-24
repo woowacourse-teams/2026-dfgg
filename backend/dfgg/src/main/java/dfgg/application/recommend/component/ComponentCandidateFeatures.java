@@ -5,6 +5,7 @@ import dfgg.application.ChampionPositionNormalizer;
 import dfgg.domain.champion.ChampionPosition;
 import dfgg.domain.match.PurchaseItemCatalog;
 import dfgg.domain.match.TargetItemProgress;
+import dfgg.infrastructure.external.dto.ItemData;
 import dfgg.infrastructure.external.dto.ItemResponse;
 import java.util.List;
 import dfgg.application.recommend.context.CompositionFeatures;
@@ -81,16 +82,16 @@ public record ComponentCandidateFeatures(Map<Integer, Integer> itemQuantities, L
         List<Double> vector = new java.util.ArrayList<>(List.of((double) candidate.additionalCost(),
                 (double) candidate.itemQuantities().values().stream().mapToInt(Integer::intValue).sum(),
                 (double) candidate.itemQuantities().size(), (double) catalog.occupiedSlots(before),
-                (double) catalog.occupiedSlots(after), after.quantityOf(targetItemId) > before.quantityOf(targetItemId) ? 1.0 : 0.0,
+                (double) catalog.occupiedSlots(after), flag(after.quantityOf(targetItemId) > before.quantityOf(targetItemId)),
                 (double) consumedQuantity, (double) consumedValue, (double) basic, (double) intermediate));
         for (String stat : STAT_KEYS) vector.add(statDelta(before, after, response, stat));
         // 첫 구매 직전의 공통 맥락. 후보마다 복사되어 능력치·비용과 함께 트리에서 비교된다.
         vector.add(gameTimeMs / 60_000.0);
         var normalizedPosition = POSITIONS.normalize(position);
         for (ChampionPosition known : ChampionPosition.values()) {
-            vector.add(normalizedPosition.filter(known::equals).isPresent() ? 1.0 : 0.0);
+            vector.add(flag(normalizedPosition.filter(known::equals).isPresent()));
         }
-        vector.add(normalizedPosition.isEmpty() ? 1.0 : 0.0);
+        vector.add(flag(normalizedPosition.isEmpty()));
         // 현재 보유 아이템의 기본 능력치 합. 챔피언 기본 능력치·패시브는 포함하지 않는다.
         for (String stat : STAT_KEYS) vector.add(statDelta(dfgg.domain.match.ItemInventory.empty(), before, response, stat));
         var progress = new TargetItemProgress(catalog);
@@ -99,7 +100,7 @@ public record ComponentCandidateFeatures(Map<Integer, Integer> itemQuantities, L
         var target = catalog.find(targetItemId).orElseThrow();
         vector.add((double) current.remainingGold());
         vector.add((double) current.remainingRecipeDepth());
-        vector.add(candidate.itemQuantities().keySet().stream().anyMatch(target.ingredients()::contains) ? 1.0 : 0.0);
+        vector.add(flag(candidate.itemQuantities().keySet().stream().anyMatch(target.ingredients()::contains)));
         vector.add(current.materialCoverage());
         vector.add(current.fraction() - previous.fraction());
         vector.addAll(java.util.Objects.requireNonNull(composition, "경기 조합은 필수입니다.").values());
@@ -120,10 +121,24 @@ public record ComponentCandidateFeatures(Map<Integer, Integer> itemQuantities, L
             var item = response.data().get(Integer.toString(itemId));
             if (item == null) throw new IllegalArgumentException("능력치 카탈로그에 아이템이 없습니다: " + itemId);
             // stats에 없는 능력치는 0이다. 패시브·고유 효과·챔피언별 실제 최종 능력치를 뜻하지 않는다.
-            double value = item.stats() == null ? 0.0 : item.stats().getOrDefault(stat, 0.0);
+            double value = statValue(item, stat);
             if (!Double.isFinite(value)) throw new IllegalArgumentException("유효하지 않은 아이템 능력치입니다.");
             total += quantityDelta * value;
         }
         return total;
+    }
+
+    private static double statValue(ItemData item, String stat) {
+        if (item.stats() == null) {
+            return 0.0;
+        }
+        return item.stats().getOrDefault(stat, 0.0);
+    }
+
+    private static double flag(boolean condition) {
+        if (condition) {
+            return 1.0;
+        }
+        return 0.0;
     }
 }

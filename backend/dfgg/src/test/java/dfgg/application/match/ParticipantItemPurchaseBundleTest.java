@@ -277,10 +277,8 @@ class ParticipantItemPurchaseBundleTest {
                 rows.add(NormalizedMatchParticipantItemEvent.nonPurchase(event, "16.18", "TOP"));
                 continue;
             }
-            var type = event.itemId() == 2003 ? ItemPurchaseType.CONSUMABLE
-                    : event.itemId() == 3071 ? ItemPurchaseType.CORE : ItemPurchaseType.COMPONENT;
-            var row = new NormalizedMatchParticipantItemEvent(event, type, "16.18", "TOP");
-            row.recordCostHypothesis(event.itemId() == 1037 ? 875 : 350);
+            var row = new NormalizedMatchParticipantItemEvent(event, purchaseTypeOf(event.itemId()), "16.18", "TOP");
+            row.recordCostHypothesis(costOf(event.itemId()));
             if (event.purchaseOrder() <= goldPurchaseLimit) {
                 row.recordGoldRange(new GoldRange(2000, 2200), GoldRangeStatus.BASE);
             }
@@ -290,5 +288,22 @@ class ParticipantItemPurchaseBundleTest {
                 .sorted(java.util.Comparator.comparingInt(NormalizedMatchParticipantItemEvent::getParticipantId)
                         .thenComparingInt(row -> row.toParticipantItemEvent().eventOrder())).toList());
         return rows;
+    }
+
+    private static ItemPurchaseType purchaseTypeOf(int itemId) {
+        if (itemId == 2003) {
+            return ItemPurchaseType.CONSUMABLE;
+        }
+        if (itemId == 3071) {
+            return ItemPurchaseType.CORE;
+        }
+        return ItemPurchaseType.COMPONENT;
+    }
+
+    private static int costOf(int itemId) {
+        if (itemId == 1037) {
+            return 875;
+        }
+        return 350;
     }
 }

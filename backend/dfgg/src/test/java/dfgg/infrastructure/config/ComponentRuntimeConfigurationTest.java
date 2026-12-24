@@ -17,6 +17,8 @@ import dfgg.application.recommend.MultiBuildRecommendationService;
 import dfgg.application.recommend.NextItemRecommendationService;
 import dfgg.application.recommend.NextItemRecommendationV4Service;
 import dfgg.application.recommend.RecommendationService;
+import dfgg.application.recommend.ServingPatch;
+import dfgg.application.recommend.ServingPatchFixture;
 import dfgg.application.recommend.component.ComponentCandidateFeatures;
 import dfgg.application.recommend.component.ComponentRecommendationQuery;
 import dfgg.application.recommend.component.ComponentRecommendationRuntime;
@@ -74,7 +76,7 @@ class ComponentRuntimeConfigurationTest {
                         ComponentRuntimeConfiguration.class, CoreComponentRecommendationService.class,
                         ComponentTrainingDataService.class, RecommendationController.class)
                 .withBean(RestClient.Builder.class, () -> builders)
-                .withBean(LeagueOfLegendsVersionProperties.class, () -> new LeagueOfLegendsVersionProperties("16.18"))
+                .withBean(ServingPatch.class, () -> ServingPatchFixture.fixed("16.18"))
                 .withBean(NextItemRecommendationService.class, () -> core)
                 .withBean(RecommendationService.class, () -> mock(RecommendationService.class))
                 .withBean(MultiBuildRecommendationService.class, () -> mock(MultiBuildRecommendationService.class))
@@ -103,8 +105,7 @@ class ComponentRuntimeConfigurationTest {
         if (failure.equals("wrong-hash")) model.put("policy_lookup_sha256", "a".repeat(64));
         if (failure.equals("missing-lookup")) lookupPath = "classpath:missing-lookup.json";
         if (failure.equals("invalid-lookup")) lookupPath = write("lookup.json", "{}");
-        String modelPath = failure.equals("missing-model") ? "classpath:missing-model.json"
-                : write("model.json", failure.equals("invalid-json") ? "broken" : MAPPER.writeValueAsString(model));
+        String modelPath = modelPathFor(failure, model);
 
         assertUnavailable(runner.withPropertyValues("recommendation.component-ltr.model-path=" + modelPath,
                 "recommendation.component-ltr.policy-lookup-path=" + lookupPath));
@@ -299,8 +300,25 @@ class ComponentRuntimeConfigurationTest {
                 .andRespond(withSuccess("[\"16.19.1\",\"16.18.1\"]", MediaType.APPLICATION_JSON));
     }
 
+    private String modelPathFor(String failure, Map<String, Object> model) throws Exception {
+        if (failure.equals("missing-model")) {
+            return "classpath:missing-model.json";
+        }
+        if (failure.equals("invalid-json")) {
+            return write("model.json", "broken");
+        }
+        return write("model.json", MAPPER.writeValueAsString(model));
+    }
+
+    private static String longSwordName(String locale) {
+        if (locale.equals("ko_KR")) {
+            return "롱소드";
+        }
+        return "Long Sword";
+    }
+
     private void expectCatalog(String locale, String version) {
-        String name = locale.equals("ko_KR") ? "롱소드" : "Long Sword";
+        String name = longSwordName(locale);
         server.expect(requestTo(catalogUrl(locale))).andRespond(withSuccess("""
                 {"version":"%s","data":{
                   "1036":{"name":"%s","gold":{"total":350,"purchasable":true}},

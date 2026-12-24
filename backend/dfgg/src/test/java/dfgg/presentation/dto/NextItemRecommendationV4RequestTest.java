@@ -139,7 +139,7 @@ class NextItemRecommendationV4RequestTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 3140})
+    @ValueSource(ints = {0, 3100, 3110, 3130, 3140})
     @DisplayName("훈련모드·사용자 설정 게임은 아군·적이 없고 포지션이 비어 있어도 받는다")
     void validate_WhenFreeRosterQueueWithoutTeamsAndPosition_HaveNoViolation(int queueId) {
         // given
@@ -190,7 +190,7 @@ class NextItemRecommendationV4RequestTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 3140})
+    @ValueSource(ints = {0, 3100, 3110, 3130, 3140})
     @DisplayName("훈련모드·사용자 설정 게임은 NONE처럼 형식에 맞지 않는 포지션도 받는다")
     void validate_WhenFreeRosterQueueWithUnknownPositions_HaveNoViolation(int queueId) {
         // given

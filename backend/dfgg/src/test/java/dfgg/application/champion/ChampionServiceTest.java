@@ -2,6 +2,8 @@ package dfgg.application.champion;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -16,6 +18,7 @@ import dfgg.infrastructure.external.dto.ChampionResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -34,6 +37,9 @@ class ChampionServiceTest {
 
     @Mock
     private ChampionImageService championImageService;
+
+    @Mock
+    private ChampionNameIndex championNameIndex;
 
     @InjectMocks
     private ChampionService championService;
@@ -129,8 +135,7 @@ class ChampionServiceTest {
     void 라이엇_키로_챔피언을_찾는다() {
         // given
         Champion champion = new Champion(266L, "Aatrox", Map.of("ko-KR", "아트록스"), List.of(ChampionTag.FIGHTER));
-        when(championRepository.findByRiotKeyIgnoreCase("Aatrox"))
-                .thenReturn(Optional.of(champion));
+        when(championNameIndex.find("Aatrox")).thenReturn(Optional.of(champion));
 
         // when
         Champion foundChampion = championService.findChampionByName("  Aatrox  ");
@@ -148,10 +153,7 @@ class ChampionServiceTest {
                 Map.of("ko-KR", "크산테"),
                 List.of(ChampionTag.TANK, ChampionTag.FIGHTER)
         );
-        when(championRepository.findByRiotKeyIgnoreCase("크산테"))
-                .thenReturn(Optional.empty());
-        when(championRepository.findByNameIgnoreCase("크산테"))
-                .thenReturn(Optional.of(champion));
+        when(championNameIndex.find("크산테")).thenReturn(Optional.of(champion));
 
         // when
         Champion foundChampion = championService.findChampionByName("  크산테  ");
@@ -166,7 +168,7 @@ class ChampionServiceTest {
                 .isInstanceOf(ChampionNotFoundException.class)
                 .hasMessageContaining("빈 이름");
 
-        verifyNoInteractions(championRepository, dataDragonClient);
+        verifyNoInteractions(championRepository, dataDragonClient, championNameIndex);
     }
 
     @Test
@@ -180,6 +182,82 @@ class ChampionServiceTest {
                 .isInstanceOf(ChampionNotFoundException.class)
                 .hasMessageContaining("Unknown");
     }
+    @Test
+    @DisplayName("동기화로 챔피언을 저장하면 이름 표를 비운다")
+    void syncChampions_WhenChampionsSaved_ClearsNameIndex() {
+        // given
+        when(dataDragonClient.getChampions()).thenReturn(response("16.15", "16.15.1", Map.of(
+                "Aatrox", new ChampionData("266", "아트록스", List.of("Fighter"),
+                        new ChampionData.Image("Aatrox.png")))));
+
+        // when
+        championService.syncChampions();
+
+        // then
+        verify(championNameIndex).clear();
+    }
+
+    @Test
+    @DisplayName("동기화가 저장 전에 실패하면 이름 표를 그대로 둔다")
+    void syncChampions_WhenImageUploadFails_KeepsNameIndex() {
+        // given
+        when(dataDragonClient.getChampions()).thenReturn(response("16.15", "16.15.1", Map.of(
+                "Aatrox", new ChampionData("266", "아트록스", List.of("Fighter"),
+                        new ChampionData.Image("Aatrox.png")))));
+        org.mockito.Mockito.doThrow(new IllegalStateException("S3 failure"))
+                .when(championImageService).store("16.15", "16.15.1", "Aatrox", "Aatrox.png");
+
+        // when & then
+        assertThatThrownBy(championService::syncChampions).hasMessage("S3 failure");
+        verifyNoInteractions(championNameIndex);
+    }
+
+    @Test
+    @DisplayName("이름 표에 있는 챔피언은 이름으로 DB를 조회하지 않는다")
+    void findChampionByName_WhenIndexHasChampion_DoesNotQueryDatabaseByName() {
+        // given
+        Champion champion = new Champion(103L, "Ahri", Map.of("ko-KR", "아리"), List.of(ChampionTag.MAGE));
+        when(championNameIndex.find("아리")).thenReturn(Optional.of(champion));
+
+        // when
+        championService.findChampionByName("아리");
+
+        // then
+        verify(championRepository, never()).findByRiotKeyIgnoreCase(any());
+        verify(championRepository, never()).findByNameIgnoreCase(any());
+    }
+
+    @Test
+    @DisplayName("이름 표에 없고 DB에만 있는 챔피언은 돌려주고 이름 표를 다시 만든다")
+    void findChampionByName_WhenOnlyDatabaseHasChampion_ReturnsItAndRefreshesIndex() {
+        // given
+        Champion newChampion = new Champion(999L, "Newbie", Map.of("ko-KR", "신챔"), List.of(ChampionTag.MAGE));
+        when(championNameIndex.find("신챔")).thenReturn(Optional.empty());
+        when(championRepository.findByRiotKeyIgnoreCase("신챔")).thenReturn(Optional.empty());
+        when(championRepository.findByNameIgnoreCase("신챔")).thenReturn(Optional.of(newChampion));
+
+        // when
+        Champion foundChampion = championService.findChampionByName("신챔");
+
+        // then
+        assertThat(foundChampion).isSameAs(newChampion);
+        verify(championNameIndex).refresh();
+    }
+
+    @Test
+    @DisplayName("이름 표와 DB 어디에도 없으면 이름 쿼리 두 번만 내고 예외를 던진다")
+    void findChampionByName_WhenNowhereHasChampion_ThrowsAfterTwoQueriesWithoutRefresh() {
+        // given
+        when(championNameIndex.find("Unknown")).thenReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> championService.findChampionByName("Unknown"))
+                .isInstanceOf(ChampionNotFoundException.class);
+        verify(championRepository).findByRiotKeyIgnoreCase("Unknown");
+        verify(championRepository).findByNameIgnoreCase("Unknown");
+        verify(championNameIndex, never()).refresh();
+    }
+
     @Test
     void 영문_이름_누락시_이미지와_DB를_저장하지_않는다() {
         when(dataDragonClient.getChampions()).thenReturn(new ChampionResponse(

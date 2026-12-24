@@ -26,7 +26,6 @@ import dfgg.domain.match.BuildPathResolver;
 import dfgg.domain.match.ItemInventory;
 import dfgg.infrastructure.config.ComponentLtrConfiguration;
 import dfgg.infrastructure.config.ComponentRuntimeConfiguration;
-import dfgg.infrastructure.config.LeagueOfLegendsVersionProperties;
 import dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog;
 import dfgg.presentation.RecommendationController;
 import dfgg.presentation.dto.ChampionDto;
@@ -80,7 +79,7 @@ class ComponentV4ServingSmokeTest {
 
         new ApplicationContextRunner()
                 .withUserConfiguration(ComponentLtrConfiguration.class, ComponentRuntimeConfiguration.class)
-                .withBean(LeagueOfLegendsVersionProperties.class, () -> new LeagueOfLegendsVersionProperties(patch))
+                .withBean(dfgg.application.recommend.ServingPatch.class, () -> dfgg.application.recommend.ServingPatchFixture.fixed(patch))
                 .withBean(RestClient.Builder.class, RestClient::builder)
                 .withPropertyValues("recommendation.component-ltr.model-path=" + model.toUri(),
                         "recommendation.component-ltr.policy-lookup-path=" + lookup.toUri())
@@ -93,7 +92,7 @@ class ComponentV4ServingSmokeTest {
                             org.mockito.Mockito.mock(dfgg.application.counter.ChampionPositionReader.class),
                             new CompositionFeatureCalculator(repository),
                             new ComponentPurchaseBundleMapper(new ImageUrls("smoke-test", "ap-northeast-2", patch)),
-                            new LeagueOfLegendsVersionProperties(patch),
+                            dfgg.application.recommend.ServingPatchFixture.fixed(patch),
                             dfgg.application.recommend.situational.SituationalComponentRuntime.disabled(),
                             new dfgg.application.recommend.situational.SituationalItemMapper(new ImageUrls("smoke-test", "ap-northeast-2", patch),
                                     new dfgg.domain.item.trait.ItemTraitCatalog()),

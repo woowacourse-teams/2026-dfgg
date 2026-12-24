@@ -333,9 +333,10 @@ public class MultiBuildRecommendationService {
     }
 
     private int expectedItemCount(ChampionPosition position) {
-        return position == ChampionPosition.BOTTOM
-                ? BOTTOM_BUILD_ITEM_COUNT
-                : NORMAL_BUILD_ITEM_COUNT;
+        if (position == ChampionPosition.BOTTOM) {
+            return BOTTOM_BUILD_ITEM_COUNT;
+        }
+        return NORMAL_BUILD_ITEM_COUNT;
     }
 
     private List<ItemDto> toItemDtos(List<Item> items) {

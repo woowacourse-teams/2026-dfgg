@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.UnaryOperator;
 
 /** 한 경기의 상태 기록. 어느 시각 직전의 상태를 물으면 답한다. */
@@ -37,7 +38,8 @@ public final class MatchStateTimeline {
             int participantId,
             UnaryOperator<ParticipantState> change
     ) {
-        states.compute(participantId, (id, state) -> change.apply(state == null ? ParticipantState.initial() : state));
+        states.compute(participantId,
+                (id, state) -> change.apply(Objects.requireNonNullElseGet(state, ParticipantState::initial)));
     }
 
     /** 상태를 바꾸는 기록 한 건. 자기가 바꾸는 참가자의 상태에 자기를 반영한다. */

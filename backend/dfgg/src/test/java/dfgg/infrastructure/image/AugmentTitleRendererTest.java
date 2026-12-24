@@ -208,9 +208,16 @@ class AugmentTitleRendererTest {
             for (int x = fromX; x < toX; x++) {
                 ink |= image.getRaster().getSample(x, y, 0) > 0;
             }
-            rows.append(ink ? '#' : '.');
+            rows.append(inkMark(ink));
         }
         return rows.toString();
+    }
+
+    private static char inkMark(boolean ink) {
+        if (ink) {
+            return '#';
+        }
+        return '.';
     }
 
     private static int maxSample(BufferedImage image) {

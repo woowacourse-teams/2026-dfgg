@@ -51,16 +51,33 @@ public record DecisionTree(
                         "feature 벡터가 모델이 요구하는 길이보다 짧습니다: 필요한 인덱스=%d, 실제 길이=%d"
                                 .formatted(featureIndex, features.length));
             }
-            double value = features[featureIndex];
-            boolean goLeft = Double.isNaN(value) ? defaultLeft[node] : value <= threshold[node];
-            node = goLeft ? left[node] : right[node];
+            node = childOf(node, goesLeft(node, features[featureIndex]));
         }
         return leafValue[-node - 1];
     }
 
+    /** 값이 없으면(NaN) 학습 때 정해진 기본 방향으로 간다. */
+    public boolean goesLeft(int node, double value) {
+        if (Double.isNaN(value)) {
+            return defaultLeft[node];
+        }
+        return value <= threshold[node];
+    }
+
+    /** 왼쪽으로 가면 왼쪽 자식, 아니면 오른쪽 자식. 음수면 잎이다. */
+    public int childOf(int node, boolean goLeft) {
+        if (goLeft) {
+            return left[node];
+        }
+        return right[node];
+    }
+
     /** 자식 인덱스 규약에 맞춰 cover를 읽는다. 음수면 잎이다. */
     public double coverOf(int childIndex) {
-        return childIndex >= 0 ? nodeCover[childIndex] : leafCover[-childIndex - 1];
+        if (childIndex >= 0) {
+            return nodeCover[childIndex];
+        }
+        return leafCover[-childIndex - 1];
     }
 
     public int maxFeatureIndex() {

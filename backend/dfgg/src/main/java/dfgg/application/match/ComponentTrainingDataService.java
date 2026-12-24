@@ -62,7 +62,7 @@ public class ComponentTrainingDataService {
     }
 
     private ParticipantItemPurchaseSnapshotService.PreparedPurchases prepareForMatch(String matchId, ItemResponse response) {
-        String version = response.dataVersion() == null ? response.version() : response.dataVersion();
+        String version = response.catalogVersion();
         if (version == null || !version.matches("\\d+\\.\\d+\\.\\d+")) {
             throw new IllegalArgumentException("카탈로그의 정확한 dataVersion이 필요합니다.");
         }
@@ -76,7 +76,7 @@ public class ComponentTrainingDataService {
 
     private List<Example> examples(ParticipantItemPurchaseSnapshotService.PreparedPurchases prepared, ItemResponse response, Map<Integer, Integer> championIds) {
         if (prepared.bundles().isEmpty()) return List.of();
-        String version = response.dataVersion() == null ? response.version() : response.dataVersion();
+        String version = response.catalogVersion();
         var catalog = new DataDragonPurchaseItemCatalog(response.data());
         lookup.validatePatch(version.substring(0, version.lastIndexOf('.')));
         if (lookup.enabled() && prepared.bundles().stream().anyMatch(b -> !championIds.containsKey(b.participantId()))) {
@@ -132,21 +132,14 @@ public class ComponentTrainingDataService {
         }
         var matched = candidates.stream().filter(c -> c.bundle().itemQuantities().equals(bundle.itemQuantities()))
                 .findFirst().orElse(null);
-        String status = matched == null ? "OBSERVED_BUNDLE_MISSING" : "READY";
-        if (bundle.totalCost() > bundle.goldUpper()) {
-            status = "OBSERVED_COST_OUTSIDE_GOLD_RANGE";
-        } else if (bundle.totalCost() > bundle.goldLower()) {
-            status = "OBSERVED_COST_NOT_CONFIRMED";
-        } else if (matched != null && matched.bundle().additionalCost() != bundle.totalCost()) {
-            status = "OBSERVED_COST_MISMATCH";
-        }
+        String status = observationStatus(bundle, matched);
         boolean usable = "READY".equals(status);
         final List<ComponentTrainingCandidate> rows;
         try {
             rows = candidates.stream().map(c -> new ComponentTrainingCandidate(
                     ComponentCandidateFeatures.calculate(bundle.inventoryBefore(), c, target.purchase().getItemId(), catalog, response,
                             bundle.purchases().getFirst().sourceEvent().gameTimeMs(), bundle.purchases().getFirst().purchase().getPosition(), composition),
-                    usable ? (c.bundle().itemQuantities().equals(bundle.itemQuantities()) ? 1 : 0) : null, c.candidateSource(), c.policyItemId())).toList();
+                    label(usable, c, bundle), c.candidateSource(), c.policyItemId())).toList();
         } catch (IllegalArgumentException | IllegalStateException exception) {
             return result(bundle, target, catalog, purchases, version, "FEATURE_CALCULATION_FAILED: " + exception.getMessage(), List.of());
         }
@@ -159,12 +152,61 @@ public class ComponentTrainingDataService {
         var first = bundle.purchases().getFirst().purchase();
         return new Example(SCHEMA_VERSION, "OBSERVED_FUTURE_TARGET_ITEM", version,
                 bundle.matchId(), bundle.participantId(), bundle.startPurchaseOrder(), bundle.endPurchaseOrder(),
-                first.getPosition(), target == null ? null : target.purchase().getItemId(),
-                target == null ? null : target.purchase().getPurchaseOrder(),
-                bundle.inventoryBefore() == null ? null : bundle.inventoryBefore().quantities(),
+                first.getPosition(), targetItemId(target), targetPurchaseOrder(target), inventoryQuantities(bundle),
                 bundle.goldLower(), bundle.goldUpper(), bundle.itemQuantities(), bundle.totalCost(), status,
                 bundle.exclusionReasons().stream().map(Enum::name).sorted().toList(), ComponentCandidateFeatures.FEATURE_NAMES, candidates,
                 targetKind(target, catalog), completedCoreCount(bundle, purchases));
+    }
+
+    /** 비용 조건을 먼저 보고, 그다음 관측 묶음이 후보에 있는지와 비용이 맞는지 본다. */
+    private static String observationStatus(ParticipantItemPurchaseBundle bundle,
+                                            ComponentCandidateGenerator.Candidate matched) {
+        if (bundle.totalCost() > bundle.goldUpper()) {
+            return "OBSERVED_COST_OUTSIDE_GOLD_RANGE";
+        }
+        if (bundle.totalCost() > bundle.goldLower()) {
+            return "OBSERVED_COST_NOT_CONFIRMED";
+        }
+        if (matched == null) {
+            return "OBSERVED_BUNDLE_MISSING";
+        }
+        if (matched.bundle().additionalCost() != bundle.totalCost()) {
+            return "OBSERVED_COST_MISMATCH";
+        }
+        return "READY";
+    }
+
+    /** 학습에 쓸 수 없는 예시는 정답 표시를 비운다. 쓸 수 있으면 관측 묶음과 같은 후보만 1이다. */
+    private static Integer label(boolean usable, ComponentCandidateGenerator.Candidate candidate,
+                                 ParticipantItemPurchaseBundle bundle) {
+        if (!usable) {
+            return null;
+        }
+        if (candidate.bundle().itemQuantities().equals(bundle.itemQuantities())) {
+            return 1;
+        }
+        return 0;
+    }
+
+    private static Integer targetItemId(ParticipantItemPurchaseSnapshot target) {
+        if (target == null) {
+            return null;
+        }
+        return target.purchase().getItemId();
+    }
+
+    private static Integer targetPurchaseOrder(ParticipantItemPurchaseSnapshot target) {
+        if (target == null) {
+            return null;
+        }
+        return target.purchase().getPurchaseOrder();
+    }
+
+    private static Map<Integer, Integer> inventoryQuantities(ParticipantItemPurchaseBundle bundle) {
+        if (bundle.inventoryBefore() == null) {
+            return null;
+        }
+        return bundle.inventoryBefore().quantities();
     }
 
     private String targetKind(ParticipantItemPurchaseSnapshot target, PurchaseItemCatalog catalog) {

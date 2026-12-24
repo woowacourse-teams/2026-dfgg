@@ -45,13 +45,20 @@ public class CandidateFeatureExtractor {
             SourceFeatures features = FEATURES_BY_SOURCE.get(source);
             Optional<SourceEvidence> evidence = candidate.evidenceOf(source);
 
-            vector.set(features.flag(), evidence.isPresent() ? 1.0 : 0.0);
+            vector.set(features.flag(), presence(evidence));
             evidence.ifPresent(found -> {
                 vector.set(features.score(), found.score());
                 vector.set(features.rank(), found.rank());
                 vector.set(features.backoffLevel(), found.backoffLevel());
             });
         }
+    }
+
+    private static double presence(Optional<SourceEvidence> evidence) {
+        if (evidence.isPresent()) {
+            return 1.0;
+        }
+        return 0.0;
     }
 
     private record SourceFeatures(

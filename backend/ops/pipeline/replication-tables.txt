@@ -1,4 +1,4 @@
-# main → dev·prod 복제 대상 분류. replicate.sh가 읽고, ReplicationTableClassificationTest가 Flyway 스키마와 비교한다.
+# main → prod 복제 대상 분류. replicate.sh가 읽고, ReplicationTableClassificationTest가 Flyway 스키마와 비교한다.
 # 새 테이블을 만들면 replicate 또는 exclude 중 하나에 반드시 적는다. 어느 쪽에도 없으면 ./gradlew test가 실패한다.
 #   replicate <테이블>  main 값으로 대상 DB의 테이블을 통째로 바꿔 끼운다 (서빙이 읽고, 대상 DB에서 쓰지 않는 것)
 #   upsert <테이블>     main 행을 추가·갱신만 하고 지우지 않는다. 다른 테이블이 외래 키로 가리켜 바꿔 끼울 수 없는 카탈로그용
@@ -9,6 +9,8 @@ replicate champion_item_stats
 replicate champion_item_rollup
 replicate champion_pair_item_stats
 replicate item_meta_stats
+replicate champion_build_prefix_stats
+replicate champion_build_next_item_stats
 # 카운터 API 라인 분포 (U5 집계 결과)
 replicate champion_position_stats
 # 서빙 조회에 쓰는 참가자, 룬 추천
@@ -57,3 +59,5 @@ exclude batch_job_execution_params
 exclude batch_job_execution_context
 exclude batch_step_execution
 exclude batch_step_execution_context
+# 서빙 데이터 버전 (대상 DB마다 복제가 직접 올린다)
+exclude data_version

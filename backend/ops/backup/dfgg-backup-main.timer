@@ -1,0 +1,9 @@
+[Unit]
+Description=Dump the main DB to S3 every Sunday afternoon, away from the 03:00 patch pipeline
+
+[Timer]
+OnCalendar=Sun *-*-* 14:00:00 Asia/Seoul
+Persistent=true
+
+[Install]
+WantedBy=timers.target

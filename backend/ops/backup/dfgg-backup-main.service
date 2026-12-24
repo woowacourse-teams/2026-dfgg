@@ -1,0 +1,8 @@
+[Unit]
+Description=Dump the main DB to S3
+OnFailure=dfgg-backup-alert@%N.service
+
+[Service]
+Type=oneshot
+Environment=PGSERVICE=main
+ExecStart=%h/pipeline/backup-db.sh main

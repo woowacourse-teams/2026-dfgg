@@ -148,8 +148,17 @@ class EvidenceSanityEvaluationTest {
     }
 
     private String names(List<ChampionRefDto> refs) {
-        return refs.isEmpty() ? "-" : refs.stream()
-                .map(ChampionRefDto::name).collect(Collectors.joining(", "));
+        if (refs.isEmpty()) {
+            return "-";
+        }
+        return refs.stream().map(ChampionRefDto::name).collect(Collectors.joining(", "));
+    }
+
+    private static double percent(int part, int whole) {
+        if (whole == 0) {
+            return 0.0;
+        }
+        return 100.0 * part / whole;
     }
 
     private String render(Map<String, Map<String, String>> samplesByPosition,
@@ -157,7 +166,7 @@ class EvidenceSanityEvaluationTest {
         StringBuilder out = new StringBuilder("# Checkpoint B — evidence 표본\n\n");
         out.append(String.format("추천 칸 %,d / evidence 있는 칸 %,d (%.1f%%) / "
                         + "evidence가 나온 챔피언 %d종%n%n",
-                slots, withEvidence, slots == 0 ? 0.0 : 100.0 * withEvidence / slots,
+                slots, withEvidence, percent(withEvidence, slots),
                 championsWithEvidence.size()));
         samplesByPosition.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
             out.append(String.format("## %s%n%n", entry.getKey()));

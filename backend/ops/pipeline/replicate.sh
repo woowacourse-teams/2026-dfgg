@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# main의 서빙 테이블을 dev·prod DB로 옮긴다. 대상은 replication-tables.txt의 replicate(바꿔 끼움)·upsert(추가·갱신) 줄이다.
+# main의 서빙 테이블을 prod DB로 옮긴다. 대상은 replication-tables.txt의 replicate(바꿔 끼움)·upsert(추가·갱신) 줄이다.
 #
 #   사용법:
 #     replicate.sh dump --out <폴더>                               main에서 한 스냅숏으로 덤프한다
-#     replicate.sh load --target dev|prod --dump <폴더> [--dry-run]  덤프를 대상 DB에 교체해 넣는다
+#     replicate.sh load --target prod --dump <폴더> [--dry-run]     덤프를 대상 DB에 교체해 넣는다
 #
-#   순서: 같은 덤프를 dev에 먼저 넣고, dev가 성공한 덤프만 prod에 넣는다(덤프 폴더의 dev.ok).
+#   --dry-run은 바꿔 끼우기 전 검사(Flyway 버전, 테이블 목록, 0행)만 하고 끝낸다. load-target.sh가 교체 전에 먼저 부른다.
 #   교체: 대상 DB의 replica_stage 스키마에 같은 정의로 테이블을 만들어 적재 → 인덱스·제약 생성 → VACUUM (ANALYZE)
 #         → 한 트랜잭션에서 모든 테이블을 바꿔 끼운다. 중간에 실패하면 기존 테이블이 그대로 남는다.
+#   교체 트랜잭션에서 data_version(serving_stats)을 1 올리고 pg_notify('data_version', 새 값)로 앱에 알린다.
+#   알림은 커밋될 때만 나간다. 앱은 이 값이 바뀌면 Build 캐시 세대를 바꾼다(테이블이 없는 옛 스키마면 건너뛴다).
 #   upsert 테이블(카탈로그)은 교체 전에 한 트랜잭션에서 main 행을 추가·갱신한다. 지우지 않는다.
 #   원본이 0행인데 대상에 값이 있는 replicate 테이블은 교체하지 않고 멈춘다(원본 쪽 수집이 비었을 가능성).
 #   인덱스·제약·외래 키는 대상 DB의 현재 정의(Flyway)를 같은 이름으로 다시 만든다.
@@ -24,7 +26,7 @@ source_service=${SOURCE_PGSERVICE:-main}
 lock_timeout=${SWAP_LOCK_TIMEOUT:-5s}
 
 usage() {
-  echo "usage: $0 dump --out <dir> | load --target dev|prod --dump <dir> [--dry-run]" >&2
+  echo "usage: $0 dump --out <dir> | load --target prod --dump <dir> [--dry-run]" >&2
   exit 2
 }
 fail() { echo "error: $*" >&2; exit 1; }
@@ -191,16 +193,13 @@ drop_stage() {
 
 load() {
   local table expected actual target_version manifest_version
-  [[ "$target" =~ ^(dev|prod)$ ]] || usage
+  [[ "$target" == prod ]] || usage
   [[ -n "$dump_dir" && -f "$dump_dir/manifest" && -f "$dump_dir/columns" ]] || fail "not a dump: ${dump_dir:-?}"
   [[ "$dump_dir" != *"'"* ]] || fail "dump path must not contain a quote"
   mapfile -t tables < <(replicated_tables)
   mapfile -t upserts < <(upserted_tables)
   [[ "$(awk '$1 == "table" { print $2 }' "$dump_dir/manifest")" == "$(dumped_tables)" ]] \
     || fail "replicate tables changed since the dump; dump again"
-  if [[ "$target" == prod && ! -f "$dump_dir/dev.ok" ]]; then
-    fail "prod needs a successful dev load of the same dump first ($dump_dir/dev.ok)"
-  fi
 
   manifest_version=$(manifest_value flyway)
   target_version=$(flyway_version "$target")
@@ -218,6 +217,12 @@ load() {
     fi
   done
   [[ "$(invalid_indexes public)" == 0 ]] || fail "$target has invalid indexes; fix them before replacing tables"
+  # 버전 행이 없으면 교체해도 버전이 안 올라 앱 캐시가 조용히 멈춘다. 1부터 다시 만들면 더 큰 값을 든 앱이
+  # 무시하므로 자동으로 만들지 않는다. 앱의 GET /admin/build-cache servingVersion보다 큰 값으로 넣고 다시 돌린다.
+  if [[ "$(db "$target" -c "SELECT to_regclass('public.data_version') IS NOT NULL")" == t \
+    && "$(db "$target" -c "SELECT count(*) FROM public.data_version WHERE name = 'serving_stats'")" != 1 ]]; then
+    fail "data_version row 'serving_stats' is missing in $target; insert it with a version above the apps' servingVersion"
+  fi
   if $dry_run; then
     for table in "${upserts[@]}"; do log "would upsert $table ($(manifest_rows "$table") rows)"; done
     for table in "${tables[@]}"; do log "would replace $table ($(manifest_rows "$table") rows)"; done
@@ -276,7 +281,10 @@ load() {
   done
 
   # 4. 한 트랜잭션에서 바꿔 끼운다. 잠금을 오래 기다리면 요청이 줄줄이 막히므로 짧게 기다리고 다시 시도한다.
-  local swap="$dump_dir/.swap-$target.sql" attempt swapped=false
+  local swap="$dump_dir/.swap-$target.sql" attempt swapped=false has_data_version=false
+  if [[ "$(db "$target" -c "SELECT to_regclass('public.data_version') IS NOT NULL")" == t ]]; then
+    has_data_version=true
+  fi
   {
     echo "SET lock_timeout = '$lock_timeout';"
     echo "BEGIN;"
@@ -285,6 +293,9 @@ load() {
       echo "ALTER TABLE public.$table SET SCHEMA replica_old;"
       echo "ALTER TABLE replica_stage.$table SET SCHEMA public;"
     done
+    if $has_data_version; then
+      echo "WITH bumped AS (UPDATE public.data_version SET version = version + 1, updated_at = now() WHERE name = 'serving_stats' RETURNING version) SELECT pg_notify('data_version', version::text) FROM bumped;"
+    fi
     echo "COMMIT;"
   } > "$swap"
   for attempt in 1 2 3; do
@@ -305,7 +316,6 @@ load() {
     [[ "$(foreign_key_names public "$table")" == "${before_fk[$table]}" ]] || fail "foreign keys changed after swap: $table"
   done
   [[ "$(invalid_indexes public)" == 0 ]] || fail "invalid index after swap"
-  if [[ "$target" == dev ]]; then date -u +%Y-%m-%dT%H:%M:%SZ > "$dump_dir/dev.ok"; fi
   log "load done: $target"
 }
 

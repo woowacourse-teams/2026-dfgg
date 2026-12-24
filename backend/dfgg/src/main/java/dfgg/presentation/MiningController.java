@@ -59,13 +59,11 @@ public class MiningController {
     /**
      * 4개 generator가 읽을 통계 테이블을 원본 참가자 데이터에서 전량 재계산한다. 멱등하다.
      *
-     * <p>{@code recentPatchWindowSize}는 최신 몇 개 패치를 "최근"으로 볼지다. 기본 3(약 6주) —
-     * 실측상 최근 3패치가 현재 패치 대비 오차를 절반(0.302pp → 0.164pp)으로 줄이면서
-     * 삼중항 지지도의 89%를 유지한다.
+     * <p>{@code recentPatchWindowSize}는 최신 몇 개 패치를 "최근"으로 볼지다. 기본 2(약 4주). 최근 2패치만 보관한다.
      */
     @PostMapping("/item-stats")
     public ResponseEntity<ItemStatsAggregationResult> aggregateItemStats(
-            @RequestParam(defaultValue = "3") @Min(1) @Max(20) int recentPatchWindowSize
+            @RequestParam(defaultValue = "2") @Min(1) @Max(20) int recentPatchWindowSize
     ) {
         return ResponseEntity.ok(itemStatsAggregationService.aggregate(recentPatchWindowSize));
     }
