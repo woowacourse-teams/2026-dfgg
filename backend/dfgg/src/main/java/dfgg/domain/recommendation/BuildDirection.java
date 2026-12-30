@@ -1,6 +1,6 @@
 package dfgg.domain.recommendation;
 
-import dfgg.domain.champion.ChampionTag;
+import dfgg.catalog.champion.ChampionTag;
 
 public record BuildDirection(
         ChampionTag championTag,

@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dfgg.application.mining.EmbeddingTrainingResult;
 import dfgg.application.mining.SequentialPatternMiningResult;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.embedding.Embedding;
 import dfgg.domain.embedding.EmbeddingEntityType;
 import dfgg.domain.embedding.EmbeddingRepository;

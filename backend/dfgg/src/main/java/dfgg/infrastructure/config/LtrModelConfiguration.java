@@ -1,7 +1,7 @@
 package dfgg.infrastructure.config;
 
-import dfgg.application.recommend.v3.feature.FeatureExtractionPipeline;
 import dfgg.application.recommend.v3.explanation.ChampionDirectory;
+import dfgg.application.recommend.v3.feature.FeatureExtractionPipeline;
 import dfgg.application.recommend.v3.feature.FeatureName;
 import dfgg.application.recommend.v3.feature.FeatureSchemaFingerprint;
 import dfgg.application.recommend.v3.ranker.CandidateRanker;
@@ -52,13 +52,13 @@ public class LtrModelConfiguration {
 
 
     @Bean
-    public ChampionDirectory championDirectory(dfgg.domain.champion.ChampionRepository championRepository) {
+    public ChampionDirectory championDirectory(dfgg.catalog.champion.ChampionRepository championRepository) {
         return new ChampionDirectory(championRepository);
     }
 
     @Bean
-    public dfgg.domain.item.trait.ItemTraitCatalog itemTraitCatalog() {
-        return new dfgg.domain.item.trait.ItemTraitCatalog();
+    public dfgg.catalog.item.trait.ItemTraitCatalog itemTraitCatalog() {
+        return new dfgg.catalog.item.trait.ItemTraitCatalog();
     }
 
     @Bean

@@ -1,6 +1,6 @@
 package dfgg.presentation.dto;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.score.ScoringParticipant;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

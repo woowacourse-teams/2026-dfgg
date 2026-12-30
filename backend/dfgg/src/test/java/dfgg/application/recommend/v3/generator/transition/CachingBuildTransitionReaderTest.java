@@ -7,7 +7,7 @@ import static org.mockito.Mockito.mock;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import dfgg.application.dataversion.ServingDataVersion;
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.match.RecentPatchWindow;
 import java.util.ArrayList;
 import java.util.List;

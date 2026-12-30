@@ -1,7 +1,14 @@
 package dfgg;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
 
@@ -15,6 +22,21 @@ class ModuleStructureTest {
         // then
         assertThat(modules.stream().map(module -> module.getBasePackage().getName()))
                 .doesNotContain("dfgg.application", "dfgg.domain", "dfgg.infrastructure", "dfgg.presentation");
+    }
+
+    // Modulith는 아직 모듈이 아닌 패키지로 향하는 의존을 위반으로 보지 않아서 직접 확인한다.
+    @Test
+    void catalog는_다른_도메인에_의존하지_않는다() {
+        // given
+        JavaClasses classes = new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages("dfgg");
+
+        // when & then
+        noClasses().that().resideInAPackage("dfgg.catalog..")
+                .should().dependOnClassesThat(resideInAPackage("dfgg..")
+                        .and(not(resideInAnyPackage("dfgg.catalog..", "dfgg.common.."))))
+                .check(classes);
     }
 
     // 도메인을 옮기는 동안에는 위반을 보여 주기만 한다. 다 옮기면 verify()로 막는다.

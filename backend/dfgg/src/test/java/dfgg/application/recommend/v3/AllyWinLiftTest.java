@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.within;
 import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.generator.PairLiftCalculator;
 import dfgg.application.recommend.v3.generator.PairSynergyRetriever;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.itemstats.ChampionItemStats;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
 import dfgg.domain.itemstats.ChampionPairItemStatsRepository;

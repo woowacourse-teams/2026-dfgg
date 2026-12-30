@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dfgg.application.recommend.v3.CandidateSource;
 import dfgg.application.recommend.v3.ItemCandidate;
 import dfgg.application.recommend.v3.SourceEvidence;
-import dfgg.domain.item.trait.Synergy;
+import dfgg.catalog.item.trait.Synergy;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;

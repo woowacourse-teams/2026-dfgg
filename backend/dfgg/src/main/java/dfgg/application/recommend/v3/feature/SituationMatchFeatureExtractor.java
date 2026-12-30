@@ -1,6 +1,6 @@
 package dfgg.application.recommend.v3.feature;
 
-import dfgg.domain.item.Item;
+import dfgg.catalog.item.Item;
 import java.util.Map;
 
 /**

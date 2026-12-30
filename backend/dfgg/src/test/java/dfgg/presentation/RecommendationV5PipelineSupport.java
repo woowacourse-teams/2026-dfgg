@@ -7,16 +7,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.recommend.component.ComponentRecommendationRuntime;
 import dfgg.application.itemstats.ItemStatsAggregationService;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.item.ItemRepository;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
+import dfgg.application.recommend.component.ComponentRecommendationRuntime;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemRepository;
 import dfgg.domain.itemstats.ChampionItemRollupRepository;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
 import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
 import dfgg.domain.itemstats.ItemMetaStatsRepository;
-import dfgg.infrastructure.external.dto.ItemResponse;
+import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;

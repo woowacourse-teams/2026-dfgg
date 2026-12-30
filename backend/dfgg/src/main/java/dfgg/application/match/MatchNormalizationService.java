@@ -2,8 +2,8 @@ package dfgg.application.match;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.item.ItemService;
 import dfgg.application.player.RiotPlayerSyncService;
+import dfgg.catalog.item.ItemService;
 import dfgg.domain.match.NormalizedMatch;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;

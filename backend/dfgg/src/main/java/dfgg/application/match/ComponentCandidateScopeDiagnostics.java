@@ -1,7 +1,7 @@
 package dfgg.application.match;
 
+import dfgg.catalog.item.PurchaseItemCatalog;
 import dfgg.domain.match.ComponentTargetPolicy;
-import dfgg.domain.match.PurchaseItemCatalog;
 import dfgg.domain.match.TargetRecipePath;
 import java.util.ArrayList;
 import java.util.List;

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.application.itemstats.ItemStatsAggregationResult;
 import dfgg.application.itemstats.ItemStatsAggregationService;
-import dfgg.application.item.ItemService;
 import dfgg.application.match.CoreItemPurchaseOrderCalculator;
 import dfgg.application.match.MatchStateTimelineReader;
 import dfgg.application.recommend.v3.CandidateGenerator;
@@ -15,8 +14,10 @@ import dfgg.application.recommend.v3.GeneratorResult;
 import dfgg.application.recommend.v3.HardValidityFilter;
 import dfgg.application.recommend.v3.feature.CandidateFeatures;
 import dfgg.application.recommend.v3.feature.FeatureExtractionPipeline;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.item.Item;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemService;
+import dfgg.catalog.patch.PatchVersion;
 import dfgg.domain.itemstats.ChampionItemStats;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
 import dfgg.domain.match.CoreItemAcquisition;
@@ -25,7 +26,6 @@ import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.match.RawMatchTimeline;
 import dfgg.domain.match.RawMatchTimelineRepository;
 import dfgg.domain.match.TierScope;
-import dfgg.domain.match.PatchVersion;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.file.Files;
@@ -317,7 +317,7 @@ class TrainingSetExportTest {
     }
 
     private Map<Long, Double> baseRatesOf(NormalizedMatchParticipant participant) {
-        ChampionPosition position = new dfgg.application.ChampionPositionNormalizer()
+        ChampionPosition position = new dfgg.catalog.champion.ChampionPositionNormalizer()
                 .normalize(participant.getPosition()).orElseThrow();
         List<ChampionItemStats> stats = championItemStatsRepository
                 .findByChampionIdAndPosition(participant.getChampionId(), position);

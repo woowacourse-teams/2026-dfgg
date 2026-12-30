@@ -1,8 +1,8 @@
 package dfgg.domain.stats;
 
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.item.Item;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.item.Item;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

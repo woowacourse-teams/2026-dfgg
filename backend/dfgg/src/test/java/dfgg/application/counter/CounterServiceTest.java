@@ -9,14 +9,14 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willAnswer;
 import static org.mockito.Mockito.mock;
 
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.champion.ChampionRepository;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.language.Language;
 import dfgg.domain.counter.ChampionCounter;
 import dfgg.domain.counter.ChampionCounterRepository;
 import dfgg.domain.counter.ChampionPositionStats;
 import dfgg.domain.counter.ChampionPositionStatsRepository;
-import dfgg.domain.language.Language;
 import dfgg.presentation.dto.request.CounterRequest;
 import dfgg.presentation.dto.response.CounterResponse;
 import dfgg.presentation.dto.response.CounterResponse.CounterPickResponse;

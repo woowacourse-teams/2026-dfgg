@@ -16,7 +16,7 @@ import dfgg.application.recommend.v3.ranker.CoreRanking;
 import dfgg.application.recommend.v3.ranker.GameSituationModelFixture;
 import dfgg.application.recommend.v3.ranker.GameSituationRanking;
 import dfgg.application.recommend.v3.ranker.TreeShapCalculator;
-import dfgg.domain.champion.ChampionRepository;
+import dfgg.catalog.champion.ChampionRepository;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

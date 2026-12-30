@@ -1,8 +1,8 @@
 package dfgg.application.match;
 
-import dfgg.domain.match.ItemPurchaseType;
-import dfgg.domain.match.ParticipantItemEvent;
+import dfgg.catalog.item.ItemPurchaseType;
 import dfgg.domain.match.NormalizedMatchParticipantItemEvent;
+import dfgg.domain.match.ParticipantItemEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

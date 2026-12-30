@@ -1,10 +1,10 @@
 package dfgg.application.aram;
 
+import dfgg.catalog.patch.PatchVersion;
 import dfgg.domain.aram.AugmentCatalog;
 import dfgg.domain.aram.AugmentRepository;
 import dfgg.domain.aram.ChampionAugment;
 import dfgg.domain.aram.ChampionAugmentRepository;
-import dfgg.domain.match.PatchVersion;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;

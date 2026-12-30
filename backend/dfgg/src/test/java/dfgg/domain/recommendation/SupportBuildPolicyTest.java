@@ -1,17 +1,17 @@
 package dfgg.domain.recommendation;
 
-import static dfgg.domain.item.trait.ItemTrait.ENGAGE;
-import static dfgg.domain.item.trait.ItemTrait.HEAL;
-import static dfgg.domain.item.trait.ItemTrait.PEEL;
+import static dfgg.catalog.item.trait.ItemTrait.ENGAGE;
+import static dfgg.catalog.item.trait.ItemTrait.HEAL;
+import static dfgg.catalog.item.trait.ItemTrait.PEEL;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionTag;
-import dfgg.domain.item.Item;
-import dfgg.domain.item.trait.ItemTraitCatalog;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionTag;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.trait.ItemTraitCatalog;
 import dfgg.domain.stats.ChampionBuildStats;
 import java.util.List;
 import java.util.Map;

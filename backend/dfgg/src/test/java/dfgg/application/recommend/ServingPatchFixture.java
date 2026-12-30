@@ -4,8 +4,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
+import dfgg.catalog.patch.LeagueOfLegendsVersionProperties;
 import dfgg.domain.match.RecentPatchWindow;
-import dfgg.infrastructure.config.LeagueOfLegendsVersionProperties;
 import java.util.Set;
 
 public final class ServingPatchFixture {

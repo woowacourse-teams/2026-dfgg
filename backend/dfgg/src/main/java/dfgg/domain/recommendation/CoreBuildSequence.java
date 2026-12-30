@@ -1,6 +1,6 @@
 package dfgg.domain.recommendation;
 
-import dfgg.domain.item.Item;
+import dfgg.catalog.item.Item;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

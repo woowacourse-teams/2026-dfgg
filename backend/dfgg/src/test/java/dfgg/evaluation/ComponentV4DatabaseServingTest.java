@@ -6,11 +6,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.application.recommend.component.ComponentRecommendationRuntime;
-import dfgg.domain.image.ImageUrls;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
+import dfgg.catalog.image.ImageUrls;
+import dfgg.catalog.item.ItemInventory;
 import dfgg.domain.match.BuildPathResolver;
-import dfgg.domain.match.ItemInventory;
-import dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog;
-import dfgg.presentation.dto.ChampionDto;
 import dfgg.presentation.dto.RecommendedItemDto;
 import dfgg.presentation.dto.request.InventoryItemRequest;
 import dfgg.presentation.dto.request.NextItemRecommendationV4Request;

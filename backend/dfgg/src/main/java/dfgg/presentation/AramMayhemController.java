@@ -2,7 +2,7 @@ package dfgg.presentation;
 
 import dfgg.application.aram.AramMayhemQueryService;
 import dfgg.application.aram.AugmentTitleService;
-import dfgg.domain.language.Language;
+import dfgg.catalog.language.Language;
 import dfgg.presentation.dto.request.AugmentLookupRequest;
 import dfgg.presentation.dto.response.AugmentLookupResponse;
 import dfgg.presentation.dto.response.AugmentTitlesResponse;

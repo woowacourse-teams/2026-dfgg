@@ -1,5 +1,6 @@
 package dfgg.domain.match;
 
+import dfgg.catalog.item.ItemPurchaseType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

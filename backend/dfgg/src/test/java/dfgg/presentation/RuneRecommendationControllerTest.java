@@ -8,16 +8,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import dfgg.application.champion.ChampionService;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionService;
+import dfgg.catalog.rune.Rune;
+import dfgg.catalog.rune.RuneKind;
+import dfgg.catalog.rune.RuneRepository;
+import dfgg.catalog.rune.StatShards;
 import dfgg.common.exception.ChampionNotFoundException;
-import dfgg.domain.champion.Champion;
 import dfgg.domain.rune.NormalizedMatchParticipantRune;
 import dfgg.domain.rune.NormalizedMatchParticipantRuneRepository;
-import dfgg.domain.rune.Rune;
-import dfgg.domain.rune.RuneKind;
 import dfgg.domain.rune.RunePage;
-import dfgg.domain.rune.RuneRepository;
-import dfgg.domain.rune.StatShards;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;

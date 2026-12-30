@@ -1,6 +1,6 @@
 package dfgg.application.recommend.v3.generator;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.itemstats.ChampionItemRollup;
 import dfgg.domain.itemstats.ChampionItemRollupRepository;
 import dfgg.domain.itemstats.ChampionItemStats;

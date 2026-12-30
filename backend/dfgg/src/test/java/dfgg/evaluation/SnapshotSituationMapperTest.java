@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dfgg.application.recommend.v3.GameSituation;
 import dfgg.application.recommend.v3.MyState;
 import dfgg.application.recommend.v3.PlayerState;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.match.CoreItemChange;
 import dfgg.domain.match.MatchState;
 import dfgg.domain.match.MatchStateTimeline;

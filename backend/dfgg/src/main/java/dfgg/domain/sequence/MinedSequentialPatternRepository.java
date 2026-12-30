@@ -1,6 +1,6 @@
 package dfgg.domain.sequence;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 

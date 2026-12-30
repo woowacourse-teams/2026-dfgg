@@ -1,12 +1,12 @@
 package dfgg.application.recommend.situational;
 
+import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemInventory;
 import dfgg.domain.match.BuildPathResolver;
-import dfgg.domain.match.ItemInventory;
 import dfgg.domain.match.SituationalComponentLookup;
 import dfgg.domain.match.SituationalComponentPolicy;
 import dfgg.domain.match.SituationalThresholds;
-import dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog;
-import dfgg.infrastructure.external.dto.ItemResponse;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;

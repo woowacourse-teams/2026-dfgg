@@ -1,6 +1,6 @@
 package dfgg.presentation.dto.request;
 
-import dfgg.presentation.dto.ChampionDto;
+import dfgg.catalog.champion.ChampionDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

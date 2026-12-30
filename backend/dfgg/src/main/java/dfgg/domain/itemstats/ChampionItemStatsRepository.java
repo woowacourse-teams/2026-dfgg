@@ -1,6 +1,6 @@
 package dfgg.domain.itemstats;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

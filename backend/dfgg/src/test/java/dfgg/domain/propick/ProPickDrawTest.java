@@ -2,7 +2,7 @@ package dfgg.domain.propick;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Random;

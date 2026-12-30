@@ -3,7 +3,7 @@ package dfgg.application.recommend.v3.explanation;
 import dfgg.application.recommend.v3.CandidateSource;
 import dfgg.application.recommend.v3.ItemCandidate;
 import dfgg.application.recommend.v3.SourceEvidence;
-import dfgg.domain.item.trait.Synergy;
+import dfgg.catalog.item.trait.Synergy;
 import java.util.List;
 
 /**

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
-import dfgg.domain.item.Item;
+import dfgg.catalog.item.Item;
 import dfgg.domain.recommendation.CoreBuildCluster;
 import dfgg.domain.stats.ChampionBuildStats;
 import java.util.List;

@@ -1,10 +1,10 @@
 package dfgg.application.counter;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.patch.PatchVersion;
 import dfgg.domain.counter.ChampionPositionStats;
 import dfgg.domain.counter.ChampionPositionStatsRepository;
 import dfgg.domain.counter.PositionDistribution;
-import dfgg.domain.match.PatchVersion;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;

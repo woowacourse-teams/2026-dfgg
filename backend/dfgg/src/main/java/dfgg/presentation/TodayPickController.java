@@ -1,7 +1,7 @@
 package dfgg.presentation;
 
 import dfgg.application.propick.TodayPickService;
-import dfgg.domain.language.Language;
+import dfgg.catalog.language.Language;
 import dfgg.presentation.dto.request.TodayPickRequest;
 import dfgg.presentation.dto.response.TodayPickResponse;
 import jakarta.validation.Valid;

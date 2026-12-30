@@ -1,12 +1,12 @@
 package dfgg.application.aram;
 
+import dfgg.catalog.language.Language;
+import dfgg.catalog.patch.PatchVersion;
 import dfgg.common.exception.AugmentDataUnavailableException;
 import dfgg.common.exception.AugmentPatchNotFoundException;
 import dfgg.common.exception.InvalidPatchException;
 import dfgg.domain.aram.Augment;
 import dfgg.domain.aram.AugmentRepository;
-import dfgg.domain.language.Language;
-import dfgg.domain.match.PatchVersion;
 import dfgg.infrastructure.image.AugmentTitleImage;
 import dfgg.infrastructure.image.AugmentTitleRenderer;
 import dfgg.presentation.dto.AugmentTitleDto;

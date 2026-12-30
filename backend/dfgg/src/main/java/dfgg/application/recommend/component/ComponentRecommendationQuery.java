@@ -1,8 +1,8 @@
 package dfgg.application.recommend.component;
 
 import dfgg.application.recommend.context.CompositionFeatures;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.match.ItemInventory;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.item.ItemInventory;
 import java.util.List;
 import java.util.Objects;
 

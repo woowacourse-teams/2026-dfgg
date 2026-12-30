@@ -12,7 +12,7 @@ import dfgg.application.recommend.v3.generator.CounterCandidateGenerator;
 import dfgg.application.recommend.v3.generator.PairLiftCalculator;
 import dfgg.application.recommend.v3.generator.PairSynergyRetriever;
 import dfgg.application.utils.WilsonScoreCalculator;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.itemstats.ItemStatsAggregationQueries;
 import dfgg.infrastructure.config.TierScopeConfiguration;
 import java.util.List;

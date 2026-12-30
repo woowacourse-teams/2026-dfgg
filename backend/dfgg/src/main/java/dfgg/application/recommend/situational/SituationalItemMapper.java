@@ -1,11 +1,11 @@
 package dfgg.application.recommend.situational;
 
-import dfgg.domain.champion.Champion;
-import dfgg.domain.image.ImageUrls;
-import dfgg.domain.item.trait.ItemTraitCatalog;
-import dfgg.domain.language.Language;
-import dfgg.infrastructure.external.dto.ItemResponse;
-import dfgg.presentation.dto.ChampionRefDto;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionRefDto;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.image.ImageUrls;
+import dfgg.catalog.item.trait.ItemTraitCatalog;
+import dfgg.catalog.language.Language;
 import dfgg.presentation.dto.RecommendationDescription;
 import dfgg.presentation.dto.SituationalItemDto;
 import java.util.List;

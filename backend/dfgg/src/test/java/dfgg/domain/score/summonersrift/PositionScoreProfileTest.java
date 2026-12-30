@@ -3,7 +3,7 @@ package dfgg.domain.score.summonersrift;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.score.DfScore;
 import dfgg.domain.score.ScoringParticipant;
 import dfgg.domain.score.ScoringParticipants;

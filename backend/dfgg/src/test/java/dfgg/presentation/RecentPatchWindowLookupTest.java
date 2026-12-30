@@ -6,14 +6,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import dfgg.application.itemstats.ItemStatsAggregationService;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.item.ItemRepository;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.item.ItemRepository;
 import dfgg.domain.itemstats.ChampionItemRollupRepository;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
 import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
 import dfgg.domain.itemstats.ItemMetaStatsRepository;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
-import dfgg.presentation.dto.ChampionDto;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;

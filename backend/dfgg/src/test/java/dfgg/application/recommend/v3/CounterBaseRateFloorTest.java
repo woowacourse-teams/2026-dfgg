@@ -7,7 +7,7 @@ import dfgg.application.recommend.v3.generator.ChampionBaselineReader;
 import dfgg.application.recommend.v3.generator.CounterCandidateGenerator;
 import dfgg.application.recommend.v3.generator.PairLiftCalculator;
 import dfgg.application.utils.WilsonScoreCalculator;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.itemstats.ChampionItemRollupRepository;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
 import dfgg.domain.itemstats.ChampionPairItemStatsRepository;

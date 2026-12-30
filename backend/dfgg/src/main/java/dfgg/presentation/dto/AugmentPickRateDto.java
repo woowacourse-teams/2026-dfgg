@@ -1,8 +1,8 @@
 package dfgg.presentation.dto;
 
+import dfgg.catalog.language.Language;
 import dfgg.domain.aram.Augment;
 import dfgg.domain.aram.RankedAugment;
-import dfgg.domain.language.Language;
 import java.util.Locale;
 
 /**

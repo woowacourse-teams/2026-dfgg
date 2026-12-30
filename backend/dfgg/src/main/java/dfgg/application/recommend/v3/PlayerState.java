@@ -1,6 +1,6 @@
 package dfgg.application.recommend.v3;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import java.util.List;
 
 /**

@@ -1,9 +1,9 @@
 package dfgg.presentation.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.match.GameQueue;
-import dfgg.presentation.dto.ChampionDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;

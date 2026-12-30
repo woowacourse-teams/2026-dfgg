@@ -1,7 +1,7 @@
 package dfgg.presentation;
 
 import dfgg.application.counter.CounterService;
-import dfgg.domain.language.Language;
+import dfgg.catalog.language.Language;
 import dfgg.presentation.dto.request.CounterRequest;
 import dfgg.presentation.dto.response.CounterResponse;
 import jakarta.validation.Valid;

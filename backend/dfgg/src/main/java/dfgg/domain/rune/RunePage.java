@@ -1,5 +1,7 @@
 package dfgg.domain.rune;
 
+import dfgg.catalog.rune.RunePath;
+import dfgg.catalog.rune.StatShards;
 import java.util.List;
 
 /**

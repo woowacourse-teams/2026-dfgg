@@ -6,7 +6,7 @@ import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.generator.SelfSynergyBackoffLevel;
 import dfgg.application.recommend.v3.generator.SelfSynergyCandidateGenerator;
 import dfgg.application.utils.WilsonScoreCalculator;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.itemstats.ChampionItemRollupRepository;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
 import dfgg.domain.itemstats.ItemStatsAggregationQueries;

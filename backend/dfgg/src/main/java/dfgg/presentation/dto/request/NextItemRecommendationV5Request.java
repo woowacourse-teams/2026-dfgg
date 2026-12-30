@@ -2,7 +2,7 @@ package dfgg.presentation.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import dfgg.application.recommend.v3.ReportedGameState;
-import dfgg.presentation.dto.ChampionDto;
+import dfgg.catalog.champion.ChampionDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;

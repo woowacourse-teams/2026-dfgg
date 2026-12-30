@@ -11,13 +11,13 @@ import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionRepository;
 import dfgg.domain.aram.Augment;
 import dfgg.domain.aram.AugmentRarity;
 import dfgg.domain.aram.AugmentRepository;
 import dfgg.domain.aram.ChampionAugment;
 import dfgg.domain.aram.ChampionAugmentRepository;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionRepository;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;

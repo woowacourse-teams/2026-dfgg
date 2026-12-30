@@ -1,12 +1,12 @@
 package dfgg.application.mining;
 
 import dfgg.application.embedding.WindowFactory;
+import dfgg.catalog.item.Item;
 import dfgg.domain.embedding.BuildContext;
 import dfgg.domain.embedding.ContentContext;
 import dfgg.domain.embedding.CounterTeamContext;
 import dfgg.domain.embedding.TeamComposition;
 import dfgg.domain.embedding.Window;
-import dfgg.domain.item.Item;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

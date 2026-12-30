@@ -2,6 +2,7 @@ package dfgg.presentation.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dfgg.catalog.champion.ChampionDto;
 import dfgg.presentation.dto.request.NextItemRecommendationV4Request;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -267,7 +268,7 @@ class NextItemRecommendationV4RequestTest {
         var request = request(body);
 
         // when
-        var resolved = request.withMyPosition(dfgg.domain.champion.ChampionPosition.JUNGLE);
+        var resolved = request.withMyPosition(dfgg.catalog.champion.ChampionPosition.JUNGLE);
 
         // then
         assertThat(request.isMyPositionUnknown()).isTrue();

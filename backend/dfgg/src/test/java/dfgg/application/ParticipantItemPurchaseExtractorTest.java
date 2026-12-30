@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.application.match.ParticipantItemEventExtractor;
 import dfgg.application.match.ParticipantItemPurchaseExtractor;
-import dfgg.domain.match.ItemPurchaseType;
+import dfgg.catalog.item.ItemPurchaseType;
 import dfgg.domain.match.NormalizedMatchParticipantItemEvent;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

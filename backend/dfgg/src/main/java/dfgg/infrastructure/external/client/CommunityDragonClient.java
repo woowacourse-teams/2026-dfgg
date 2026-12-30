@@ -2,8 +2,8 @@ package dfgg.infrastructure.external.client;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dfgg.catalog.language.Language;
 import dfgg.common.exception.AugmentDataRejectedException;
-import dfgg.domain.language.Language;
 import dfgg.infrastructure.external.dto.CherryAugment;
 import dfgg.infrastructure.external.dto.CommunityDragonAugments;
 import dfgg.infrastructure.external.dto.CommunityDragonDescriptions;

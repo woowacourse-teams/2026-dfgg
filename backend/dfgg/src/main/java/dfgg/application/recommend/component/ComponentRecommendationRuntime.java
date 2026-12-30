@@ -1,6 +1,6 @@
 package dfgg.application.recommend.component;
 
-import dfgg.infrastructure.external.dto.ItemResponse;
+import dfgg.catalog.datadragon.ItemResponse;
 import java.util.List;
 import java.util.Objects;
 

@@ -1,7 +1,7 @@
 package dfgg.presentation.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import dfgg.domain.language.Language;
+import dfgg.catalog.language.Language;
 import dfgg.infrastructure.image.AugmentTitleStyle;
 import dfgg.presentation.dto.AugmentTitleDto;
 import java.nio.charset.StandardCharsets;

@@ -2,7 +2,7 @@ package dfgg.application.rune;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.domain.match.PatchVersion;
+import dfgg.catalog.patch.PatchVersion;
 import dfgg.domain.match.RawMatch;
 import dfgg.domain.match.RawMatchRepository;
 import dfgg.domain.rune.NormalizedMatchParticipantRune;

@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.champion.ChampionService;
 import dfgg.application.recommend.MultiBuildRecommendationService;
 import dfgg.application.recommend.NextItemRecommendationService;
 import dfgg.application.recommend.NextItemRecommendationV4Service;
@@ -17,18 +16,19 @@ import dfgg.application.recommend.RecommendationService;
 import dfgg.application.recommend.component.ComponentPurchaseBundleMapper;
 import dfgg.application.recommend.component.ComponentRecommendationRuntime;
 import dfgg.application.recommend.context.CompositionFeatureCalculator;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.champion.ChampionService;
+import dfgg.catalog.champion.ChampionTag;
+import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
+import dfgg.catalog.image.ImageUrls;
+import dfgg.catalog.item.ItemInventory;
 import dfgg.common.handler.GlobalExceptionHandler;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.champion.ChampionTag;
-import dfgg.domain.image.ImageUrls;
 import dfgg.domain.match.BuildPathResolver;
-import dfgg.domain.match.ItemInventory;
 import dfgg.infrastructure.config.ComponentLtrConfiguration;
 import dfgg.infrastructure.config.ComponentRuntimeConfiguration;
-import dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog;
 import dfgg.presentation.RecommendationController;
-import dfgg.presentation.dto.ChampionDto;
 import dfgg.presentation.dto.RecommendedItemDto;
 import dfgg.presentation.dto.request.InventoryItemRequest;
 import dfgg.presentation.dto.request.NextItemRecommendationV4Request;
@@ -95,7 +95,7 @@ class ComponentV4ServingSmokeTest {
                             dfgg.application.recommend.ServingPatchFixture.fixed(patch),
                             dfgg.application.recommend.situational.SituationalComponentRuntime.disabled(),
                             new dfgg.application.recommend.situational.SituationalItemMapper(new ImageUrls("smoke-test", "ap-northeast-2", patch),
-                                    new dfgg.domain.item.trait.ItemTraitCatalog()),
+                                    new dfgg.catalog.item.trait.ItemTraitCatalog()),
                             new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
                     var mvc = MockMvcBuilders.standaloneSetup(new RecommendationController(
                             mock(RecommendationService.class), mock(MultiBuildRecommendationService.class), core, service))

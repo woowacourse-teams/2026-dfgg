@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.RecommendationQuery;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.itemstats.ItemStatsAggregationQueries;
 import java.util.List;
 import dfgg.infrastructure.config.TierScopeConfiguration;

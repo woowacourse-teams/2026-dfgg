@@ -3,8 +3,8 @@ package dfgg.application.recommend.v3.feature;
 import dfgg.application.recommend.v3.CandidateUnion;
 import dfgg.application.recommend.v3.ItemCandidate;
 import dfgg.application.recommend.v3.RecommendationQuery;
-import dfgg.domain.item.Item;
-import dfgg.domain.item.ItemRepository;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

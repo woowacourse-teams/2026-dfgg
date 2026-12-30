@@ -6,10 +6,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemInventory;
 import dfgg.domain.match.BuildPathResolver;
-import dfgg.domain.match.ItemInventory;
-import dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog;
-import dfgg.infrastructure.external.dto.ItemResponse;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

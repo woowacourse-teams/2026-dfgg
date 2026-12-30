@@ -1,7 +1,7 @@
 package dfgg.presentation;
 
 import dfgg.application.rune.RuneRecommendationService;
-import dfgg.domain.language.Language;
+import dfgg.catalog.language.Language;
 import dfgg.presentation.dto.request.RuneRecommendationRequest;
 import dfgg.presentation.dto.response.RuneRecommendationResponse;
 import jakarta.validation.Valid;

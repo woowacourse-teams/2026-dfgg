@@ -1,5 +1,6 @@
 package dfgg.presentation.dto;
 
+import dfgg.catalog.champion.ChampionRefDto;
 import java.util.List;
 
 /**

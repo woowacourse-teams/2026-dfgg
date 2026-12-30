@@ -3,7 +3,7 @@ package dfgg.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dfgg.application.match.PurchaseCostEstimator;
-import dfgg.infrastructure.external.dto.ItemData;
+import dfgg.catalog.datadragon.ItemData;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

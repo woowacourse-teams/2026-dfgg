@@ -1,13 +1,13 @@
 package dfgg.application.mining;
 
 import dfgg.application.embedding.ChampionItemEmbeddingTrainer;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemRepository;
 import dfgg.domain.embedding.Embedding;
 import dfgg.domain.embedding.EmbeddingEntityType;
 import dfgg.domain.embedding.EmbeddingRepository;
 import dfgg.domain.embedding.TrainingConfig;
 import dfgg.domain.embedding.Window;
-import dfgg.domain.item.Item;
-import dfgg.domain.item.ItemRepository;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import jakarta.persistence.EntityManager;

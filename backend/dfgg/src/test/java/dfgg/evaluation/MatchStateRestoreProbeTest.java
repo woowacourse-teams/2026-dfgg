@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.item.ItemService;
 import dfgg.application.match.MatchStateTimelineReader;
+import dfgg.catalog.item.ItemService;
 import dfgg.domain.match.MatchStateTimeline;
 import dfgg.domain.match.RawMatchTimeline;
 import dfgg.domain.match.RawMatchTimelineRepository;

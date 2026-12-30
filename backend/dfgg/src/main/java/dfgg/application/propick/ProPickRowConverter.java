@@ -1,7 +1,7 @@
 package dfgg.application.propick;
 
-import dfgg.domain.catalog.EnglishNameIndex;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.language.EnglishNameIndex;
 import dfgg.domain.propick.ProPickItem;
 import dfgg.domain.propick.ProPickRune;
 import dfgg.domain.propick.ProPickSide;

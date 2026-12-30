@@ -2,11 +2,11 @@ package dfgg.application.recommend.situational;
 
 import static org.assertj.core.api.Assertions.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.domain.match.ItemInventory;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemInventory;
 import dfgg.domain.match.SituationalComponentLookup;
 import dfgg.domain.match.SituationalComponentPolicy.Effect;
 import dfgg.domain.match.SituationalThresholds;
-import dfgg.infrastructure.external.dto.ItemResponse;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

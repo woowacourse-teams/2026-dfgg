@@ -8,14 +8,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.item.ItemPurchaseTypeClassifier;
-import dfgg.application.item.ItemPurchaseTypeMapService;
 import dfgg.application.match.ParticipantItemEventExtractor;
 import dfgg.application.match.ParticipantItemPurchaseExtractor;
-import dfgg.domain.match.ItemPurchaseType;
+import dfgg.catalog.datadragon.DataDragonClient;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemPurchaseType;
+import dfgg.catalog.item.ItemPurchaseTypeClassifier;
+import dfgg.catalog.item.ItemPurchaseTypeMapService;
 import dfgg.domain.match.NormalizedMatchParticipantItemEvent;
-import dfgg.infrastructure.external.client.DataDragonClient;
-import dfgg.infrastructure.external.dto.ItemResponse;
 import org.junit.jupiter.api.Test;
 
 class ItemPurchaseTypeMapServiceTest {

@@ -1,6 +1,6 @@
 package dfgg.application.recommend;
 
-import dfgg.domain.champion.ChampionTag;
+import dfgg.catalog.champion.ChampionTag;
 import dfgg.domain.recommendation.BuildCandidate;
 import dfgg.domain.recommendation.SelectedBuildCandidate;
 import java.util.ArrayList;

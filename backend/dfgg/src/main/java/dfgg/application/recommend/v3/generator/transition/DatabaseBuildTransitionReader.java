@@ -1,7 +1,7 @@
 package dfgg.application.recommend.v3.generator.transition;
 
-import dfgg.application.ChampionPositionNormalizer;
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.match.RecentPatchWindow;
 import java.util.Collection;

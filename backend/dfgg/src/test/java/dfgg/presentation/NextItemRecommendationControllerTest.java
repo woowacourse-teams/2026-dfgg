@@ -4,8 +4,8 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.item.ItemRepository;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.item.ItemRepository;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;

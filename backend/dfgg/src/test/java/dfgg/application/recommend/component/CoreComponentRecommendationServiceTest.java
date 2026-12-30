@@ -7,11 +7,11 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import dfgg.application.recommend.NextItemRecommendationService;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.language.Language;
-import dfgg.domain.match.ItemInventory;
-import dfgg.infrastructure.external.dto.ItemResponse;
-import dfgg.presentation.dto.ChampionDto;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.language.Language;
 import dfgg.presentation.dto.RecommendedItemDto;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import dfgg.presentation.dto.response.NextItemRecommendationResponse;
@@ -23,8 +23,8 @@ class CoreComponentRecommendationServiceTest {
     @Test
     void existing_core_top_five_are_connected_in_order_without_replacing_failed_targets() {
         var core = mock(NextItemRecommendationService.class);
-        var champions = mock(dfgg.application.champion.ChampionService.class);
-        var champion = mock(dfgg.domain.champion.Champion.class);
+        var champions = mock(dfgg.catalog.champion.ChampionService.class);
+        var champion = mock(dfgg.catalog.champion.Champion.class);
         when(champion.getChampionId()).thenReturn(86L);
         when(champions.findChampionByName("Garen")).thenReturn(champion);
         var compositions = mock(dfgg.application.recommend.context.CompositionFeatureCalculator.class);

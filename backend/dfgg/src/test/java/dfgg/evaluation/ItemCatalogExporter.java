@@ -1,7 +1,7 @@
 package dfgg.evaluation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.domain.item.Item;
+import dfgg.catalog.item.Item;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

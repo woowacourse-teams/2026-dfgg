@@ -2,10 +2,10 @@ package dfgg.application.recommend.component;
 
 import dfgg.application.recommend.context.CompositionFeatures;
 import dfgg.application.recommend.v3.ranker.GradientBoostedTrees;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.item.PurchaseItemCatalog;
 import dfgg.domain.match.ComponentCandidateGenerator;
-import dfgg.domain.match.ItemInventory;
-import dfgg.domain.match.PurchaseItemCatalog;
-import dfgg.infrastructure.external.dto.ItemResponse;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

@@ -2,8 +2,8 @@ package dfgg.domain.aram;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dfgg.catalog.language.Language;
 import dfgg.domain.aram.CalculationPart.LevelRange;
-import dfgg.domain.language.Language;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

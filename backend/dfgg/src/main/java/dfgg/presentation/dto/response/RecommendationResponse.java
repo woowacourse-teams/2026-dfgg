@@ -1,6 +1,6 @@
 package dfgg.presentation.dto.response;
 
-import dfgg.presentation.dto.ItemDto;
+import dfgg.catalog.item.ItemDto;
 
 import java.util.List;
 

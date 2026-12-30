@@ -1,7 +1,7 @@
 package dfgg.application.recommend;
 
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.item.Item;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.item.Item;
 import dfgg.domain.stats.ChampionBuildStats;
 import java.util.ArrayList;
 import java.util.Comparator;

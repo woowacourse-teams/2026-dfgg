@@ -2,9 +2,9 @@ package dfgg.infrastructure.external.dto;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
+import dfgg.catalog.language.Language;
 import dfgg.common.exception.AugmentDataRejectedException;
 import dfgg.domain.aram.AugmentDescriptionTemplate;
-import dfgg.domain.language.Language;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Locale;

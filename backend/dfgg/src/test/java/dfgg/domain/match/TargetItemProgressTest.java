@@ -3,6 +3,9 @@ package dfgg.domain.match;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.item.PurchaseCatalogItem;
+import dfgg.catalog.item.PurchaseItemCatalog;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

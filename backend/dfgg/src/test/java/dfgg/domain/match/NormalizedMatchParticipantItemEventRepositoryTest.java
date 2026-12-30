@@ -2,6 +2,7 @@ package dfgg.domain.match;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dfgg.catalog.item.ItemPurchaseType;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.ArrayList;

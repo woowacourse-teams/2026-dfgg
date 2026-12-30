@@ -2,10 +2,10 @@ package dfgg.application.recommend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.champion.ChampionTag;
-import dfgg.domain.item.Item;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionTag;
+import dfgg.catalog.item.Item;
 import dfgg.domain.stats.ChampionBuildStats;
 import java.util.List;
 import java.util.Map;

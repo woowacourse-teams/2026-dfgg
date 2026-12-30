@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.application.match.ParticipantItemEventExtractor;
 import dfgg.application.match.PurchaseInventoryReconstructor;
 import dfgg.application.match.PurchaseMaterialLinker;
-import dfgg.domain.match.ItemInventory;
+import dfgg.catalog.item.ItemInventory;
 import dfgg.domain.match.ParticipantItemEvent;
 import java.util.List;
 import org.junit.jupiter.api.Test;

@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.common.exception.InvalidDfScoreRequestException;
-import dfgg.domain.champion.ChampionPosition;
 import dfgg.domain.score.DfScore;
 import dfgg.domain.score.GameDuration;
 import dfgg.domain.score.ScoringParticipant;

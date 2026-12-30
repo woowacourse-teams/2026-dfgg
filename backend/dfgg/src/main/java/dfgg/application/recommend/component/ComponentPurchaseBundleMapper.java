@@ -1,7 +1,7 @@
 package dfgg.application.recommend.component;
 
-import dfgg.domain.image.ImageUrls;
-import dfgg.infrastructure.external.dto.ItemResponse;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.image.ImageUrls;
 import dfgg.presentation.dto.PurchaseBundleDto;
 import dfgg.presentation.dto.PurchaseItemDto;
 import java.util.Map;

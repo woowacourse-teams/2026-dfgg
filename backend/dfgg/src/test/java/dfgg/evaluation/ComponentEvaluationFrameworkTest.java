@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.ChampionPositionNormalizer;
-import dfgg.application.champion.ChampionService;
 import dfgg.application.match.ParticipantItemPurchaseBundle;
 import dfgg.application.match.ParticipantItemPurchaseSnapshot;
 import dfgg.application.match.ParticipantItemPurchaseSnapshotService;
@@ -14,14 +12,16 @@ import dfgg.application.recommend.component.ComponentRecommendationService;
 import dfgg.application.recommend.component.CoreComponentRecommendationService;
 import dfgg.application.recommend.component.ScoredPurchase;
 import dfgg.application.recommend.context.CompositionFeatureCalculator;
-import dfgg.domain.match.ItemInventory;
-import dfgg.domain.match.ItemPurchaseType;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
+import dfgg.catalog.champion.ChampionService;
+import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.item.ItemPurchaseType;
+import dfgg.domain.match.ComponentPolicyLookup;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
-import dfgg.domain.match.ComponentPolicyLookup;
-import dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog;
-import dfgg.infrastructure.external.dto.ItemResponse;
-import dfgg.presentation.dto.ChampionDto;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -181,7 +181,7 @@ class ComponentEvaluationFrameworkTest {
         for (int id : purchase.candidate().purchaseOrder()) {
             if (purchase.candidateSource() == dfgg.domain.match.ComponentCandidateGenerator.Source.TARGET_PATH) {
                 assertThat(matcher.remainingPath(catalog.find(target).orElseThrow(), after).stream()
-                        .map(dfgg.domain.match.PurchaseCatalogItem::id)).as("이미 채워진 레시피 위치를 중복 구매하지 않는다").contains(id);
+                        .map(dfgg.catalog.item.PurchaseCatalogItem::id)).as("이미 채워진 레시피 위치를 중복 구매하지 않는다").contains(id);
             }
             var step = resolver.singlePurchase(id, after, Long.MAX_VALUE);
             assertThat(step).isNotNull();

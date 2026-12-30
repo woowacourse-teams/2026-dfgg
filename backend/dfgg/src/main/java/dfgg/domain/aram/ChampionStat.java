@@ -1,6 +1,6 @@
 package dfgg.domain.aram;
 
-import dfgg.domain.language.Language;
+import dfgg.catalog.language.Language;
 import java.util.Arrays;
 import java.util.Optional;
 

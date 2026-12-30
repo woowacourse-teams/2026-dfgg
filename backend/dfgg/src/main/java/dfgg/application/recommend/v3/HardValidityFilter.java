@@ -1,7 +1,7 @@
 package dfgg.application.recommend.v3;
 
-import dfgg.domain.item.Item;
-import dfgg.domain.item.ItemExclusionGroups;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemExclusionGroups;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

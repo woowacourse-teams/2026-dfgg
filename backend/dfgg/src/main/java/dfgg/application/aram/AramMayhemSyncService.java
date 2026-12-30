@@ -1,10 +1,10 @@
 package dfgg.application.aram;
 
+import dfgg.catalog.patch.PatchVersion;
 import dfgg.common.exception.AugmentDataRejectedException;
 import dfgg.domain.aram.AugmentCatalog;
 import dfgg.domain.aram.AugmentRepository;
 import dfgg.domain.aram.ChampionAugment;
-import dfgg.domain.match.PatchVersion;
 import dfgg.infrastructure.external.client.AramhexClient;
 import dfgg.infrastructure.external.dto.AramhexPatchData;
 import java.util.List;

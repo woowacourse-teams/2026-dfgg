@@ -1,5 +1,7 @@
 package dfgg.domain.match;
 
+import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.item.PurchaseItemCatalog;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
