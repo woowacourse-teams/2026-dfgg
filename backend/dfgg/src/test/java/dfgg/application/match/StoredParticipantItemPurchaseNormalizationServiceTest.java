@@ -9,13 +9,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.item.ItemPurchaseTypeClassifier;
-import dfgg.domain.match.ItemPurchaseType;
+import dfgg.catalog.datadragon.DataDragonClient;
+import dfgg.catalog.datadragon.ItemData;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemPurchaseType;
+import dfgg.catalog.item.ItemPurchaseTypeClassifier;
 import dfgg.domain.match.RawMatch;
 import dfgg.domain.match.RawMatchRepository;
-import dfgg.infrastructure.external.client.DataDragonClient;
-import dfgg.infrastructure.external.dto.ItemData;
-import dfgg.infrastructure.external.dto.ItemResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

@@ -1,7 +1,7 @@
 package dfgg.application.stats;
 
-import dfgg.application.item.ItemService;
 import dfgg.application.match.MatchNormalizationService;
+import dfgg.catalog.item.ItemService;
 import dfgg.domain.match.NormalizedMatch;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;

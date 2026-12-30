@@ -1,5 +1,9 @@
 package dfgg.application.aram;
 
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.image.ImageUrls;
+import dfgg.catalog.language.Language;
+import dfgg.catalog.patch.PatchVersion;
 import dfgg.common.exception.AugmentDataUnavailableException;
 import dfgg.common.exception.ChampionNotFoundException;
 import dfgg.domain.aram.Augment;
@@ -7,10 +11,6 @@ import dfgg.domain.aram.AugmentNameLookup;
 import dfgg.domain.aram.AugmentRepository;
 import dfgg.domain.aram.ChampionAugmentRanking;
 import dfgg.domain.aram.ChampionAugmentRepository;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.image.ImageUrls;
-import dfgg.domain.language.Language;
-import dfgg.domain.match.PatchVersion;
 import dfgg.presentation.dto.AugmentPickRateDto;
 import dfgg.presentation.dto.response.AugmentLookupResponse;
 import dfgg.presentation.dto.response.ChampionAugmentsResponse;

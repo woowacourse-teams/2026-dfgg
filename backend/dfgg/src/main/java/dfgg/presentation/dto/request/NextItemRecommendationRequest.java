@@ -1,8 +1,8 @@
 package dfgg.presentation.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.presentation.dto.ChampionDto;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionPosition;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;

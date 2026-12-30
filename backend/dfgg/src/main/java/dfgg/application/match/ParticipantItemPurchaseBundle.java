@@ -1,6 +1,6 @@
 package dfgg.application.match;
 
-import dfgg.domain.match.ItemInventory;
+import dfgg.catalog.item.ItemInventory;
 import dfgg.domain.match.ParticipantItemEvent;
 import java.util.EnumSet;
 import java.util.HashMap;

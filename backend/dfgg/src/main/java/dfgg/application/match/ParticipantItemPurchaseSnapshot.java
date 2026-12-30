@@ -1,8 +1,8 @@
 package dfgg.application.match;
 
-import dfgg.domain.match.ItemInventory;
-import dfgg.domain.match.ParticipantItemEvent;
+import dfgg.catalog.item.ItemInventory;
 import dfgg.domain.match.NormalizedMatchParticipantItemEvent;
+import dfgg.domain.match.ParticipantItemEvent;
 
 /** 학습 후보를 만들기 전, 정규화된 구매와 구매 직전 상태를 연결한 결과다. */
 public record ParticipantItemPurchaseSnapshot(

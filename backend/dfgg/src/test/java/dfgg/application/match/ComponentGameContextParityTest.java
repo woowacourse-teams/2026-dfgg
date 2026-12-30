@@ -10,11 +10,17 @@ import dfgg.application.recommend.context.*;
 import dfgg.application.recommend.v3.RecommendationQuery;
 import dfgg.application.recommend.v3.feature.*;
 import dfgg.application.recommend.v3.ranker.GradientBoostedTrees;
-import dfgg.application.champion.ChampionService;
-import dfgg.domain.champion.*;
-import dfgg.domain.language.Language;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.champion.ChampionService;
+import dfgg.catalog.champion.ChampionTag;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.item.ItemPurchaseType;
+import dfgg.catalog.language.Language;
 import dfgg.domain.match.*;
-import dfgg.infrastructure.external.dto.ItemResponse;
 import dfgg.presentation.dto.*;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import dfgg.presentation.dto.response.NextItemRecommendationResponse;
@@ -44,7 +50,7 @@ class ComponentGameContextParityTest {
         var query = new RecommendationQuery(1L, ChampionPosition.TOP, List.of(), List.of(2L),
                 List.of(3L, 4L, 999L), null, "16.18", Set.of());
         var coreVector = FeatureVector.empty();
-        new QueryFeatureExtractor(calculator, mock(dfgg.domain.item.ItemRepository.class)).extract(query, coreVector);
+        new QueryFeatureExtractor(calculator, mock(dfgg.catalog.item.ItemRepository.class)).extract(query, coreVector);
         for (int i = 0; i < 9; i++) {
             assertThat(coreVector.get(FeatureName.valueOf(CompositionFeatures.FEATURE_NAMES.get(i).toUpperCase(Locale.ROOT))))
                     .isEqualTo(composition.values().get(i));

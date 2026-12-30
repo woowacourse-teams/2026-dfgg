@@ -3,7 +3,7 @@ package dfgg.infrastructure.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.propick.ProPick;
 import dfgg.domain.propick.ProPickItem;
 import dfgg.domain.propick.ProPickRepository;

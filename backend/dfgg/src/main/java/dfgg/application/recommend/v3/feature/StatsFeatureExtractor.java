@@ -1,18 +1,18 @@
 package dfgg.application.recommend.v3.feature;
 
 import dfgg.application.recommend.v3.RecommendationQuery;
+import dfgg.application.recommend.v3.generator.ChampionBaseline;
+import dfgg.application.recommend.v3.generator.ChampionBaselineReader;
 import dfgg.application.recommend.v3.generator.PairLift;
 import dfgg.application.recommend.v3.generator.PairLiftCalculator;
 import dfgg.application.recommend.v3.generator.PairScoreAggregate;
-import dfgg.application.recommend.v3.generator.ChampionBaseline;
-import dfgg.application.recommend.v3.generator.ChampionBaselineReader;
 import dfgg.application.recommend.v3.generator.PairSynergyRetriever;
+import dfgg.catalog.patch.PatchVersion;
 import dfgg.domain.itemstats.ChampionPairItemStats;
 import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
 import dfgg.domain.itemstats.ItemMetaStats;
 import dfgg.domain.itemstats.ItemMetaStatsRepository;
 import dfgg.domain.itemstats.PairRelation;
-import dfgg.domain.match.PatchVersion;
 
 import java.util.Comparator;
 import java.util.HashMap;

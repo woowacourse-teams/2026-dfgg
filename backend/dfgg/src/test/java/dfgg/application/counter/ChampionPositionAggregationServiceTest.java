@@ -3,7 +3,7 @@ package dfgg.application.counter;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.counter.ChampionPositionStats;
 import dfgg.domain.counter.ChampionPositionStatsRepository;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;

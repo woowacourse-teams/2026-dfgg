@@ -1,7 +1,7 @@
 package dfgg.application.recommend.v3.explanation;
 
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionRepository;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionRepository;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;

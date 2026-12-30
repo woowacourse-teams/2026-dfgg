@@ -1,13 +1,13 @@
 package dfgg.application.propick;
 
-import dfgg.domain.catalog.EnglishNameIndex;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.item.ItemRepository;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.item.ItemRepository;
+import dfgg.catalog.language.EnglishNameIndex;
+import dfgg.catalog.rune.RuneRepository;
+import dfgg.catalog.spell.SummonerSpellRepository;
 import dfgg.domain.propick.ProLeagues;
 import dfgg.domain.propick.ProPlayer;
 import dfgg.domain.propick.ProTournament;
-import dfgg.domain.rune.RuneRepository;
-import dfgg.domain.spell.SummonerSpellRepository;
 import dfgg.infrastructure.config.ProPickProperties;
 import dfgg.infrastructure.external.client.LeaguepediaClient;
 import dfgg.infrastructure.external.client.LeaguepediaException;

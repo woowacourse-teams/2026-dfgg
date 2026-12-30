@@ -1,14 +1,14 @@
 package dfgg.application.recommend.v3.feature;
 
+import dfgg.application.recommend.context.CompositionFeatureCalculator;
+import dfgg.application.recommend.context.CompositionFeatures;
 import dfgg.application.recommend.v3.GameSituation;
 import dfgg.application.recommend.v3.PlayerState;
 import dfgg.application.recommend.v3.RecommendationQuery;
-import dfgg.application.recommend.context.CompositionFeatureCalculator;
-import dfgg.application.recommend.context.CompositionFeatures;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.champion.ChampionTag;
-import dfgg.domain.item.Item;
-import dfgg.domain.item.ItemRepository;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionTag;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemRepository;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;

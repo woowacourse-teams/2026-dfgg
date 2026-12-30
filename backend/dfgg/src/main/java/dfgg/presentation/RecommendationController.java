@@ -4,7 +4,7 @@ import dfgg.application.recommend.MultiBuildRecommendationService;
 import dfgg.application.recommend.NextItemRecommendationService;
 import dfgg.application.recommend.NextItemRecommendationV4Service;
 import dfgg.application.recommend.RecommendationService;
-import dfgg.domain.language.Language;
+import dfgg.catalog.language.Language;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import dfgg.presentation.dto.request.NextItemRecommendationV4Request;
 import dfgg.presentation.dto.request.NextItemRecommendationV5Request;

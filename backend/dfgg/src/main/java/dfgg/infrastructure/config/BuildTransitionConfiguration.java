@@ -1,9 +1,7 @@
 package dfgg.infrastructure.config;
 
-import dfgg.application.ChampionPositionNormalizer;
 import dfgg.application.dataversion.DataVersionQueries;
 import dfgg.application.dataversion.ServingDataVersion;
-import dfgg.application.item.ItemService;
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
 import dfgg.application.recommend.v3.generator.transition.AggregatedBuildTransitionReader;
 import dfgg.application.recommend.v3.generator.transition.BuildCacheWarmer;
@@ -11,6 +9,8 @@ import dfgg.application.recommend.v3.generator.transition.BuildCacheWarmer.Warmu
 import dfgg.application.recommend.v3.generator.transition.BuildTransitionReader;
 import dfgg.application.recommend.v3.generator.transition.CachingBuildTransitionReader;
 import dfgg.application.recommend.v3.generator.transition.DatabaseBuildTransitionReader;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
+import dfgg.catalog.item.ItemService;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.infrastructure.dataversion.DataVersionListener;

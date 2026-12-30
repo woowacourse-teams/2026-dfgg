@@ -1,12 +1,12 @@
 package dfgg.application.recommend.component;
 
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
+import dfgg.catalog.datadragon.ItemData;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.PurchaseItemCatalog;
 import dfgg.domain.match.BuildPathResolver;
-import dfgg.application.ChampionPositionNormalizer;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.match.PurchaseItemCatalog;
 import dfgg.domain.match.TargetItemProgress;
-import dfgg.infrastructure.external.dto.ItemData;
-import dfgg.infrastructure.external.dto.ItemResponse;
 import java.util.List;
 import dfgg.application.recommend.context.CompositionFeatures;
 import java.util.Map;
@@ -47,7 +47,7 @@ public record ComponentCandidateFeatures(Map<Integer, Integer> itemQuantities, L
             PURCHASE_FEATURE_NAMES, CompositionFeatures.FEATURE_NAMES, POLICY_FEATURE_NAMES)
             .flatMap(List::stream).toList();
 
-    public static ComponentCandidateFeatures calculate(dfgg.domain.match.ItemInventory before,
+    public static ComponentCandidateFeatures calculate(dfgg.catalog.item.ItemInventory before,
             dfgg.domain.match.ComponentCandidateGenerator.Candidate candidate, int targetItemId,
             PurchaseItemCatalog catalog, ItemResponse response, long gameTimeMs, String position, CompositionFeatures composition) {
         var base = calculate(before, candidate.bundle(), targetItemId, catalog, response, gameTimeMs, position, composition);
@@ -57,7 +57,7 @@ public record ComponentCandidateFeatures(Map<Integer, Integer> itemQuantities, L
     }
 
     /** 학습과 추론에 같은 계산을 사용한다. Gold 추정치·미래 구매 정보는 입력받지 않는다. */
-    public static ComponentCandidateFeatures calculate(dfgg.domain.match.ItemInventory before,
+    public static ComponentCandidateFeatures calculate(dfgg.catalog.item.ItemInventory before,
             BuildPathResolver.PurchaseBundle candidate, int targetItemId, PurchaseItemCatalog catalog, ItemResponse response, long gameTimeMs, String position, CompositionFeatures composition) {
         if (gameTimeMs < 0) throw new IllegalArgumentException("게임 시간은 음수일 수 없습니다.");
         var after = candidate.inventoryAfter();
@@ -93,7 +93,7 @@ public record ComponentCandidateFeatures(Map<Integer, Integer> itemQuantities, L
         }
         vector.add(flag(normalizedPosition.isEmpty()));
         // 현재 보유 아이템의 기본 능력치 합. 챔피언 기본 능력치·패시브는 포함하지 않는다.
-        for (String stat : STAT_KEYS) vector.add(statDelta(dfgg.domain.match.ItemInventory.empty(), before, response, stat));
+        for (String stat : STAT_KEYS) vector.add(statDelta(dfgg.catalog.item.ItemInventory.empty(), before, response, stat));
         var progress = new TargetItemProgress(catalog);
         var previous = progress.measure(targetItemId, before);
         var current = progress.measure(targetItemId, after);
@@ -109,8 +109,8 @@ public record ComponentCandidateFeatures(Map<Integer, Integer> itemQuantities, L
                 after.quantities(), vector);
     }
 
-    private static double statDelta(dfgg.domain.match.ItemInventory before,
-            dfgg.domain.match.ItemInventory after, ItemResponse response, String stat) {
+    private static double statDelta(dfgg.catalog.item.ItemInventory before,
+            dfgg.catalog.item.ItemInventory after, ItemResponse response, String stat) {
         // 그대로 보유한 아이템은 먼저 상쇄한다. 전체 합끼리 빼면 무관한 능력치에 반올림 오차가 남는다.
         var changedIds = new java.util.TreeSet<>(before.quantities().keySet());
         changedIds.addAll(after.quantities().keySet());

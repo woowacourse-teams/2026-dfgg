@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dfgg.domain.champion.ChampionTag;
+import dfgg.catalog.champion.ChampionTag;
 import dfgg.domain.recommendation.BuildCandidate;
 import dfgg.domain.recommendation.BuildDirection;
 import dfgg.domain.recommendation.CoreBuildCluster;

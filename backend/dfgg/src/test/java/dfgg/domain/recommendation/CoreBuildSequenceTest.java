@@ -2,7 +2,7 @@ package dfgg.domain.recommendation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.domain.item.Item;
+import dfgg.catalog.item.Item;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;

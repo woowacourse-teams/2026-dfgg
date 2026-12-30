@@ -10,26 +10,26 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dfgg.application.champion.ChampionService;
-import dfgg.domain.language.Language;
-import dfgg.application.item.ItemService;
 import dfgg.application.recommend.v3.CandidateGenerator;
 import dfgg.application.recommend.v3.CandidateSource;
 import dfgg.application.recommend.v3.CandidateUnion;
 import dfgg.application.recommend.v3.GeneratorResult;
 import dfgg.application.recommend.v3.HardValidityFilter;
 import dfgg.application.recommend.v3.RecommendationQuery;
-import dfgg.application.recommend.v3.feature.FeatureVector;
-import dfgg.application.recommend.v3.ranker.RankedCandidate;
 import dfgg.application.recommend.v3.ScoredItem;
+import dfgg.application.recommend.v3.feature.FeatureVector;
 import dfgg.application.recommend.v3.ranker.CandidateRanker;
+import dfgg.application.recommend.v3.ranker.RankedCandidate;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.champion.ChampionService;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemExclusionGroups;
+import dfgg.catalog.item.ItemService;
+import dfgg.catalog.language.Language;
 import dfgg.common.exception.InvalidRecommendationRequestException;
 import dfgg.common.exception.NextItemRecommendationNotFoundException;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.item.Item;
-import dfgg.domain.item.ItemExclusionGroups;
-import dfgg.presentation.dto.ChampionDto;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import dfgg.presentation.dto.response.NextItemRecommendationResponse;
 import ch.qos.logback.classic.Level;
@@ -74,7 +74,7 @@ class NextItemRecommendationServiceTest {
         itemService = mock(ItemService.class);
         buildGenerator = mock(CandidateGenerator.class);
         candidateRanker = mock(CandidateRanker.class);
-        championRepository = mock(dfgg.domain.champion.ChampionRepository.class);
+        championRepository = mock(dfgg.catalog.champion.ChampionRepository.class);
         when(itemService.findCoreItemIds()).thenReturn(Set.of(6673, 3031, 6653, 3222, 3050));
 
         when(championService.findChampionByName(any())).thenAnswer(invocation -> {
@@ -92,8 +92,8 @@ class NextItemRecommendationServiceTest {
                 new dfgg.application.recommend.v3.CandidateTopK(20, 20, 20, 30),
                 trivialShapCalculator(),
                 new dfgg.application.recommend.v3.explanation.ChampionDirectory(championRepository),
-                new dfgg.domain.item.trait.ItemTraitCatalog(),
-                new dfgg.domain.image.ImageUrls("test-bucket", "ap-northeast-2", "99.1"),
+                new dfgg.catalog.item.trait.ItemTraitCatalog(),
+                new dfgg.catalog.image.ImageUrls("test-bucket", "ap-northeast-2", "99.1"),
                 ServingPatchFixture.fixed("99.1")
         );
     }

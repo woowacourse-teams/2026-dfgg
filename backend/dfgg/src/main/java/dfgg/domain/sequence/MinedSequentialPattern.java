@@ -1,6 +1,6 @@
 package dfgg.domain.sequence;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.infrastructure.persistence.LongListConverter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;

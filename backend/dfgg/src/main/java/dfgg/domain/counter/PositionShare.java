@@ -1,6 +1,6 @@
 package dfgg.domain.counter;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 
 /**
  * 한 챔피언이 한 라인에 간 비율. {@code rate}는 소수 첫째 자리 %다.

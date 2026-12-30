@@ -1,7 +1,7 @@
 package dfgg.domain.score;
 
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.common.exception.InvalidDfScoreRequestException;
-import dfgg.domain.champion.ChampionPosition;
 
 /**
  * 채점할 참가자 한 명의 원시 값. 포지션·시야 점수·오브젝트 피해는 없을 수 있다 — 칼바람에는 셋 다 없다.

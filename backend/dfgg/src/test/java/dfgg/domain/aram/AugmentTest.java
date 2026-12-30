@@ -2,7 +2,7 @@ package dfgg.domain.aram;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.domain.language.Language;
+import dfgg.catalog.language.Language;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;

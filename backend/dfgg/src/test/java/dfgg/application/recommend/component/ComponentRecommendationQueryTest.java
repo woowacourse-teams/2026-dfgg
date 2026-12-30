@@ -4,8 +4,8 @@ import static dfgg.application.recommend.context.TestCompositions.NO_TAGS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.match.ItemInventory;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.item.ItemInventory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

@@ -2,7 +2,7 @@ package dfgg.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.sequence.MinedSequentialPattern;
 import dfgg.domain.sequence.MinedSequentialPatternRepository;
 import jakarta.persistence.EntityManager;

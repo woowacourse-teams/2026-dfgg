@@ -2,19 +2,19 @@ package dfgg.application.stats;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.item.ItemService;
-import dfgg.application.item.ItemImageService;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.champion.ChampionTag;
-import dfgg.domain.item.Item;
-import dfgg.domain.item.ItemRepository;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.champion.ChampionTag;
+import dfgg.catalog.datadragon.DataDragonClient;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemImageService;
+import dfgg.catalog.item.ItemRepository;
+import dfgg.catalog.item.ItemService;
 import dfgg.domain.match.NormalizedMatch;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.stats.ChampionBuildStats;
 import dfgg.domain.stats.ChampionBuildStatsRepository;
 import dfgg.domain.stats.CompositionStatsSampleRepository;
-import dfgg.infrastructure.external.client.DataDragonClient;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;

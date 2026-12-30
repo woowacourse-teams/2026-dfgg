@@ -10,7 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dfgg.application.item.ItemService;
+import dfgg.catalog.item.ItemService;
 import dfgg.domain.match.NormalizedMatch;
 import dfgg.domain.match.RawMatch;
 import dfgg.domain.match.RawMatchRepository;

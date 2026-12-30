@@ -1,5 +1,9 @@
 package dfgg.domain.match;
 
+import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.item.ItemPurchaseType;
+import dfgg.catalog.item.PurchaseCatalogItem;
+import dfgg.catalog.item.PurchaseItemCatalog;
 import java.util.HashSet;
 import java.util.Set;
 

@@ -1,10 +1,10 @@
 package dfgg.application.recommend.component;
 
 import dfgg.application.recommend.NextItemRecommendationService;
-import dfgg.application.ChampionPositionNormalizer;
-import dfgg.domain.language.Language;
-import dfgg.domain.match.ItemInventory;
-import dfgg.infrastructure.external.dto.ItemResponse;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.language.Language;
 import dfgg.presentation.dto.RecommendedItemDto;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import java.util.ArrayList;
@@ -19,13 +19,13 @@ import org.springframework.stereotype.Service;
 @Lazy // 평가용 연결 서비스는 모델을 기동 실패 격리 구간 밖에서 먼저 로딩하지 않는다.
 @ConditionalOnProperty(name = "recommendation.component-ltr.model-path")
 public class CoreComponentRecommendationService {
-    private final dfgg.application.champion.ChampionService champions;
+    private final dfgg.catalog.champion.ChampionService champions;
     private final NextItemRecommendationService coreRecommendations;
     private final ComponentRecommendationService componentRecommendations;
     private final CompositionFeatureCalculator compositions;
 
     public CoreComponentRecommendationService(NextItemRecommendationService coreRecommendations,
-            ComponentRecommendationService componentRecommendations, dfgg.application.champion.ChampionService champions, CompositionFeatureCalculator compositions) {
+            ComponentRecommendationService componentRecommendations, dfgg.catalog.champion.ChampionService champions, CompositionFeatureCalculator compositions) {
         this.compositions = compositions;
         this.champions = champions;
         this.coreRecommendations = coreRecommendations;

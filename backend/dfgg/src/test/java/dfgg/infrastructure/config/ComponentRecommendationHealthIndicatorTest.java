@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 
 import dfgg.application.recommend.component.ComponentRecommendationRuntime;
 import dfgg.application.recommend.component.ComponentRecommendationService;
-import dfgg.infrastructure.external.dto.ItemResponse;
+import dfgg.catalog.datadragon.ItemResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.health.contributor.Health;

@@ -12,15 +12,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dfgg.catalog.image.S3ImageStorage;
+import dfgg.catalog.language.Language;
 import dfgg.common.exception.AugmentDataRejectedException;
 import dfgg.domain.aram.Augment;
 import dfgg.domain.aram.AugmentCatalog;
-import dfgg.domain.language.Language;
 import dfgg.infrastructure.external.client.CommunityDragonClient;
 import dfgg.infrastructure.external.dto.CherryAugment;
 import dfgg.infrastructure.external.dto.CommunityDragonAugments;
 import dfgg.infrastructure.external.dto.CommunityDragonDescriptions;
-import dfgg.infrastructure.storage.S3ImageStorage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

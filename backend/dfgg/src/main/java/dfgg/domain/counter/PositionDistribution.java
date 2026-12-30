@@ -1,6 +1,6 @@
 package dfgg.domain.counter;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Arrays;

@@ -3,9 +3,9 @@ package dfgg.application.mining;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dfgg.application.ChampionPositionNormalizer;
 import dfgg.application.sequence.PrefixSpanMiner;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.domain.match.NormalizedMatch;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;

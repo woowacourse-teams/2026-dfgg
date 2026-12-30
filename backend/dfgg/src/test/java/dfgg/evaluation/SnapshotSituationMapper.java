@@ -1,9 +1,9 @@
 package dfgg.evaluation;
 
-import dfgg.application.ChampionPositionNormalizer;
 import dfgg.application.recommend.v3.GameSituation;
 import dfgg.application.recommend.v3.MyState;
 import dfgg.application.recommend.v3.PlayerState;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.domain.match.MatchState;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.ParticipantState;

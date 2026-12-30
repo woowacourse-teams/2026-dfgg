@@ -1,14 +1,14 @@
 package dfgg.application.propick;
 
-import dfgg.domain.champion.Champion;
-import dfgg.domain.image.ImageUrls;
-import dfgg.domain.item.Item;
-import dfgg.domain.language.Language;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.image.ImageUrls;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.language.Language;
+import dfgg.catalog.rune.Rune;
+import dfgg.catalog.spell.SummonerSpell;
 import dfgg.domain.propick.ProPick;
 import dfgg.domain.propick.ProPickRune;
 import dfgg.domain.propick.ProPlayer;
-import dfgg.domain.rune.Rune;
-import dfgg.domain.spell.SummonerSpell;
 import dfgg.presentation.dto.response.TodayPickResponse.ChampionResponse;
 import dfgg.presentation.dto.response.TodayPickResponse.EntryResponse;
 import dfgg.presentation.dto.response.TodayPickResponse.PickResponse;

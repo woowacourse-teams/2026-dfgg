@@ -10,11 +10,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dfgg.application.item.ItemService;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.champion.ChampionTag;
-import dfgg.domain.item.Item;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.champion.ChampionTag;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemService;
 import dfgg.domain.match.NormalizedMatch;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.stats.ChampionBuildStatsRepository;

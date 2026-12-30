@@ -1,13 +1,13 @@
 package dfgg.application.recommend.component;
 
 import dfgg.application.recommend.v3.ranker.GradientBoostedTrees;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
+import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemInventory;
 import dfgg.domain.match.ComponentCandidateGenerator;
 import dfgg.domain.match.ComponentPolicyLookup;
-import dfgg.application.ChampionPositionNormalizer;
 import dfgg.domain.match.ComponentTargetPolicy;
-import dfgg.domain.match.ItemInventory;
-import dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog;
-import dfgg.infrastructure.external.dto.ItemResponse;
 import java.util.List;
 import dfgg.application.recommend.context.CompositionFeatures;
 

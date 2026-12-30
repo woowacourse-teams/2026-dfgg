@@ -2,7 +2,7 @@ package dfgg.application.recommend.v3.feature;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.domain.item.Item;
+import dfgg.catalog.item.Item;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;

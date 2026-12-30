@@ -11,8 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import dfgg.application.recommend.MultiBuildRecommendationService;
 import dfgg.application.recommend.NextItemRecommendationService;
 import dfgg.application.recommend.RecommendationService;
-import dfgg.domain.language.Language;
-import dfgg.presentation.dto.ItemDto;
+import dfgg.catalog.item.ItemDto;
+import dfgg.catalog.language.Language;
 import dfgg.presentation.dto.response.BuildOptionResponse;
 import dfgg.presentation.dto.response.MultiBuildRecommendationResponse;
 import dfgg.presentation.dto.response.NextItemRecommendationResponse;

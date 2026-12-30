@@ -2,7 +2,7 @@ package dfgg.application.recommend.v3.explanation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.domain.champion.ChampionRepository;
+import dfgg.catalog.champion.ChampionRepository;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;

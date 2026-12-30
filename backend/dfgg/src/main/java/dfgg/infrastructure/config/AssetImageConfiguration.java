@@ -2,8 +2,11 @@ package dfgg.infrastructure.config;
 
 import dfgg.application.recommend.ServingPatch;
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
-import dfgg.domain.image.ImageUrls;
-import dfgg.infrastructure.storage.IconFolderProbe;
+import dfgg.catalog.image.AssetProperties;
+import dfgg.catalog.image.IconFolderProbe;
+import dfgg.catalog.image.IconVersionResolver;
+import dfgg.catalog.image.ImageUrls;
+import dfgg.catalog.patch.LeagueOfLegendsVersionProperties;
 import java.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

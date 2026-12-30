@@ -6,10 +6,10 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import dfgg.catalog.language.Language;
 import dfgg.common.exception.AugmentDataRejectedException;
 import dfgg.domain.aram.Augment;
 import dfgg.domain.aram.AugmentRarity;
-import dfgg.domain.language.Language;
 import dfgg.infrastructure.external.dto.CommunityDragonAugments;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

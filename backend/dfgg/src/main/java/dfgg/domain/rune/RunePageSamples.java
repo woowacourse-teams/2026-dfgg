@@ -3,6 +3,7 @@ package dfgg.domain.rune;
 import static java.util.stream.Collectors.counting;
 import static java.util.stream.Collectors.groupingBy;
 
+import dfgg.catalog.rune.RunePath;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;

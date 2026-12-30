@@ -1,5 +1,8 @@
 package dfgg.domain.match;
 
+import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.item.PurchaseCatalogItem;
+import dfgg.catalog.item.PurchaseItemCatalog;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;

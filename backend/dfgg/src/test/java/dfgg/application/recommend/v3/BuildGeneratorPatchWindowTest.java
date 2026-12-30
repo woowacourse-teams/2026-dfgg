@@ -2,12 +2,12 @@ package dfgg.application.recommend.v3;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.ChampionPositionNormalizer;
 import dfgg.application.recommend.v3.generator.BuildCandidateGenerator;
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
 import dfgg.application.recommend.v3.generator.transition.DatabaseBuildTransitionReader;
 import dfgg.application.utils.WilsonScoreCalculator;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import java.util.List;

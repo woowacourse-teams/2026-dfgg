@@ -2,14 +2,14 @@ package dfgg.application.recommend.v3;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.item.ItemService;
 import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.explanation.ChampionDirectory;
 import dfgg.application.recommend.v3.explanation.ChampionProfile;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.item.Item;
-import dfgg.domain.item.ItemRepository;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemRepository;
+import dfgg.catalog.item.ItemService;
 import dfgg.domain.itemstats.ChampionItemRollupRepository;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
 import dfgg.domain.itemstats.ChampionPairItemStatsRepository;

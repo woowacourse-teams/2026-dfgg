@@ -1,8 +1,8 @@
 package dfgg.domain.recommendation;
 
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionTag;
-import dfgg.domain.item.Item;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionTag;
+import dfgg.catalog.item.Item;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;

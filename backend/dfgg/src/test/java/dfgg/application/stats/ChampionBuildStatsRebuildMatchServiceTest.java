@@ -6,11 +6,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dfgg.application.item.ItemService;
 import dfgg.application.match.MatchNormalizationService;
+import dfgg.catalog.item.ItemService;
 import dfgg.domain.match.NormalizedMatch;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.match.NormalizedMatchParticipant;
+import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.match.RawMatch;
 import dfgg.domain.match.RawMatchRepository;
 import dfgg.domain.match.RawMatchTimeline;

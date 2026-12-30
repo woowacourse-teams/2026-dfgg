@@ -1,8 +1,5 @@
 package dfgg.evaluation;
 
-import dfgg.application.champion.ChampionService;
-import dfgg.application.item.ItemService;
-import dfgg.domain.language.Language;
 import dfgg.application.recommend.NextItemRecommendationService;
 import dfgg.application.recommend.v3.CandidateGenerator;
 import dfgg.application.recommend.v3.CandidateSource;
@@ -12,9 +9,12 @@ import dfgg.application.recommend.v3.GeneratorResult;
 import dfgg.application.recommend.v3.RecommendationQuery;
 import dfgg.application.recommend.v3.explanation.ChampionDirectory;
 import dfgg.application.recommend.v3.explanation.ChampionProfile;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.presentation.dto.ChampionDto;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.champion.ChampionService;
+import dfgg.catalog.item.ItemService;
+import dfgg.catalog.language.Language;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import dfgg.presentation.dto.response.NextItemRecommendationResponse;
 import java.util.ArrayList;

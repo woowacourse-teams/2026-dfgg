@@ -3,6 +3,9 @@ package dfgg.domain.match;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.item.PurchaseCatalogItem;
+import dfgg.catalog.item.PurchaseItemCatalog;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -120,9 +123,9 @@ class BuildPathResolverTest {
                 }
                 """;
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        Map<String, dfgg.infrastructure.external.dto.ItemData> data = mapper.readValue(raw,
+        Map<String, dfgg.catalog.datadragon.ItemData> data = mapper.readValue(raw,
                 new com.fasterxml.jackson.core.type.TypeReference<>() { });
-        var catalog = new dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog(data);
+        var catalog = new dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog(data);
         var inventory = ItemInventory.empty().add(10).add(8).add(8).add(8).add(8)
                 .add(9).add(9).add(9).add(9).add(9);
         assertThat(catalog.occupiedSlots(inventory)).isEqualTo(5);

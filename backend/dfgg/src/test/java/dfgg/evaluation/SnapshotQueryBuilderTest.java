@@ -3,7 +3,7 @@ package dfgg.evaluation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dfgg.application.recommend.v3.GameSituation;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.match.CoreItemAcquisition;
 import dfgg.domain.match.CoreItemChange;
 import dfgg.domain.match.MatchStateTimeline;

@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dfgg.catalog.language.Language;
 import dfgg.common.exception.AugmentDataRejectedException;
-import dfgg.domain.language.Language;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;

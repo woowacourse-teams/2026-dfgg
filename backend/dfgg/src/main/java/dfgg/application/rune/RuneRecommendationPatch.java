@@ -1,6 +1,6 @@
 package dfgg.application.rune;
 
-import dfgg.domain.match.PatchVersion;
+import dfgg.catalog.patch.PatchVersion;
 import dfgg.domain.rune.NormalizedMatchParticipantRuneRepository;
 import java.util.Comparator;
 import java.util.List;

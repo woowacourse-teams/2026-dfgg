@@ -10,11 +10,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dfgg.application.match.RiotMatchSyncService;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.champion.ChampionTag;
-import dfgg.domain.item.Item;
-import dfgg.domain.item.ItemRepository;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.champion.ChampionTag;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemRepository;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.match.RawMatch;
 import dfgg.domain.match.RawMatchRepository;

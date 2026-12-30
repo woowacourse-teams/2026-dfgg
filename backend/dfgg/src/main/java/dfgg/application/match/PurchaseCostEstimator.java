@@ -1,10 +1,10 @@
 package dfgg.application.match;
 
-import dfgg.domain.match.PurchaseCatalogItem;
+import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
+import dfgg.catalog.datadragon.ItemData;
+import dfgg.catalog.item.PurchaseCatalogItem;
 import dfgg.domain.match.PurchaseMaterials;
 import dfgg.domain.match.PurchaseRecipeMatcher;
-import dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog;
-import dfgg.infrastructure.external.dto.ItemData;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

@@ -2,13 +2,13 @@ package dfgg.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.item.ItemService;
 import dfgg.application.itemstats.ItemStatsAggregationResult;
 import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.CandidateGenerator;
 import dfgg.application.recommend.v3.CandidateSource;
 import dfgg.application.recommend.v3.GeneratorResult;
 import dfgg.application.recommend.v3.ScoredItem;
+import dfgg.catalog.item.ItemService;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.match.TierScope;
@@ -239,13 +239,13 @@ class RecallEvaluationTest {
     private void appendCoverage(StringBuilder report, List<SnapshotQuery> snapshots) {
         report.append("\n## 평가 커버리지 — 어떤 챔피언·포지션을 봤는가\n\n");
 
-        Map<dfgg.domain.champion.ChampionPosition, Long> byPosition = snapshots.stream()
+        Map<dfgg.catalog.champion.ChampionPosition, Long> byPosition = snapshots.stream()
                 .collect(java.util.stream.Collectors.groupingBy(
                         snapshot -> snapshot.query().position(),
                         java.util.stream.Collectors.counting()));
         report.append("| 포지션 | 스냅샷 수 | 비중 |\n|---|---|---|\n");
         long total = snapshots.size();
-        for (dfgg.domain.champion.ChampionPosition position : dfgg.domain.champion.ChampionPosition.values()) {
+        for (dfgg.catalog.champion.ChampionPosition position : dfgg.catalog.champion.ChampionPosition.values()) {
             long count = byPosition.getOrDefault(position, 0L);
             report.append("| ").append(position).append(" | ").append(count)
                     .append(" | ").append(percent(ratio(count, total))).append(" |\n");
@@ -276,8 +276,8 @@ class RecallEvaluationTest {
                 report.append("---|");
             }
             report.append("---|\n");
-            for (dfgg.domain.champion.ChampionPosition position
-                    : dfgg.domain.champion.ChampionPosition.values()) {
+            for (dfgg.catalog.champion.ChampionPosition position
+                    : dfgg.catalog.champion.ChampionPosition.values()) {
                 report.append("| ").append(position).append(" | ")
                         .append(tally.queryCountAtPosition(position)).append(" |");
                 for (CandidateSource source : CandidateSource.values()) {
@@ -297,8 +297,8 @@ class RecallEvaluationTest {
             report.append("---|");
         }
         report.append("\n");
-        for (dfgg.domain.champion.ChampionPosition position
-                : dfgg.domain.champion.ChampionPosition.values()) {
+        for (dfgg.catalog.champion.ChampionPosition position
+                : dfgg.catalog.champion.ChampionPosition.values()) {
             report.append("| ").append(position).append(" | ")
                     .append(tally.queryCountAtPosition(position)).append(" |");
             for (CandidateSource source : CandidateSource.values()) {

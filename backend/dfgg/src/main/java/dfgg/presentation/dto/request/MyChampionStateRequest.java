@@ -1,7 +1,7 @@
 package dfgg.presentation.dto.request;
 
 import dfgg.application.recommend.v3.MyState;
-import dfgg.presentation.dto.ChampionDto;
+import dfgg.catalog.champion.ChampionDto;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

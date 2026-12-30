@@ -7,7 +7,7 @@ import static dfgg.domain.score.ScoreFeature.GOLD;
 import static dfgg.domain.score.ScoreFeature.TURRET_DAMAGE;
 import static dfgg.domain.score.ScoreFeature.VISION_SCORE;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.score.DfScore;
 import dfgg.domain.score.ScoreCurve;
 import dfgg.domain.score.ScoreFeature;

@@ -2,10 +2,10 @@ package dfgg.application.recommend.v3.generator.transition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.ChampionPositionNormalizer;
 import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.domain.itemstats.ItemStatsAggregationQueries;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.infrastructure.config.TierScopeConfiguration;

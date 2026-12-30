@@ -3,7 +3,7 @@ package dfgg.infrastructure.config;
 import dfgg.application.recommend.ServingPatch;
 import dfgg.application.recommend.component.ComponentRecommendationRuntime;
 import dfgg.application.recommend.component.ComponentRecommendationService;
-import dfgg.infrastructure.external.client.DataDragonClient;
+import dfgg.catalog.datadragon.DataDragonClient;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import org.slf4j.Logger;

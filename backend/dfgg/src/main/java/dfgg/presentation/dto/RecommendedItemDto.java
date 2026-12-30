@@ -1,7 +1,7 @@
 package dfgg.presentation.dto;
 
-import dfgg.domain.item.Item;
-import dfgg.domain.language.Language;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.language.Language;
 
 /**
  * v3 추천 응답의 아이템 하나. description에는 상대하기 좋은 적군 챔피언 목록, 시너지가 좋은 아군 챔피언 목록, 아이템 특성을 담는다.

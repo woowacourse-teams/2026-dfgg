@@ -48,6 +48,12 @@ tasks.named('test') {
     }
     // 재사용하는 Spring 컨텍스트만으로 기본 512MB가 거의 찬다. 모듈 검사가 읽은 클래스 정보까지 들어갈 만큼 늘린다.
     maxHeapSize = '1g'
+    // 모듈 경계 위반은 테스트를 실패시키지 않으므로, 통과한 CI에서도 보이게 콘솔에 내보낸다.
+    onOutput { descriptor, event ->
+        if (descriptor.className == 'dfgg.ModuleStructureTest') {
+            logger.lifecycle(event.message.stripTrailing())
+        }
+    }
 }
 
 // 오프라인 평가 전용. 실 데이터 dump가 있는 DB를 가리키므로 CI 기본 경로에 넣지 않는다.

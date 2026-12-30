@@ -2,9 +2,9 @@ package dfgg.application.match;
 
 import dfgg.application.match.ParticipantItemPurchaseSnapshot.Reason;
 import dfgg.application.match.ParticipantItemPurchaseSnapshot.Status;
-import dfgg.domain.match.ParticipantItemEvent;
 import dfgg.domain.match.NormalizedMatchParticipantItemEvent;
 import dfgg.domain.match.NormalizedMatchParticipantItemEventRepository;
+import dfgg.domain.match.ParticipantItemEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -101,10 +101,10 @@ public class ParticipantItemPurchaseSnapshotService {
     private List<ParticipantItemPurchaseSnapshot> snapshots(List<NormalizedMatchParticipantItemEvent> normalizedEvents) {
         boolean replaySourceMissing = normalizedEvents.stream().anyMatch(event -> !event.hasReplaySource());
         List<ParticipantItemEvent> events = replayEvents(normalizedEvents, replaySourceMissing);
-        var positions = new dfgg.application.ChampionPositionNormalizer();
+        var positions = new dfgg.catalog.champion.ChampionPositionNormalizer();
         var supports = normalizedEvents.stream()
                 .filter(event -> positions.normalize(event.getPosition())
-                        .filter(dfgg.domain.champion.ChampionPosition.SUPPORT::equals).isPresent())
+                        .filter(dfgg.catalog.champion.ChampionPosition.SUPPORT::equals).isPresent())
                 .map(NormalizedMatchParticipantItemEvent::getParticipantId)
                 .collect(java.util.stream.Collectors.toSet());
         Map<ParticipantItemEvent, PurchaseInventoryReconstructor.PurchaseState> inventoryStates =
@@ -191,7 +191,7 @@ public class ParticipantItemPurchaseSnapshotService {
 
     private ParticipantItemPurchaseSnapshot result(NormalizedMatchParticipantItemEvent purchase,
                                                    ParticipantItemEvent sourceEvent,
-                                                   dfgg.domain.match.ItemInventory inventoryBefore,
+                                                   dfgg.catalog.item.ItemInventory inventoryBefore,
                                                    Status status, Reason reason) {
         return new ParticipantItemPurchaseSnapshot(purchase, sourceEvent, inventoryBefore, status, reason);
     }

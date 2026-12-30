@@ -1,7 +1,7 @@
 package dfgg.presentation.dto.request;
 
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.presentation.dto.ChampionDto;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionPosition;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import java.util.List;

@@ -2,20 +2,20 @@ package dfgg.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.item.ItemService;
 import dfgg.application.itemstats.ItemStatsAggregationResult;
-import dfgg.domain.language.Language;
 import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.NextItemRecommendationService;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.item.Item;
-import dfgg.domain.item.trait.ItemTraitCatalog;
-import dfgg.domain.item.trait.Synergy;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemService;
+import dfgg.catalog.item.trait.ItemTraitCatalog;
+import dfgg.catalog.item.trait.Synergy;
+import dfgg.catalog.language.Language;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.match.TierScope;
-import dfgg.presentation.dto.ChampionDto;
 import dfgg.presentation.dto.RecommendedItemDto;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import dfgg.presentation.dto.response.NextItemRecommendationResponse;

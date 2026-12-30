@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.common.exception.InvalidDfScoreRequestException;
-import dfgg.domain.champion.ChampionPosition;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

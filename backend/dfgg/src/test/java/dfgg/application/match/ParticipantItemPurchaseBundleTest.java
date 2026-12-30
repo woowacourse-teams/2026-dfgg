@@ -5,10 +5,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.item.ItemPurchaseType;
 import dfgg.domain.match.GoldRange;
 import dfgg.domain.match.GoldRangeStatus;
-import dfgg.domain.match.ItemInventory;
-import dfgg.domain.match.ItemPurchaseType;
 import dfgg.domain.match.NormalizedMatchParticipantItemEvent;
 import dfgg.domain.match.NormalizedMatchParticipantItemEventRepository;
 import java.util.ArrayList;
@@ -187,7 +187,7 @@ class ParticipantItemPurchaseBundleTest {
                   "1036":{"gold":{"total":350,"purchasable":true},"stats":{"FlatPhysicalDamageMod":10},"into":["3071"]},
                   "1037":{"gold":{"total":875,"purchasable":true},"stats":{"FlatPhysicalDamageMod":25},"into":["3071"]},
                   "3071":{"gold":{"total":1575,"purchasable":true},"stats":{"FlatPhysicalDamageMod":40},"from":["1036","1037"]}}}
-                """, dfgg.infrastructure.external.dto.ItemResponse.class);
+                """, dfgg.catalog.datadragon.ItemResponse.class);
         var exporter = new ComponentTrainingDataService(service, mapper, dfgg.domain.match.ComponentPolicyLookup.disabled(), compositions());
         var examples = exporter.examplesForMatch("KR_TEST", catalog);
         assertThat(examples).hasSize(2).allMatch(e -> e.status().equals("READY"));
@@ -215,7 +215,7 @@ class ParticipantItemPurchaseBundleTest {
         assertThat(exportedCandidate.has("label")).isTrue();
         assertThat(exportedCandidate.has("candidate")).isFalse(); // Python이 읽던 평탄 JSONL 형식을 유지한다.
         assertThat(json.path("schemaVersion").asText()).isEqualTo("component-bundle-validation-v9");
-        var wrongPatch = new dfgg.infrastructure.external.dto.ItemResponse("16.19.1", null, catalog.data());
+        var wrongPatch = new dfgg.catalog.datadragon.ItemResponse("16.19.1", null, catalog.data());
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> exporter.examplesForMatch("KR_TEST", wrongPatch))
                 .isInstanceOf(IllegalArgumentException.class);
     }
@@ -226,7 +226,7 @@ class ParticipantItemPurchaseBundleTest {
                 {"type":"ITEM_PURCHASED","participantId":1,"itemId":1036,"timestamp":1000}
                 """);
         var mapper = new ObjectMapper();
-        var catalog = new dfgg.infrastructure.external.dto.ItemResponse("16.18.1", null, java.util.Map.of());
+        var catalog = new dfgg.catalog.datadragon.ItemResponse("16.18.1", null, java.util.Map.of());
         var example = new ComponentTrainingDataService(service, mapper, dfgg.domain.match.ComponentPolicyLookup.disabled(), compositions()).examplesForMatch("KR_TEST", catalog).getFirst();
         assertThat(example.status()).isEqualTo("NO_OBSERVED_TARGET");
         assertThat(example.candidates()).isEmpty();
@@ -244,7 +244,7 @@ class ParticipantItemPurchaseBundleTest {
                   "1036":{"gold":{"total":350,"purchasable":true}},
                   "1037":{"gold":{"total":300,"purchasable":true}},
                   "3071":{"from":["1037"],"gold":{"total":350,"purchasable":true}}}}
-                """, dfgg.infrastructure.external.dto.ItemResponse.class);
+                """, dfgg.catalog.datadragon.ItemResponse.class);
         var first = new ComponentTrainingDataService(service, mapper, dfgg.domain.match.ComponentPolicyLookup.disabled(), compositions()).examplesForMatch("KR_TEST", catalog).getFirst();
         assertThat(first.status()).isEqualTo("OBSERVED_BUNDLE_MISSING");
         assertThat(first.candidates()).isNotEmpty().allMatch(c -> c.label() == null);
@@ -258,7 +258,7 @@ class ParticipantItemPurchaseBundleTest {
                 {"type":"ITEM_PURCHASED","participantId":1,"itemId":3071,"timestamp":20000},
                 {"type":"ITEM_UNDO","participantId":1,"beforeId":3071,"afterId":0,"timestamp":21000}
                 """);
-        var catalog = new dfgg.infrastructure.external.dto.ItemResponse("16.18.1", null, java.util.Map.of());
+        var catalog = new dfgg.catalog.datadragon.ItemResponse("16.18.1", null, java.util.Map.of());
         var first = new ComponentTrainingDataService(service, new ObjectMapper(), dfgg.domain.match.ComponentPolicyLookup.disabled(), compositions())
                 .examplesForMatch("KR_TEST", catalog).getFirst();
         assertThat(first.status()).isEqualTo("NO_OBSERVED_TARGET");

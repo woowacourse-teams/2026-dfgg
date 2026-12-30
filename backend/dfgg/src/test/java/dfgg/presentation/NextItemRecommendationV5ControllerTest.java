@@ -22,7 +22,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import dfgg.application.champion.ChampionService;
 import dfgg.application.recommend.NextItemRecommendationService;
 import dfgg.application.recommend.component.ComponentRecommendationRuntime;
 import dfgg.application.recommend.component.ComponentRecommendationService;
@@ -31,11 +30,12 @@ import dfgg.application.recommend.v3.MyState;
 import dfgg.application.recommend.v3.ReportedGameState;
 import dfgg.application.recommend.v3.ranker.DecisionTree;
 import dfgg.application.recommend.v3.ranker.GradientBoostedTrees;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionService;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.language.Language;
 import dfgg.common.exception.NextItemRecommendationNotFoundException;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.language.Language;
-import dfgg.infrastructure.external.dto.ItemResponse;
-import dfgg.presentation.dto.ChampionDto;
 import dfgg.presentation.dto.RecommendationDescription;
 import dfgg.presentation.dto.RecommendedItemDto;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;

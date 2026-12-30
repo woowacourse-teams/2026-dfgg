@@ -3,12 +3,12 @@ package dfgg.infrastructure.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.champion.ChampionTag;
-import dfgg.domain.item.Item;
-import dfgg.domain.item.ItemRepository;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.champion.ChampionTag;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemRepository;
 import dfgg.domain.stats.ChampionBuildStats;
 import dfgg.domain.stats.ChampionBuildStatsRepository;
 import jakarta.persistence.EntityManager;

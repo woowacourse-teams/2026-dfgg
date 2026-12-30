@@ -11,10 +11,10 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.item.ItemService;
 import dfgg.application.match.CoreItemPurchaseOrderCalculator;
 import dfgg.application.match.MatchNormalizationService;
 import dfgg.application.player.RiotPlayerSyncService;
+import dfgg.catalog.item.ItemService;
 import dfgg.domain.match.NormalizedMatch;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;

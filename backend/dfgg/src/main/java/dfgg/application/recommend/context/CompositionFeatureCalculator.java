@@ -1,8 +1,8 @@
 package dfgg.application.recommend.context;
 
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.champion.ChampionTag;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.champion.ChampionTag;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;

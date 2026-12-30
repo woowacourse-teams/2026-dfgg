@@ -1,13 +1,13 @@
 package dfgg.application.counter;
 
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.language.Language;
+import dfgg.catalog.patch.PatchVersion;
 import dfgg.common.exception.ChampionNotFoundException;
 import dfgg.common.exception.InvalidRecommendationRequestException;
-import dfgg.domain.champion.ChampionRepository;
 import dfgg.domain.counter.ChampionCounter;
 import dfgg.domain.counter.ChampionCounterRepository;
 import dfgg.domain.counter.PositionDistribution;
-import dfgg.domain.language.Language;
-import dfgg.domain.match.PatchVersion;
 import dfgg.presentation.dto.request.CounterRequest;
 import dfgg.presentation.dto.response.CounterResponse;
 import dfgg.presentation.dto.response.CounterResponse.CounterPickResponse;

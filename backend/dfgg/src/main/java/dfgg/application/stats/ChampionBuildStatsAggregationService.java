@@ -1,10 +1,10 @@
 package dfgg.application.stats;
 
-import dfgg.application.item.ItemService;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.item.Item;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemService;
 import dfgg.domain.match.NormalizedMatch;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.stats.ChampionBuildStats;

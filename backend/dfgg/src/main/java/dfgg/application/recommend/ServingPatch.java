@@ -1,8 +1,8 @@
 package dfgg.application.recommend;
 
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
-import dfgg.domain.match.PatchVersion;
-import dfgg.infrastructure.config.LeagueOfLegendsVersionProperties;
+import dfgg.catalog.patch.LeagueOfLegendsVersionProperties;
+import dfgg.catalog.patch.PatchVersion;
 import org.springframework.stereotype.Component;
 
 /**

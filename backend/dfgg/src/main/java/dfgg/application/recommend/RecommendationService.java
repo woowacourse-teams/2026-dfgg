@@ -1,16 +1,16 @@
 package dfgg.application.recommend;
 
-import dfgg.application.champion.ChampionService;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionService;
+import dfgg.catalog.image.ImageUrls;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemDto;
 import dfgg.common.exception.CompositionStatsNotFoundException;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.image.ImageUrls;
-import dfgg.domain.item.Item;
 import dfgg.domain.stats.ChampionBuildStats;
 import dfgg.domain.stats.ChampionBuildStatsRepository;
 import dfgg.domain.stats.CombinationContext;
 import dfgg.domain.team.Team;
-import dfgg.presentation.dto.ItemDto;
 import dfgg.presentation.dto.request.RecommendationRequest;
 import dfgg.presentation.dto.response.RecommendationResponse;
 import java.util.List;

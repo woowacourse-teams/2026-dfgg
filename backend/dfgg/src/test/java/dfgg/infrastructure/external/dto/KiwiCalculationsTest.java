@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dfgg.catalog.language.Language;
 import dfgg.domain.aram.SpellValues;
-import dfgg.domain.language.Language;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;

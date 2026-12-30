@@ -1,8 +1,8 @@
 package dfgg.application.mining;
 
-import dfgg.application.ChampionPositionNormalizer;
 import dfgg.application.sequence.PrefixSpanMiner;
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.sequence.MinedSequentialPattern;

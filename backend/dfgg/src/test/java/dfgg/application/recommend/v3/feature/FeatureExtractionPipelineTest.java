@@ -3,7 +3,7 @@ package dfgg.application.recommend.v3.feature;
 import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.*;
 
-import dfgg.domain.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.itemstats.ItemStatsAggregationQueries;
 import dfgg.infrastructure.config.TierScopeConfiguration;
 import java.util.Set;
