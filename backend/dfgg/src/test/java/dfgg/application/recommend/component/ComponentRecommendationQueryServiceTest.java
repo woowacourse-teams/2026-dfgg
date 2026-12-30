@@ -10,7 +10,7 @@ import dfgg.application.recommend.v3.ranker.GradientBoostedTrees;
 import dfgg.catalog.champion.ChampionPosition;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemInventory;
-import dfgg.domain.match.ComponentPolicyLookup;
+import dfgg.recommendation.component.ComponentPolicyLookup;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;

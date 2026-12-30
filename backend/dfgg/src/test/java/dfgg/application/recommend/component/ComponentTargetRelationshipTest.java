@@ -9,7 +9,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemInventory;
-import dfgg.domain.match.BuildPathResolver;
+import dfgg.recommendation.component.BuildPathResolver;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

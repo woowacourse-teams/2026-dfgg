@@ -11,6 +11,7 @@ import dfgg.domain.match.GoldRange;
 import dfgg.domain.match.GoldRangeStatus;
 import dfgg.domain.match.NormalizedMatchParticipantItemEvent;
 import dfgg.domain.match.NormalizedMatchParticipantItemEventRepository;
+import dfgg.recommendation.training.ComponentTrainingDataService;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -188,7 +189,7 @@ class ParticipantItemPurchaseBundleTest {
                   "1037":{"gold":{"total":875,"purchasable":true},"stats":{"FlatPhysicalDamageMod":25},"into":["3071"]},
                   "3071":{"gold":{"total":1575,"purchasable":true},"stats":{"FlatPhysicalDamageMod":40},"from":["1036","1037"]}}}
                 """, dfgg.catalog.datadragon.ItemResponse.class);
-        var exporter = new ComponentTrainingDataService(service, mapper, dfgg.domain.match.ComponentPolicyLookup.disabled(), compositions());
+        var exporter = new ComponentTrainingDataService(service, mapper, dfgg.recommendation.component.ComponentPolicyLookup.disabled(), compositions());
         var examples = exporter.examplesForMatch("KR_TEST", catalog);
         assertThat(examples).hasSize(2).allMatch(e -> e.status().equals("READY"));
         var first = examples.getFirst();
@@ -227,7 +228,7 @@ class ParticipantItemPurchaseBundleTest {
                 """);
         var mapper = new ObjectMapper();
         var catalog = new dfgg.catalog.datadragon.ItemResponse("16.18.1", null, java.util.Map.of());
-        var example = new ComponentTrainingDataService(service, mapper, dfgg.domain.match.ComponentPolicyLookup.disabled(), compositions()).examplesForMatch("KR_TEST", catalog).getFirst();
+        var example = new ComponentTrainingDataService(service, mapper, dfgg.recommendation.component.ComponentPolicyLookup.disabled(), compositions()).examplesForMatch("KR_TEST", catalog).getFirst();
         assertThat(example.status()).isEqualTo("NO_OBSERVED_TARGET");
         assertThat(example.candidates()).isEmpty();
     }
@@ -245,7 +246,7 @@ class ParticipantItemPurchaseBundleTest {
                   "1037":{"gold":{"total":300,"purchasable":true}},
                   "3071":{"from":["1037"],"gold":{"total":350,"purchasable":true}}}}
                 """, dfgg.catalog.datadragon.ItemResponse.class);
-        var first = new ComponentTrainingDataService(service, mapper, dfgg.domain.match.ComponentPolicyLookup.disabled(), compositions()).examplesForMatch("KR_TEST", catalog).getFirst();
+        var first = new ComponentTrainingDataService(service, mapper, dfgg.recommendation.component.ComponentPolicyLookup.disabled(), compositions()).examplesForMatch("KR_TEST", catalog).getFirst();
         assertThat(first.status()).isEqualTo("OBSERVED_BUNDLE_MISSING");
         assertThat(first.candidates()).isNotEmpty().allMatch(c -> c.label() == null);
         assertThat(first.candidates().getFirst().candidate().itemQuantities()).doesNotContainKey(1036);
@@ -259,7 +260,7 @@ class ParticipantItemPurchaseBundleTest {
                 {"type":"ITEM_UNDO","participantId":1,"beforeId":3071,"afterId":0,"timestamp":21000}
                 """);
         var catalog = new dfgg.catalog.datadragon.ItemResponse("16.18.1", null, java.util.Map.of());
-        var first = new ComponentTrainingDataService(service, new ObjectMapper(), dfgg.domain.match.ComponentPolicyLookup.disabled(), compositions())
+        var first = new ComponentTrainingDataService(service, new ObjectMapper(), dfgg.recommendation.component.ComponentPolicyLookup.disabled(), compositions())
                 .examplesForMatch("KR_TEST", catalog).getFirst();
         assertThat(first.status()).isEqualTo("NO_OBSERVED_TARGET");
     }

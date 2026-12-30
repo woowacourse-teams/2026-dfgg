@@ -1,8 +1,9 @@
-package dfgg.application.match;
+package dfgg.recommendation.training;
 
+import dfgg.application.match.ParticipantItemPurchaseBundle;
+import dfgg.application.match.ParticipantItemPurchaseSnapshot;
 import dfgg.catalog.item.PurchaseItemCatalog;
-import dfgg.domain.match.ComponentTargetPolicy;
-import dfgg.domain.match.TargetRecipePath;
+import dfgg.recommendation.component.ComponentTargetPolicy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

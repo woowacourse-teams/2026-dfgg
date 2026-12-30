@@ -5,8 +5,8 @@ import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.catalog.datadragon.ItemData;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.PurchaseItemCatalog;
-import dfgg.domain.match.BuildPathResolver;
-import dfgg.domain.match.TargetItemProgress;
+import dfgg.recommendation.component.BuildPathResolver;
+import dfgg.recommendation.component.TargetItemProgress;
 import java.util.List;
 import dfgg.application.recommend.context.CompositionFeatures;
 import java.util.Map;
@@ -48,7 +48,7 @@ public record ComponentCandidateFeatures(Map<Integer, Integer> itemQuantities, L
             .flatMap(List::stream).toList();
 
     public static ComponentCandidateFeatures calculate(dfgg.catalog.item.ItemInventory before,
-            dfgg.domain.match.ComponentCandidateGenerator.Candidate candidate, int targetItemId,
+            dfgg.recommendation.component.ComponentCandidateGenerator.Candidate candidate, int targetItemId,
             PurchaseItemCatalog catalog, ItemResponse response, long gameTimeMs, String position, CompositionFeatures composition) {
         var base = calculate(before, candidate.bundle(), targetItemId, catalog, response, gameTimeMs, position, composition);
         var vector = new java.util.ArrayList<>(base.features().subList(0, 55));
@@ -104,7 +104,7 @@ public record ComponentCandidateFeatures(Map<Integer, Integer> itemQuantities, L
         vector.add(current.materialCoverage());
         vector.add(current.fraction() - previous.fraction());
         vector.addAll(java.util.Objects.requireNonNull(composition, "경기 조합은 필수입니다.").values());
-        vector.addAll(dfgg.domain.match.ComponentPolicyEvidence.NONE);
+        vector.addAll(dfgg.recommendation.component.ComponentPolicyEvidence.NONE);
         return new ComponentCandidateFeatures(candidate.itemQuantities(), candidate.purchaseOrder(),
                 after.quantities(), vector);
     }

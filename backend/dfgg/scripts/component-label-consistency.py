@@ -255,7 +255,7 @@ def analyze(args):
                'candidateSets': candidate_rows, 'candidateIdenticalSubgroups': identical_rows, 'masterPlus': master_rows,
                'metadataSha256': file_hash(output / 'inventory-metadata.jsonl'), 'planSha256': file_hash(output / 'experiment-plan.json'),
                'analysisScriptSha256': file_hash(Path(__file__)),
-               'metadataExporterSha256': file_hash(Path(__file__).resolve().parents[1] / 'src/test/java/dfgg/application/match/ComponentLabelConsistencyMetadataTest.java')}
+               'metadataExporterSha256': file_hash(Path(__file__).resolve().parents[1] / 'src/test/java/dfgg/recommendation/training/ComponentLabelConsistencyMetadataTest.java')}
     identical = [g for g in groups if g['groupingStrategy'] == 'Recipe-aware' and g['queryCount'] >= 20 and g['candidateSetIdentical']]
     summary['recipeAwareIdenticalN20'] = {'groupCount': len(identical),
         'multipleObservedChoicesGroupCount': sum(g['uniqueObservedPurchaseCount'] > 1 for g in identical),
@@ -323,7 +323,7 @@ def generate_report(output, plan, summary, dimensions, high, low, bundle_name):
             lines.append('')
     lines += ['## 실행 방법', '', '```sh',
               'python3 scripts/component-label-consistency.py prepare --data build/component-data/observed-target-v5-16.18 --catalog build/component-data/observed-core-v4-role-slots-16.18/catalog.json --tiers build/component-tier-weight-input/cohort-tiers.csv --output component_ltr_label_consistency_experiment',
-              './gradlew evaluationTest --tests dfgg.application.match.ComponentLabelConsistencyMetadataTest -Devaluation.component.catalog="$PWD/build/component-data/observed-core-v4-role-slots-16.18/catalog.json" -Devaluation.consistency.input="$PWD/component_ltr_label_consistency_experiment/inventory-input.jsonl" -Devaluation.consistency.output="$PWD/component_ltr_label_consistency_experiment/inventory-metadata.jsonl"',
+              './gradlew evaluationTest --tests dfgg.recommendation.training.ComponentLabelConsistencyMetadataTest -Devaluation.component.catalog="$PWD/build/component-data/observed-core-v4-role-slots-16.18/catalog.json" -Devaluation.consistency.input="$PWD/component_ltr_label_consistency_experiment/inventory-input.jsonl" -Devaluation.consistency.output="$PWD/component_ltr_label_consistency_experiment/inventory-metadata.jsonl"',
               'python3 scripts/component-label-consistency.py analyze --catalog build/component-data/observed-core-v4-role-slots-16.18/catalog.json --output component_ltr_label_consistency_experiment', '```', '',
               '원본 SHA-256, bucket, threshold, 분류 규칙은 experiment-plan.json에, 전체 지표는 CSV와 summary.json에 기록했다. 한글 카탈로그는 외부 다운로드 연결 오류로 확보하지 못해 기존 카탈로그의 영문명과 ID를 사용했다.']
     (output / 'report.md').write_text('\n'.join(lines) + '\n')

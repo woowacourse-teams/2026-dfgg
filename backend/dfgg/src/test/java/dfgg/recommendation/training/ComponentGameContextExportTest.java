@@ -1,4 +1,4 @@
-package dfgg.application.match;
+package dfgg.recommendation.training;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

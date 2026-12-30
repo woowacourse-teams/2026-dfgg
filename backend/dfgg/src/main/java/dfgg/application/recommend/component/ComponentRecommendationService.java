@@ -5,9 +5,9 @@ import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemInventory;
-import dfgg.domain.match.ComponentCandidateGenerator;
-import dfgg.domain.match.ComponentPolicyLookup;
-import dfgg.domain.match.ComponentTargetPolicy;
+import dfgg.recommendation.component.ComponentCandidateGenerator;
+import dfgg.recommendation.component.ComponentPolicyLookup;
+import dfgg.recommendation.component.ComponentTargetPolicy;
 import java.util.List;
 import dfgg.application.recommend.context.CompositionFeatures;
 
@@ -54,7 +54,7 @@ public final class ComponentRecommendationService {
     }
 
     private TargetRecommendation recommendTarget(int id, ComponentRecommendationQuery query, ItemResponse response,
-            List<dfgg.domain.match.ComponentPolicyEvidence> policies) {
+            List<dfgg.recommendation.component.ComponentPolicyEvidence> policies) {
         var catalog = new DataDragonPurchaseItemCatalog(response.data());
         if (catalog.find(id).isEmpty()) return failure(id, Status.UNSUPPORTED_CATALOG_ITEM, "목표가 패치 카탈로그에 없습니다: " + id);
         try {

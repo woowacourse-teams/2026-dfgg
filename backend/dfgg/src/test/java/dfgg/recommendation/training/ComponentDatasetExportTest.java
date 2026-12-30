@@ -1,6 +1,10 @@
-package dfgg.application.match;
+package dfgg.recommendation.training;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dfgg.application.match.ParticipantItemPurchaseSnapshot;
+import dfgg.application.match.ParticipantItemPurchaseSnapshotService;
+import dfgg.application.match.PurchaseInventoryReconstructor;
+import dfgg.application.match.PurchaseMaterialLinker;
 import dfgg.catalog.datadragon.ItemResponse;
 import java.nio.charset.StandardCharsets;
 import java.io.Writer;
@@ -69,7 +73,7 @@ class ComponentDatasetExportTest {
         Map<String, Long> scopeStatuses = new TreeMap<>();
         Map<String, Long> outsideTrainingStatuses = new TreeMap<>();
         long outsideRows = 0, missingChampion = 0, comparedRows = 0;
-        var policy = new dfgg.domain.match.ComponentTargetPolicy(new dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog(catalog.data()));
+        var policy = new dfgg.recommendation.component.ComponentTargetPolicy(new dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog(catalog.data()));
         Map<String, Object> manifest = new LinkedHashMap<>();
         long rows = 0, eligible = 0, missing = 0, ready = 0;
         int trainEnd = matches.size() * 8 / 10;
@@ -184,9 +188,9 @@ class ComponentDatasetExportTest {
         System.out.println("COMPONENT_EXPORT " + mapper.writeValueAsString(report));
     }
 
-    private static dfgg.domain.match.ComponentPolicyLookup policyLookup(String lookupSource) throws java.io.IOException {
+    private static dfgg.recommendation.component.ComponentPolicyLookup policyLookup(String lookupSource) throws java.io.IOException {
         if (lookupSource == null) {
-            return dfgg.domain.match.ComponentPolicyLookup.disabled();
+            return dfgg.recommendation.component.ComponentPolicyLookup.disabled();
         }
         return dfgg.infrastructure.recommend.ComponentPolicyLookupLoader.load(Files.readAllBytes(Path.of(lookupSource)));
     }
@@ -293,7 +297,7 @@ class ComponentDatasetExportTest {
         var mapper = new ObjectMapper();
         var response = mapper.readValue(Path.of(System.getProperty("evaluation.component.catalog")).toFile(), ItemResponse.class);
         var catalog = new dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog(response.data());
-        var service = new ComponentTrainingDataService(snapshots, mapper, dfgg.domain.match.ComponentPolicyLookup.disabled(), compositions);
+        var service = new ComponentTrainingDataService(snapshots, mapper, dfgg.recommendation.component.ComponentPolicyLookup.disabled(), compositions);
         var reports = new ArrayList<Map<String, Object>>();
         for (String matchId : System.getProperty("evaluation.component.inspect").split(",")) {
             var examples = service.examplesForMatch(matchId, response);

@@ -1,4 +1,4 @@
-package dfgg.application.match;
+package dfgg.recommendation.training;
 
 import static dfgg.application.recommend.context.TestCompositions.NO_TAGS;
 
@@ -7,10 +7,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dfgg.application.match.ParticipantItemPurchaseBundle;
+import dfgg.application.match.ParticipantItemPurchaseSnapshot;
+import dfgg.application.match.ParticipantItemPurchaseSnapshotService;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemInventory;
 import dfgg.catalog.item.ItemPurchaseType;
 import dfgg.domain.match.*;
+import dfgg.recommendation.component.ComponentPolicyLookup;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -218,8 +222,8 @@ class ComponentTrainingTargetTest {
 
     @Test
     void policy_candidates_are_identical_in_training_and_serving_regardless_of_observation() throws Exception {
-        var lookup = new dfgg.domain.match.ComponentPolicyLookup("16.18", "a".repeat(64), java.util.Map.of(
-                new dfgg.domain.match.ComponentPolicyLookup.RoleKey(81, "TOP"), new dfgg.domain.match.ComponentPolicyLookup.Prepared(1062, .85)));
+        var lookup = new dfgg.recommendation.component.ComponentPolicyLookup("16.18", "a".repeat(64), java.util.Map.of(
+                new dfgg.recommendation.component.ComponentPolicyLookup.RoleKey(81, "TOP"), new dfgg.recommendation.component.ComponentPolicyLookup.Prepared(1062, .85)));
         var training = new ComponentTrainingDataService(snapshots, new ObjectMapper(), lookup, compositions);
         var model = mock(dfgg.application.recommend.v3.ranker.GradientBoostedTrees.class);
         var serving = new dfgg.application.recommend.component.ComponentRecommendationService(model, lookup);
@@ -235,7 +239,7 @@ class ComponentTrainingTargetTest {
                     .containsExactlyElementsOf(served.stream().map(c -> c.candidate()).toList());
             for (var candidate : row.candidates()) {
                 var evidence = candidate.candidate().features().subList(55, 58);
-                if (candidate.candidateSource() == dfgg.domain.match.ComponentCandidateGenerator.Source.PREPARED) {
+                if (candidate.candidateSource() == dfgg.recommendation.component.ComponentCandidateGenerator.Source.PREPARED) {
                     assertThat(evidence).containsExactly(1.0, .85, Math.log1p(1062));
                 } else {
                     assertThat(evidence).containsExactly(0.0, 0.0, 0.0);

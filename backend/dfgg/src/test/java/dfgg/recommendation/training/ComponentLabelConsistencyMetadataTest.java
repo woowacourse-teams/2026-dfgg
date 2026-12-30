@@ -1,11 +1,11 @@
-package dfgg.application.match;
+package dfgg.recommendation.training;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemInventory;
-import dfgg.domain.match.ComponentTargetPolicy;
 import dfgg.domain.match.PurchaseRecipeMatcher;
+import dfgg.recommendation.component.ComponentTargetPolicy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;

@@ -2,8 +2,8 @@ package dfgg.infrastructure.recommend;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.domain.match.ComponentPolicyLookup;
-import dfgg.domain.match.PreparedComponentPolicy;
+import dfgg.recommendation.component.ComponentPolicyLookup;
+import dfgg.recommendation.component.PreparedComponentPolicy;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

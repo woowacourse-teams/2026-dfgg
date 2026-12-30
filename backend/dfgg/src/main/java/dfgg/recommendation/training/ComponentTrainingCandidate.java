@@ -1,4 +1,4 @@
-package dfgg.application.match;
+package dfgg.recommendation.training;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dfgg.application.recommend.component.ComponentCandidateFeatures;
@@ -8,10 +8,10 @@ import dfgg.application.recommend.component.ComponentCandidateFeatures;
  * 구매의 최적성이나 품질을 나타내지 않으며, label=null은 관측 구매 대조가 확정되지 않은 후보다.
  */
 public record ComponentTrainingCandidate(@JsonUnwrapped ComponentCandidateFeatures candidate, Integer label,
-        dfgg.domain.match.ComponentCandidateGenerator.Source candidateSource,
+        dfgg.recommendation.component.ComponentCandidateGenerator.Source candidateSource,
         Integer policyItemId) {
     public ComponentTrainingCandidate(ComponentCandidateFeatures candidate, Integer label) {
-        this(candidate, label, dfgg.domain.match.ComponentCandidateGenerator.Source.TARGET_PATH, null);
+        this(candidate, label, dfgg.recommendation.component.ComponentCandidateGenerator.Source.TARGET_PATH, null);
     }
     public ComponentTrainingCandidate {
         if (candidate == null || label != null && label != 0 && label != 1) {

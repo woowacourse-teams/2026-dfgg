@@ -12,7 +12,6 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.match.ComponentTrainingDataService;
 import dfgg.application.recommend.MultiBuildRecommendationService;
 import dfgg.application.recommend.NextItemRecommendationService;
 import dfgg.application.recommend.NextItemRecommendationV4Service;
@@ -29,6 +28,7 @@ import dfgg.catalog.champion.ChampionPosition;
 import dfgg.catalog.item.ItemInventory;
 import dfgg.presentation.RecommendationController;
 import dfgg.presentation.dto.response.NextItemRecommendationResponse;
+import dfgg.recommendation.training.ComponentTrainingDataService;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -208,7 +208,7 @@ class ComponentRuntimeConfigurationTest {
                     assertThat(context).hasNotFailed();
                     assertThat(context.getBean(ComponentRecommendationRuntime.class).isAvailable()).isTrue();
                     assertThat(context.getEnvironment().getProperty("recommendation.component-ltr.model-path")).isEqualTo(modelPath);
-                    assertThat(context.getBean(dfgg.domain.match.ComponentPolicyLookup.class).sha256())
+                    assertThat(context.getBean(dfgg.recommendation.component.ComponentPolicyLookup.class).sha256())
                             .isEqualTo(model.get("policy_lookup_sha256"));
                     assertV3(context.getBean(RecommendationController.class));
                     server.verify();

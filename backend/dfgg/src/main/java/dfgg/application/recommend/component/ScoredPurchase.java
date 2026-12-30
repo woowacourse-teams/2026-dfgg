@@ -1,6 +1,6 @@
 package dfgg.application.recommend.component;
 
-import dfgg.domain.match.ComponentCandidateGenerator;
+import dfgg.recommendation.component.ComponentCandidateGenerator;
 
 /** 모델이 평가한 구매 묶음과 평가에 사용한 피처·후보 출처를 함께 보존한다. */
 public record ScoredPurchase(

@@ -1,7 +1,7 @@
 package dfgg.infrastructure.config;
 
-import dfgg.domain.match.ComponentPolicyLookup;
 import dfgg.infrastructure.recommend.ComponentPolicyLookupLoader;
+import dfgg.recommendation.component.ComponentPolicyLookup;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import org.springframework.beans.factory.annotation.Value;
