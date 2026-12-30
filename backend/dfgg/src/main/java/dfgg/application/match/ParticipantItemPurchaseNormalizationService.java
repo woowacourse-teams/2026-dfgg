@@ -8,7 +8,7 @@ import dfgg.domain.match.GoldRangeStatus;
 import dfgg.domain.match.NormalizedMatchParticipantItemEvent;
 import dfgg.domain.match.NormalizedMatchParticipantItemEventRepository;
 import dfgg.domain.match.ParticipantItemEvent;
-import dfgg.domain.match.RawMatchTimelineRepository;
+import dfgg.matchdata.collection.RawMatchTimelineRepository;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

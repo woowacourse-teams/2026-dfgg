@@ -12,10 +12,10 @@ import static org.mockito.Mockito.when;
 
 import dfgg.catalog.item.ItemService;
 import dfgg.domain.match.NormalizedMatch;
-import dfgg.domain.match.RawMatch;
-import dfgg.domain.match.RawMatchRepository;
-import dfgg.domain.match.RawMatchTimeline;
-import dfgg.domain.match.RawMatchTimelineRepository;
+import dfgg.matchdata.collection.RawMatch;
+import dfgg.matchdata.collection.RawMatchRepository;
+import dfgg.matchdata.collection.RawMatchTimeline;
+import dfgg.matchdata.collection.RawMatchTimelineRepository;
 import java.util.Optional;
 import java.util.Set;
 import java.util.List;

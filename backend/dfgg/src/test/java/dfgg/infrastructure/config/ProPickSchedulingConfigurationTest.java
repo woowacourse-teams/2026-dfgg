@@ -8,11 +8,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dfgg.application.RiotCollectionOrchestrator;
 import dfgg.application.propick.ProLeagueCollectionResult;
 import dfgg.application.propick.ProPickCollectionResult;
 import dfgg.application.propick.ProPickCollectionService;
 import dfgg.application.propick.ProPickSkipReason;
+import dfgg.matchdata.collection.RiotCollectionOrchestrator;
+import dfgg.matchdata.collection.RiotCollectionScheduler;
+import dfgg.matchdata.collection.RiotSchedulingConfiguration;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;

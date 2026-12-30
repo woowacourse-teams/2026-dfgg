@@ -4,8 +4,8 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
-import dfgg.domain.match.RawMatchRepository;
-import dfgg.domain.match.RawMatchTimelineRepository;
+import dfgg.matchdata.collection.RawMatchRepository;
+import dfgg.matchdata.collection.RawMatchTimelineRepository;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

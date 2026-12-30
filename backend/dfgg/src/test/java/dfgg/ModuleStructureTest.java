@@ -39,7 +39,7 @@ class ModuleStructureTest {
                 .check(classes);
     }
 
-    // match와 player가 아직 모듈이 아니어서 Modulith 대신 직접 확인한다.
+    // 경기 데이터가 아직 모듈이 아니어서 Modulith 대신 직접 확인한다.
     @Test
     void 경기_데이터는_추천에_의존하지_않는다() {
         // given
@@ -48,12 +48,27 @@ class ModuleStructureTest {
                 .importPackages("dfgg");
 
         // when & then
-        noClasses().that().resideInAnyPackage("dfgg.domain.match..", "dfgg.application.match..",
-                        "dfgg.domain.player..", "dfgg.application.player..")
+        noClasses().that().resideInAnyPackage("dfgg.matchdata..", "dfgg.domain.match..", "dfgg.application.match..")
                 .should().dependOnClassesThat(resideInAnyPackage("dfgg.recommendation..",
                         "dfgg.application.recommend..", "dfgg.domain.recommendation..", "dfgg.infrastructure.recommend..",
                         "dfgg.application.mining..", "dfgg.application.embedding..", "dfgg.domain.embedding..",
                         "dfgg.application.sequence..", "dfgg.domain.sequence.."))
+                .check(classes);
+    }
+
+    // 실행기는 정규화와 통계를 직접 부른다. 이벤트로 바꾸면 이 예외를 없앤다.
+    @Test
+    void 원본_수집은_후속_처리에_의존하지_않는다() {
+        // given
+        JavaClasses classes = new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages("dfgg");
+
+        // when & then
+        noClasses().that().resideInAPackage("dfgg.matchdata.collection..")
+                .and().haveNameNotMatching(".*\\.RiotCollectionOrchestrator(\\$.*)?")
+                .should().dependOnClassesThat(resideInAPackage("dfgg..")
+                        .and(not(resideInAnyPackage("dfgg.matchdata.collection..", "dfgg.catalog..", "dfgg.common.."))))
                 .check(classes);
     }
 
