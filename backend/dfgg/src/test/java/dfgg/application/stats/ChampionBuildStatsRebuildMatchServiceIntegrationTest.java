@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 
-import dfgg.application.match.CoreItemPurchaseOrderCalculator;
 import dfgg.application.match.MatchNormalizationService;
 import dfgg.catalog.champion.Champion;
 import dfgg.catalog.champion.ChampionPosition;
@@ -33,6 +32,7 @@ import dfgg.matchdata.collection.RawMatchTimelineRepository;
 import dfgg.matchdata.collection.player.Player;
 import dfgg.matchdata.collection.player.PlayerRepository;
 import dfgg.matchdata.collection.player.RiotPlayerSyncService;
+import dfgg.matchdata.normalization.purchase.CoreItemPurchaseOrderCalculator;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Map;

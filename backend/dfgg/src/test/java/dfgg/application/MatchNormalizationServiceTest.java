@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.match.CoreItemPurchaseOrderCalculator;
 import dfgg.application.match.MatchNormalizationService;
 import dfgg.catalog.item.ItemService;
 import dfgg.domain.match.NormalizedMatch;
@@ -24,6 +23,7 @@ import dfgg.matchdata.collection.RawMatchTimelineRepository;
 import dfgg.matchdata.collection.player.Player;
 import dfgg.matchdata.collection.player.PlayerRepository;
 import dfgg.matchdata.collection.player.RiotPlayerSyncService;
+import dfgg.matchdata.normalization.purchase.CoreItemPurchaseOrderCalculator;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

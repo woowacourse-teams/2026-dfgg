@@ -1,11 +1,11 @@
 package dfgg.recommendation.training;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.match.ParticipantItemPurchaseSnapshot;
-import dfgg.application.match.ParticipantItemPurchaseSnapshotService;
-import dfgg.application.match.PurchaseInventoryReconstructor;
-import dfgg.application.match.PurchaseMaterialLinker;
 import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseSnapshot;
+import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseSnapshotService;
+import dfgg.matchdata.normalization.purchase.PurchaseInventoryReconstructor;
+import dfgg.matchdata.normalization.purchase.PurchaseMaterialLinker;
 import java.nio.charset.StandardCharsets;
 import java.io.Writer;
 import java.io.OutputStreamWriter;

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemInventory;
-import dfgg.domain.match.PurchaseRecipeMatcher;
+import dfgg.matchdata.normalization.purchase.PurchaseRecipeMatcher;
 import dfgg.recommendation.component.ComponentTargetPolicy;
 import java.nio.file.Files;
 import java.nio.file.Path;
