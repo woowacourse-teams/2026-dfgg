@@ -1,4 +1,4 @@
-package dfgg.domain.rune;
+package dfgg.matchdata.normalization.rune;
 
 import java.util.List;
 import java.util.function.Function;

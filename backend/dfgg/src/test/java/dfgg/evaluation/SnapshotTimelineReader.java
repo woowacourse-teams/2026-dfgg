@@ -2,8 +2,8 @@ package dfgg.evaluation;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.matchdata.normalization.MatchTimelineResponse;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
 import dfgg.matchdata.normalization.purchase.CoreItemAcquisition;
 import dfgg.matchdata.normalization.purchase.CoreItemPurchaseOrderCalculator;
 import dfgg.matchdata.normalization.purchase.MatchStateTimeline;

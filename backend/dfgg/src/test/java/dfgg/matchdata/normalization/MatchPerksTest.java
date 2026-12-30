@@ -1,11 +1,11 @@
-package dfgg.infrastructure.external.dto;
+package dfgg.matchdata.normalization;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.catalog.rune.StatShards;
-import dfgg.domain.rune.RunePage;
+import dfgg.matchdata.normalization.rune.RunePage;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

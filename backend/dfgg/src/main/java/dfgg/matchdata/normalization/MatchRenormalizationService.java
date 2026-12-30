@@ -1,7 +1,6 @@
-package dfgg.application.match;
+package dfgg.matchdata.normalization;
 
 import dfgg.catalog.item.ItemService;
-import dfgg.domain.match.NormalizedMatch;
 import dfgg.matchdata.collection.RawMatch;
 import dfgg.matchdata.collection.RawMatchRepository;
 import dfgg.matchdata.collection.RawMatchTimeline;

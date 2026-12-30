@@ -1,13 +1,10 @@
-package dfgg.application.rune;
+package dfgg.matchdata.normalization.rune;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.catalog.rune.StatShards;
-import dfgg.domain.rune.NormalizedMatchParticipantRune;
-import dfgg.domain.rune.NormalizedMatchParticipantRuneRepository;
-import dfgg.domain.rune.RunePage;
 import dfgg.matchdata.collection.RawMatch;
 import dfgg.matchdata.collection.RawMatchRepository;
 import jakarta.persistence.EntityManager;

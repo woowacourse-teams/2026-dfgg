@@ -1,15 +1,13 @@
-package dfgg.application.rune;
+package dfgg.matchdata.normalization.rune;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.catalog.patch.PatchVersion;
-import dfgg.domain.rune.NormalizedMatchParticipantRune;
-import dfgg.domain.rune.NormalizedMatchParticipantRuneRepository;
-import dfgg.infrastructure.external.dto.MatchInfo;
-import dfgg.infrastructure.external.dto.MatchParticipant;
-import dfgg.infrastructure.external.dto.MatchResponse;
 import dfgg.matchdata.collection.RawMatch;
 import dfgg.matchdata.collection.RawMatchRepository;
+import dfgg.matchdata.normalization.MatchInfo;
+import dfgg.matchdata.normalization.MatchParticipant;
+import dfgg.matchdata.normalization.MatchResponse;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

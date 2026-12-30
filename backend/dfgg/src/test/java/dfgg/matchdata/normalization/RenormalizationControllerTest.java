@@ -1,9 +1,8 @@
-package dfgg.presentation;
+package dfgg.matchdata.normalization;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.matchdata.collection.RawMatchRepository;
 import dfgg.matchdata.collection.RawMatchTimelineRepository;
 import io.restassured.RestAssured;

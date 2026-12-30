@@ -2,7 +2,7 @@ package dfgg.application.counter;
 
 import dfgg.catalog.patch.PatchVersion;
 import dfgg.domain.counter.ChampionPositionStatsRepository;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -6,7 +6,7 @@ import static org.hamcrest.Matchers.empty;
 
 import dfgg.catalog.champion.ChampionRepository;
 import dfgg.catalog.item.ItemRepository;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.AfterEach;

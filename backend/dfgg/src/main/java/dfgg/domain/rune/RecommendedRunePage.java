@@ -1,5 +1,7 @@
 package dfgg.domain.rune;
 
+import dfgg.matchdata.normalization.rune.RunePage;
+
 /**
  * 추천한 룬 페이지 하나.
  *

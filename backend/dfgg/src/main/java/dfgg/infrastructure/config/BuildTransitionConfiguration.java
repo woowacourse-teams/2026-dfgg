@@ -12,8 +12,8 @@ import dfgg.application.recommend.v3.generator.transition.DatabaseBuildTransitio
 import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.catalog.item.ItemService;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.infrastructure.dataversion.DataVersionListener;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.sql.DriverManager;
 import java.time.Clock;

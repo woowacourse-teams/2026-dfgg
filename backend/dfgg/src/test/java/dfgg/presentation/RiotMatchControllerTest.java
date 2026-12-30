@@ -9,11 +9,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import dfgg.application.rune.ParticipantRuneNormalizationBatchService;
 import dfgg.application.stats.ChampionBuildStatsRebuildMatchService;
 import dfgg.matchdata.collection.RiotCollectionOrchestrator;
 import dfgg.matchdata.collection.RiotMatchSyncService;
 import dfgg.matchdata.normalization.purchase.StoredParticipantItemPurchaseNormalizationService;
+import dfgg.matchdata.normalization.rune.ParticipantRuneNormalizationBatchService;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,7 @@ class RiotMatchControllerTest {
         mockMvc = MockMvcBuilders
                 .standaloneSetup(new RiotMatchController(riotMatchSyncService,
                         collectionOrchestrator,
-                        statsRebuildService, mock(dfgg.application.match.MatchRenormalizationService.class),
+                        statsRebuildService, mock(dfgg.matchdata.normalization.MatchRenormalizationService.class),
                         purchaseNormalizationService, runeNormalizationService))
                 .build();
     }
@@ -154,7 +154,7 @@ class RiotMatchControllerTest {
                 .normalizeAndAggregatePendingMatches("PLATINUM");
         RiotMatchController controller = new RiotMatchController(riotMatchSyncService,
                 collectionOrchestrator,
-                statsRebuildService, mock(dfgg.application.match.MatchRenormalizationService.class),
+                statsRebuildService, mock(dfgg.matchdata.normalization.MatchRenormalizationService.class),
                 purchaseNormalizationService, runeNormalizationService);
 
         assertThatThrownBy(() -> controller.rebuildStats("PLATINUM"))

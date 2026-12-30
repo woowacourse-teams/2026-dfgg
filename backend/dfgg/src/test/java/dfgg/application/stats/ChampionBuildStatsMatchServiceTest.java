@@ -5,9 +5,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dfgg.domain.match.NormalizedMatch;
-import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.stats.StatsAggregationCompletionRepository;
+import dfgg.matchdata.normalization.NormalizedMatch;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

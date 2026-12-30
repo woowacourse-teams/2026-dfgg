@@ -1,4 +1,4 @@
-package dfgg.application;
+package dfgg.matchdata.normalization;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,11 +11,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.match.MatchNormalizationService;
 import dfgg.catalog.item.ItemService;
-import dfgg.domain.match.NormalizedMatch;
-import dfgg.domain.match.NormalizedMatchParticipant;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.matchdata.collection.RawMatch;
 import dfgg.matchdata.collection.RawMatchRepository;
 import dfgg.matchdata.collection.RawMatchTimeline;

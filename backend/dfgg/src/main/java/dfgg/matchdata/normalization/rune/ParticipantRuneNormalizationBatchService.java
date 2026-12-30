@@ -1,4 +1,4 @@
-package dfgg.application.rune;
+package dfgg.matchdata.normalization.rune;
 
 import dfgg.matchdata.collection.RawMatchRepository;
 import java.util.List;

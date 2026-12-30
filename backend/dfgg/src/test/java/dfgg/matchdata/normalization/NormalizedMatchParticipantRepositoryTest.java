@@ -1,9 +1,7 @@
-package dfgg.infrastructure.persistence;
+package dfgg.matchdata.normalization;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.domain.match.NormalizedMatchParticipant;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

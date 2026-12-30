@@ -1,4 +1,4 @@
-package dfgg.application.match;
+package dfgg.matchdata.normalization;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dfgg.catalog.item.ItemService;
-import dfgg.domain.match.NormalizedMatch;
 import dfgg.matchdata.collection.RawMatch;
 import dfgg.matchdata.collection.RawMatchRepository;
 import dfgg.matchdata.collection.RawMatchTimeline;

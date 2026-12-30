@@ -1,4 +1,4 @@
-package dfgg.presentation;
+package dfgg.matchdata.normalization.purchase;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,9 +13,6 @@ import dfgg.matchdata.collection.RawMatch;
 import dfgg.matchdata.collection.RawMatchRepository;
 import dfgg.matchdata.collection.RawMatchTimeline;
 import dfgg.matchdata.collection.RawMatchTimelineRepository;
-import dfgg.matchdata.normalization.purchase.GoldRangeStatus;
-import dfgg.matchdata.normalization.purchase.NormalizedMatchParticipantItemEvent;
-import dfgg.matchdata.normalization.purchase.NormalizedMatchParticipantItemEventRepository;
 import io.restassured.RestAssured;
 import java.util.List;
 import java.util.Map;

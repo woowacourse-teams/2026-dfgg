@@ -1,8 +1,8 @@
-package dfgg.infrastructure.external.dto;
+package dfgg.matchdata.normalization;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dfgg.catalog.rune.StatShards;
-import dfgg.domain.rune.RunePage;
+import dfgg.matchdata.normalization.rune.RunePage;
 import java.util.List;
 
 /** Match-v5 참가자의 perks. 주 계열과 보조 계열은 배열 순서가 아니라 description으로 구분한다. */

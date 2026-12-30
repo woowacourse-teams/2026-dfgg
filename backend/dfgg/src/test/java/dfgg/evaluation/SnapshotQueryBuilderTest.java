@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dfgg.application.recommend.v3.GameSituation;
 import dfgg.catalog.champion.ChampionPosition;
-import dfgg.domain.match.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
 import dfgg.matchdata.normalization.purchase.CoreItemAcquisition;
 import dfgg.matchdata.normalization.purchase.CoreItemChange;
 import dfgg.matchdata.normalization.purchase.MatchStateTimeline;

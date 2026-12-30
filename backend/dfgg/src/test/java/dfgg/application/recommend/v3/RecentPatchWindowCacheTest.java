@@ -7,8 +7,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.match.RecentPatchWindow;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;

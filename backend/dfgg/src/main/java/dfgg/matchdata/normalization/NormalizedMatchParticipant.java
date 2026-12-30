@@ -1,6 +1,5 @@
-package dfgg.domain.match;
+package dfgg.matchdata.normalization;
 
-import dfgg.infrastructure.persistence.IntegerListConverter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;

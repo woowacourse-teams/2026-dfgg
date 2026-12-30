@@ -1,13 +1,8 @@
-package dfgg.application.match;
+package dfgg.matchdata.normalization;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.catalog.item.ItemService;
-import dfgg.domain.match.NormalizedMatch;
-import dfgg.domain.match.NormalizedMatchParticipant;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
-import dfgg.infrastructure.external.dto.MatchParticipant;
-import dfgg.infrastructure.external.dto.MatchResponse;
 import dfgg.matchdata.collection.RawMatch;
 import dfgg.matchdata.collection.RawMatchRepository;
 import dfgg.matchdata.collection.RawMatchTimeline;
@@ -15,7 +10,6 @@ import dfgg.matchdata.collection.RawMatchTimelineRepository;
 import dfgg.matchdata.collection.player.Player;
 import dfgg.matchdata.collection.player.PlayerRepository;
 import dfgg.matchdata.collection.player.RiotPlayerSyncService;
-import dfgg.matchdata.normalization.MatchTimelineResponse;
 import dfgg.matchdata.normalization.purchase.CoreItemPurchaseOrderCalculator;
 import java.util.Collection;
 import java.util.HashMap;

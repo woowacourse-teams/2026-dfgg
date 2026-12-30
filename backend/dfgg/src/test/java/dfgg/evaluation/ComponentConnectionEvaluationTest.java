@@ -17,7 +17,7 @@ import dfgg.catalog.item.ItemPurchaseType;
 import dfgg.catalog.item.ItemPurchaseTypeClassifier;
 import dfgg.catalog.item.ItemRepository;
 import dfgg.catalog.item.ItemService;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseBundle;
 import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseSnapshotService;
 import dfgg.matchdata.normalization.purchase.PurchaseInventoryReconstructor;

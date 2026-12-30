@@ -1,4 +1,4 @@
-package dfgg.domain.rune;
+package dfgg.matchdata.normalization.rune;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

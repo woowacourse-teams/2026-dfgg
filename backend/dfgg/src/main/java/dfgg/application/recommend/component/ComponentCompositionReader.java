@@ -2,7 +2,7 @@ package dfgg.application.recommend.component;
 
 import dfgg.application.recommend.context.CompositionFeatureCalculator;
 import dfgg.application.recommend.context.CompositionFeatures;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;

@@ -1,4 +1,4 @@
-package dfgg.infrastructure.external.dto;
+package dfgg.matchdata.normalization;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;

@@ -4,6 +4,7 @@ import static java.util.stream.Collectors.counting;
 import static java.util.stream.Collectors.groupingBy;
 
 import dfgg.catalog.rune.RunePath;
+import dfgg.matchdata.normalization.rune.RunePage;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;

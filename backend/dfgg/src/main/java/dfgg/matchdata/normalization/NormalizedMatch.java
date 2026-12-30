@@ -1,4 +1,4 @@
-package dfgg.domain.match;
+package dfgg.matchdata.normalization;
 
 import java.util.List;
 import java.util.Objects;

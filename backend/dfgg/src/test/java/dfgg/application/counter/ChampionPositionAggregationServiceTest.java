@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import dfgg.catalog.champion.ChampionPosition;
 import dfgg.domain.counter.ChampionPositionStats;
 import dfgg.domain.counter.ChampionPositionStatsRepository;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

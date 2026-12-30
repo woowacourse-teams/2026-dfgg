@@ -1,15 +1,15 @@
 package dfgg.presentation;
 
-import dfgg.application.match.MatchRenormalizationService;
-import dfgg.application.match.RenormalizationResult;
-import dfgg.application.rune.ParticipantRuneNormalizationBatchService;
-import dfgg.application.rune.RuneNormalizationBatchResult;
 import dfgg.application.stats.ChampionBuildStatsRebuildMatchService;
 import dfgg.matchdata.collection.RiotCollectionOrchestrator;
 import dfgg.matchdata.collection.RiotMatchSyncService;
+import dfgg.matchdata.normalization.MatchRenormalizationService;
+import dfgg.matchdata.normalization.RenormalizationResult;
 import dfgg.matchdata.normalization.purchase.PurchaseNormalizationBatchResult;
 import dfgg.matchdata.normalization.purchase.PurchaseNormalizationResult;
 import dfgg.matchdata.normalization.purchase.StoredParticipantItemPurchaseNormalizationService;
+import dfgg.matchdata.normalization.rune.ParticipantRuneNormalizationBatchService;
+import dfgg.matchdata.normalization.rune.RuneNormalizationBatchResult;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

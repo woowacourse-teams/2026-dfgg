@@ -1,4 +1,4 @@
-package dfgg.infrastructure.persistence;
+package dfgg.matchdata.normalization;
 
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;

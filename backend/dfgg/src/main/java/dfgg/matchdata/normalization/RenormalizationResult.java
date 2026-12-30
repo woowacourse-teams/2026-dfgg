@@ -1,4 +1,4 @@
-package dfgg.application.match;
+package dfgg.matchdata.normalization;
 
 import java.util.List;
 

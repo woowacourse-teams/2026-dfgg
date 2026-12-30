@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.application.recommend.v3.GameSituation;
-import dfgg.domain.match.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
 import dfgg.matchdata.normalization.purchase.CoreItemAcquisition;
 import dfgg.matchdata.normalization.purchase.CoreItemPurchaseOrderCalculator;
 import dfgg.matchdata.normalization.purchase.MatchStateTimelineReader;

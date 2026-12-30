@@ -1,4 +1,4 @@
-package dfgg.infrastructure.persistence;
+package dfgg.matchdata.normalization;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

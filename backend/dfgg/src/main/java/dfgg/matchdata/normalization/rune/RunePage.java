@@ -1,4 +1,4 @@
-package dfgg.domain.rune;
+package dfgg.matchdata.normalization.rune;
 
 import dfgg.catalog.rune.RunePath;
 import dfgg.catalog.rune.StatShards;
