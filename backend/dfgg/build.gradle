@@ -20,6 +20,8 @@ repositories {
 dependencies {
     implementation platform("software.amazon.awssdk:bom:2.54.20")
     implementation "software.amazon.awssdk:s3"
+    implementation platform('org.springframework.modulith:spring-modulith-bom:2.1.3')
+    implementation 'org.springframework.modulith:spring-modulith-api'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'com.github.ben-manes.caffeine:caffeine'
     implementation 'org.springframework.boot:spring-boot-starter-restclient'
@@ -34,6 +36,7 @@ dependencies {
     runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
     testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.modulith:spring-modulith-core'
     testImplementation 'io.rest-assured:rest-assured:6.0.1'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
