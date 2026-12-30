@@ -139,10 +139,6 @@ public class NormalizedMatchParticipant {
         return patch;
     }
 
-    public Integer getQueueId() {
-        return queueId;
-    }
-
     public Integer queueId() {
         return queueId;
     }

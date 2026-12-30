@@ -5,7 +5,6 @@ import dfgg.matchdata.normalization.MatchNormalizationService;
 import dfgg.matchdata.normalization.NormalizedMatch;
 import dfgg.matchdata.normalization.purchase.StoredParticipantItemPurchaseNormalizationService;
 import dfgg.matchdata.normalization.rune.ParticipantRuneNormalizationService;
-import dfgg.stats.build.ChampionBuildStatsMatchService;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
@@ -26,8 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
 
 /**
- * Riot 데이터 자동 수집의 전체 순서만 조율한다. 플레이어를 조회한 뒤 새로 수집한 매치별로 원본 수집 → 정규화 → 통계 집계 → 룬·구매 정규화를 이어서 실행한다. 이전 실행에서 남은
- * 미완료 데이터의 정규화와 집계는 관리자 API가 담당한다.
+ * Riot 데이터 자동 수집의 전체 순서만 조율한다. 플레이어를 조회한 뒤 새로 수집한 매치별로 원본 수집 → 정규화 → 룬·구매 정규화를 이어서 실행한다. 이전 실행에서 남은
+ * 매치의 정규화는 관리자 API가 담당한다.
  */
 @Service
 public class RiotCollectionOrchestrator {
@@ -48,7 +47,6 @@ public class RiotCollectionOrchestrator {
     private final RiotPlayerSyncService playerSyncService;
     private final RiotMatchSyncService matchSyncService;
     private final MatchNormalizationService matchNormalizationService;
-    private final ChampionBuildStatsMatchService statsMatchService;
     private final ParticipantRuneNormalizationService runeNormalizationService;
     private final StoredParticipantItemPurchaseNormalizationService purchaseNormalizationService;
     private final MeterRegistry meterRegistry;
@@ -69,12 +67,11 @@ public class RiotCollectionOrchestrator {
             RiotPlayerSyncService playerSyncService,
             RiotMatchSyncService matchSyncService,
             MatchNormalizationService matchNormalizationService,
-            ChampionBuildStatsMatchService statsMatchService,
             ParticipantRuneNormalizationService runeNormalizationService,
             StoredParticipantItemPurchaseNormalizationService purchaseNormalizationService,
             MeterRegistry meterRegistry
     ) {
-        this(properties, playerSyncService, matchSyncService, matchNormalizationService, statsMatchService,
+        this(properties, playerSyncService, matchSyncService, matchNormalizationService,
                 runeNormalizationService, purchaseNormalizationService, meterRegistry, Clock.systemUTC());
     }
 
@@ -84,7 +81,6 @@ public class RiotCollectionOrchestrator {
             RiotPlayerSyncService playerSyncService,
             RiotMatchSyncService matchSyncService,
             MatchNormalizationService matchNormalizationService,
-            ChampionBuildStatsMatchService statsMatchService,
             ParticipantRuneNormalizationService runeNormalizationService,
             StoredParticipantItemPurchaseNormalizationService purchaseNormalizationService,
             MeterRegistry meterRegistry,
@@ -94,7 +90,6 @@ public class RiotCollectionOrchestrator {
         this.playerSyncService = playerSyncService;
         this.matchSyncService = matchSyncService;
         this.matchNormalizationService = matchNormalizationService;
-        this.statsMatchService = statsMatchService;
         this.runeNormalizationService = runeNormalizationService;
         this.purchaseNormalizationService = purchaseNormalizationService;
         this.meterRegistry = meterRegistry;
@@ -283,7 +278,7 @@ public class RiotCollectionOrchestrator {
     }
 
     /**
-     * 한 플레이어의 매치 ID를 조회하고, 각 매치를 원본 수집부터 통계 집계까지 처리한다. 매치 ID 조회가 실패해도 다른 플레이어의 수집은 계속한다.
+     * 한 플레이어의 매치 ID를 조회하고, 각 매치를 원본 수집부터 정규화까지 처리한다. 매치 ID 조회가 실패해도 다른 플레이어의 수집은 계속한다.
      */
     private void collectPlayerMatches(String puuid, String sampleTier, Set<String> attemptedMatchIds,
                                       CollectionRunSummary summary) {
@@ -307,7 +302,7 @@ public class RiotCollectionOrchestrator {
     }
 
     /**
-     * 한 매치를 Raw Match → Timeline → 정규화 → 통계 → 룬 → 구매 순서로 처리한다. 원본 수집에 실패한 매치는 정규화하지 않고 다음 실행의 복구 대상으로 남긴다.
+     * 한 매치를 Raw Match → Timeline → 정규화 → 룬 → 구매 순서로 처리한다. 원본 수집에 실패한 매치는 정규화하지 않고 다음 실행의 복구 대상으로 남긴다.
      * 매치는 네 갈래(수집 실패·중복·정규화 실패·수집 완료) 중 하나로 끝나고, 끝난 자리에서 그 결과를 summary에 한 번 기록한다.
      */
     private void processMatch(String matchId, String sampleTier, CollectionRunSummary summary) {
@@ -320,7 +315,7 @@ public class RiotCollectionOrchestrator {
             return;
         }
 
-        // 이미 원본이 모두 있던 매치는 자동 재처리하지 않고 관리자 재집계 대상으로 남긴다.
+        // 이미 원본이 모두 있던 매치는 자동 재처리하지 않고 관리자 정규화 대상으로 남긴다.
         if (!collected) {
             summary.record(MatchCollectionOutcome.DUPLICATE);
             return;
@@ -330,10 +325,9 @@ public class RiotCollectionOrchestrator {
         try {
             normalized = matchNormalizationService.normalizeAsTierSample(matchId, sampleTier);
             matchNormalizationService.save(normalized);
-            aggregateStats(normalized, List.of(sampleTier), new ArrayList<>());
         } catch (RuntimeException exception) {
-            // 자동 재시도하지 않는다. 운영자가 수집을 중단한 뒤 관리자 재집계 API로 복구한다.
-            log.error("매치 정규화 또는 통계 집계 실패: matchId={}", matchId, exception);
+            // 자동 재시도하지 않는다. 운영자가 수집을 중단한 뒤 관리자 정규화 API로 복구한다.
+            log.error("매치 정규화 실패: matchId={}", matchId, exception);
             summary.record(MatchCollectionOutcome.NORMALIZATION_FAILED);
             return;
         }
@@ -375,40 +369,33 @@ public class RiotCollectionOrchestrator {
     }
 
     /**
-     * 저장된 Raw Match와 Raw Timeline 중 아직 처리하지 않은 매치를 정규화하고 바로 통계를 집계한다. 관리자 API에서도 스케줄러와 같은 정상 처리 흐름을 재사용할 수 있도록 공개한다.
+     * 저장된 Raw Match와 Raw Timeline 중 아직 정규화하지 않은 매치를 정규화한다. 스케줄러가 정규화하지 못한 매치를 관리자 API로 복구할 때 쓴다.
      *
-     * @throws IllegalStateException 한 건이라도 정규화하거나 집계하지 못한 경우
+     * @throws IllegalStateException 한 건이라도 정규화하지 못한 경우
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public void normalizeAndAggregatePendingMatches(String tier) {
+    public void normalizePendingMatches(String tier) {
         if (tier == null || tier.isBlank()) {
             throw new IllegalArgumentException("tier must not be blank");
         }
-        // 관리자 재집계도 전달받은 티어를 매치 전체의 표본 티어로 사용한다.
-        List<Failure> failures = normalizePendingMatches(
-                List.of(tier),
-                matchId -> matchNormalizationService.normalizeAsTierSample(matchId, tier),
-                true
-        );
+        // 전달받은 티어를 매치 전체의 표본 티어로 사용한다.
+        List<Failure> failures = normalizeAllPendingMatches(
+                matchId -> matchNormalizationService.normalizeAsTierSample(matchId, tier));
         if (!failures.isEmpty()) {
             Failure firstFailure = failures.getFirst();
             throw new IllegalStateException(
-                    "failed to normalize or aggregate " + failures.size() + " match(es): "
+                    "failed to normalize " + failures.size() + " match(es): "
                             + firstFailure.targetId + " - " + firstFailure.reason,
                     firstFailure.cause
             );
         }
     }
 
-    private synchronized List<Failure> normalizePendingMatches(
-            List<String> tiers,
-            Function<String, NormalizedMatch> normalizer,
-            boolean retryFailedMatches
-    ) {
+    private synchronized List<Failure> normalizeAllPendingMatches(Function<String, NormalizedMatch> normalizer) {
         List<Failure> failures = new ArrayList<>();
-        // 스케줄러와 관리자 API가 동시에 호출되어도 한 프로세스에서는 정규화를 한 번씩만 실행한다.
+        // 관리자 API가 동시에 호출되어도 한 프로세스에서는 정규화를 한 번씩만 실행한다.
         try {
-            normalizeMatches(failures, tiers, normalizer, retryFailedMatches);
+            normalizeMatches(failures, normalizer);
         } catch (RuntimeException exception) {
             // 대상 페이지 조회 자체가 실패하면 다음 실행에서 같은 범위를 다시 시도한다.
             log.error("미처리 매치 조회 실패", exception);
@@ -417,15 +404,9 @@ public class RiotCollectionOrchestrator {
         return List.copyOf(failures);
     }
 
-    private void normalizeMatches(
-            List<Failure> failures,
-            List<String> tiers,
-            Function<String, NormalizedMatch> normalizer,
-            boolean retryFailedMatches
-    ) {
+    private void normalizeMatches(List<Failure> failures, Function<String, NormalizedMatch> normalizer) {
         String cursor = "";
         Set<String> retryMatchIds = new LinkedHashSet<>();
-        List<StatsRetry> statsRetries = new ArrayList<>();
 
         while (true) {
             // Raw Match와 Timeline이 모두 있고, 아직 정규화 데이터가 없는 매치만 페이지 단위로 읽는다.
@@ -435,33 +416,22 @@ public class RiotCollectionOrchestrator {
             }
 
             for (String matchId : matchIds) {
-                NormalizedMatch normalized;
                 try {
-                    normalized = normalizer.apply(matchId);
-                    matchNormalizationService.save(normalized);
+                    matchNormalizationService.save(normalizer.apply(matchId));
                 } catch (RuntimeException exception) {
-                    if (retryFailedMatches && !isRateLimitFailure(exception)) {
-                        log.warn("매치 정규화 실패: matchId={}", matchId, exception);
-                        retryMatchIds.add(matchId);
-                    } else {
+                    if (isRateLimitFailure(exception)) {
                         log.error("매치 정규화 실패: matchId={}", matchId, exception);
                         failures.add(Failure.from(matchId, exception));
+                    } else {
+                        log.warn("매치 정규화 실패: matchId={}", matchId, exception);
+                        retryMatchIds.add(matchId);
                     }
-                    continue;
                 }
-                aggregateStats(
-                        normalized,
-                        tiers,
-                        failures,
-                        statsRetries,
-                        retryFailedMatches
-                );
             }
             cursor = matchIds.getLast();
         }
 
-        retryFailedMatches(retryMatchIds, failures, tiers, normalizer, statsRetries);
-        retryFailedStats(statsRetries, failures);
+        retryFailedMatches(retryMatchIds, failures, normalizer);
     }
 
     private boolean isRateLimitFailure(RuntimeException exception) {
@@ -479,77 +449,14 @@ public class RiotCollectionOrchestrator {
     private void retryFailedMatches(
             Set<String> retryMatchIds,
             List<Failure> failures,
-            List<String> tiers,
-            Function<String, NormalizedMatch> normalizer,
-            List<StatsRetry> statsRetries
+            Function<String, NormalizedMatch> normalizer
     ) {
         for (String matchId : retryMatchIds) {
             try {
-                NormalizedMatch normalized = normalizer.apply(matchId);
-                matchNormalizationService.save(normalized);
-                aggregateStats(normalized, tiers, failures, statsRetries, true);
+                matchNormalizationService.save(normalizer.apply(matchId));
             } catch (RuntimeException exception) {
                 log.error("매치 정규화 재시도 실패: matchId={}", matchId, exception);
                 failures.add(Failure.from(matchId, exception));
-            }
-        }
-    }
-
-    private void retryFailedStats(List<StatsRetry> statsRetries, List<Failure> failures) {
-        for (StatsRetry retry : statsRetries) {
-            try {
-                statsMatchService.registerMatchStats(retry.normalized, retry.tier);
-            } catch (RuntimeException exception) {
-                log.error(
-                        "매치 통계 집계 재시도 실패: matchId={}, tier={}",
-                        retry.normalized.matchId(),
-                        retry.tier,
-                        exception
-                );
-                failures.add(Failure.from(
-                        retry.normalized.matchId() + "/" + retry.tier,
-                        exception
-                ));
-            }
-        }
-    }
-
-    private void aggregateStats(NormalizedMatch normalized, List<String> tiers, List<Failure> failures) {
-        aggregateStats(normalized, tiers, failures, new ArrayList<>(), false);
-    }
-
-    private void aggregateStats(
-            NormalizedMatch normalized,
-            List<String> tiers,
-            List<Failure> failures,
-            List<StatsRetry> statsRetries,
-            boolean queueStatsRetries
-    ) {
-        // 저장이 끝난 정규화 객체를 그대로 전달해 정상 경로에서는 DB에서 다시 조립하지 않는다.
-        for (String tier : tiers) {
-            try {
-                statsMatchService.registerMatchStats(normalized, tier);
-            } catch (RuntimeException exception) {
-                if (queueStatsRetries) {
-                    log.warn(
-                            "매치 통계 집계 실패: matchId={}, tier={}",
-                            normalized.matchId(),
-                            tier,
-                            exception
-                    );
-                    statsRetries.add(new StatsRetry(normalized, tier));
-                } else {
-                    log.error(
-                            "매치 통계 집계 실패: matchId={}, tier={}",
-                            normalized.matchId(),
-                            tier,
-                            exception
-                    );
-                    failures.add(Failure.from(
-                            normalized.matchId() + "/" + tier,
-                            exception
-                    ));
-                }
             }
         }
     }
@@ -641,8 +548,5 @@ public class RiotCollectionOrchestrator {
             }
             return type + ": " + message;
         }
-    }
-
-    private record StatsRetry(NormalizedMatch normalized, String tier) {
     }
 }

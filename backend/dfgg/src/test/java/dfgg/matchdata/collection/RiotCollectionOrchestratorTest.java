@@ -20,7 +20,6 @@ import dfgg.matchdata.normalization.MatchNormalizationService;
 import dfgg.matchdata.normalization.NormalizedMatch;
 import dfgg.matchdata.normalization.purchase.StoredParticipantItemPurchaseNormalizationService;
 import dfgg.matchdata.normalization.rune.ParticipantRuneNormalizationService;
-import dfgg.stats.build.ChampionBuildStatsMatchService;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
@@ -46,7 +45,6 @@ class RiotCollectionOrchestratorTest {
     private RiotPlayerSyncService playerSyncService;
     private RiotMatchSyncService matchSyncService;
     private MatchNormalizationService matchNormalizationService;
-    private ChampionBuildStatsMatchService statsMatchService;
     private ParticipantRuneNormalizationService runeNormalizationService;
     private StoredParticipantItemPurchaseNormalizationService purchaseNormalizationService;
     private SimpleMeterRegistry meterRegistry;
@@ -58,7 +56,6 @@ class RiotCollectionOrchestratorTest {
         playerSyncService = mock(RiotPlayerSyncService.class);
         matchSyncService = mock(RiotMatchSyncService.class);
         matchNormalizationService = mock(MatchNormalizationService.class);
-        statsMatchService = mock(ChampionBuildStatsMatchService.class);
         runeNormalizationService = mock(ParticipantRuneNormalizationService.class);
         purchaseNormalizationService = mock(StoredParticipantItemPurchaseNormalizationService.class);
         meterRegistry = new SimpleMeterRegistry();
@@ -79,7 +76,6 @@ class RiotCollectionOrchestratorTest {
                 playerSyncService,
                 matchSyncService,
                 matchNormalizationService,
-                statsMatchService,
                 runeNormalizationService,
                 purchaseNormalizationService,
                 meterRegistry,
@@ -88,7 +84,7 @@ class RiotCollectionOrchestratorTest {
     }
 
     @Test
-    void 플레이어부터_통계까지_순서대로_실행하고_결과를_합산한다() {
+    void 플레이어부터_정규화까지_순서대로_실행하고_결과를_합산한다() {
         when(playerSyncService.syncLeagueEntries("RANKED_SOLO_5x5", "PLATINUM", "I", 1))
                 .thenReturn(new RiotPlayerSyncService.SyncResult(
                         2,
@@ -104,8 +100,7 @@ class RiotCollectionOrchestratorTest {
         InOrder order = inOrder(
                 playerSyncService,
                 matchSyncService,
-                matchNormalizationService,
-                statsMatchService
+                matchNormalizationService
         );
         order.verify(playerSyncService)
                 .syncLeagueEntries("RANKED_SOLO_5x5", "PLATINUM", "I", 1);
@@ -113,19 +108,18 @@ class RiotCollectionOrchestratorTest {
         order.verify(matchSyncService).syncMatch("KR_1");
         order.verify(matchNormalizationService).normalizeAsTierSample("KR_1", "PLATINUM");
         order.verify(matchNormalizationService).save(normalized);
-        order.verify(statsMatchService).registerMatchStats(normalized, "PLATINUM");
         order.verify(matchSyncService).findMatchIdsSince("puuid-2", 20, START_TIME);
         order.verify(matchSyncService).syncMissingTimelines();
     }
 
     @Test
-    void 새로_수집한_매치는_통계_집계_뒤_룬과_구매를_정규화한다() {
+    void 새로_수집한_매치는_저장한_뒤_룬과_구매를_정규화한다() {
         NormalizedMatch normalized = collectSingleMatch("KR_1");
 
         orchestrator.runOnce();
 
-        InOrder order = inOrder(statsMatchService, runeNormalizationService, purchaseNormalizationService);
-        order.verify(statsMatchService).registerMatchStats(normalized, "PLATINUM");
+        InOrder order = inOrder(matchNormalizationService, runeNormalizationService, purchaseNormalizationService);
+        order.verify(matchNormalizationService).save(normalized);
         order.verify(runeNormalizationService).normalize("KR_1");
         order.verify(purchaseNormalizationService).normalizeMatch("KR_1");
     }
@@ -236,7 +230,6 @@ class RiotCollectionOrchestratorTest {
         verify(matchSyncService).syncMatch("KR_SHARED");
         verify(matchNormalizationService).normalizeAsTierSample("KR_SHARED", "PLATINUM");
         verify(matchNormalizationService).save(normalized);
-        verify(statsMatchService).registerMatchStats(normalized, "PLATINUM");
     }
 
     @Test
@@ -293,7 +286,7 @@ class RiotCollectionOrchestratorTest {
     }
 
     @Test
-    void Master_매치를_Master_표본으로_정규화하고_집계한다() {
+    void Master_매치를_Master_표본으로_정규화한다() {
         properties.setTiers(List.of("MASTER"));
         properties.setPlayerLimit(1);
         when(playerSyncService.syncApexLeague("RANKED_SOLO_5x5", "MASTER"))
@@ -309,11 +302,10 @@ class RiotCollectionOrchestratorTest {
 
         verify(matchNormalizationService).normalizeAsTierSample("KR_MASTER", "MASTER");
         verify(matchNormalizationService).save(normalized);
-        verify(statsMatchService).registerMatchStats(normalized, "MASTER");
     }
 
     @Test
-    void Grandmaster_매치를_Grandmaster_표본으로_정규화하고_집계한다() {
+    void Grandmaster_매치를_Grandmaster_표본으로_정규화한다() {
         properties.setTiers(List.of("GRANDMASTER"));
         properties.setDivisions(List.of());
         properties.setPlayerLimit(1);
@@ -331,11 +323,10 @@ class RiotCollectionOrchestratorTest {
         verify(playerSyncService).syncApexLeague("RANKED_SOLO_5x5", "GRANDMASTER");
         verify(matchNormalizationService).normalizeAsTierSample("KR_GRANDMASTER", "GRANDMASTER");
         verify(matchNormalizationService).save(normalized);
-        verify(statsMatchService).registerMatchStats(normalized, "GRANDMASTER");
     }
 
     @Test
-    void Challenger_매치를_Challenger_표본으로_정규화하고_집계한다() {
+    void Challenger_매치를_Challenger_표본으로_정규화한다() {
         properties.setTiers(List.of("CHALLENGER"));
         properties.setDivisions(List.of());
         properties.setPlayerLimit(1);
@@ -353,7 +344,6 @@ class RiotCollectionOrchestratorTest {
         verify(playerSyncService).syncApexLeague("RANKED_SOLO_5x5", "CHALLENGER");
         verify(matchNormalizationService).normalizeAsTierSample("KR_CHALLENGER", "CHALLENGER");
         verify(matchNormalizationService).save(normalized);
-        verify(statsMatchService).registerMatchStats(normalized, "CHALLENGER");
     }
 
     @Test
@@ -366,7 +356,7 @@ class RiotCollectionOrchestratorTest {
     }
 
     @Test
-    void 스케줄러는_기존_미처리_매치를_자동_재집계하지_않는다() {
+    void 스케줄러는_기존_미처리_매치를_자동_정규화하지_않는다() {
         when(matchNormalizationService.findPendingMatchIdsAfter(""))
                 .thenReturn(List.of("KR_PENDING"));
 
@@ -375,11 +365,10 @@ class RiotCollectionOrchestratorTest {
         verify(matchNormalizationService, never()).findPendingMatchIdsAfter(anyString());
         verify(matchNormalizationService, never())
                 .normalizeAsTierSample("KR_PENDING", "PLATINUM");
-        verifyNoInteractions(statsMatchService);
     }
 
     @Test
-    void 관리자_재집계는_Riot_API_갱신_없이_표본_티어를_사용한다() {
+    void 관리자_정규화는_Riot_API_갱신_없이_표본_티어를_사용한다() {
         NormalizedMatch normalized = normalizedMatch("KR_1");
         when(matchNormalizationService.findPendingMatchIdsAfter(""))
                 .thenReturn(List.of("KR_1"));
@@ -388,18 +377,17 @@ class RiotCollectionOrchestratorTest {
         when(matchNormalizationService.normalizeAsTierSample("KR_1", "PLATINUM"))
                 .thenReturn(normalized);
 
-        orchestrator.normalizeAndAggregatePendingMatches("PLATINUM");
+        orchestrator.normalizePendingMatches("PLATINUM");
 
-        InOrder order = inOrder(matchNormalizationService, statsMatchService);
+        InOrder order = inOrder(matchNormalizationService);
         order.verify(matchNormalizationService).normalizeAsTierSample("KR_1", "PLATINUM");
         order.verify(matchNormalizationService).save(normalized);
-        order.verify(statsMatchService).registerMatchStats(normalized, "PLATINUM");
         verify(matchNormalizationService, never()).normalize("KR_1");
         verifyNoInteractions(playerSyncService, matchSyncService);
     }
 
     @Test
-    void 관리자_재집계에서_실패한_매치는_전체_조회_후_한_번_재시도한다() {
+    void 관리자_정규화에서_실패한_매치는_전체_조회_후_한_번_재시도한다() {
         NormalizedMatch retried = normalizedMatch("KR_RETRY");
         NormalizedMatch succeeded = normalizedMatch("KR_SUCCEEDED");
         when(matchNormalizationService.findPendingMatchIdsAfter(""))
@@ -412,20 +400,18 @@ class RiotCollectionOrchestratorTest {
         when(matchNormalizationService.normalizeAsTierSample("KR_SUCCEEDED", "PLATINUM"))
                 .thenReturn(succeeded);
 
-        orchestrator.normalizeAndAggregatePendingMatches("PLATINUM");
+        orchestrator.normalizePendingMatches("PLATINUM");
 
-        InOrder order = inOrder(matchNormalizationService, statsMatchService);
+        InOrder order = inOrder(matchNormalizationService);
         order.verify(matchNormalizationService).normalizeAsTierSample("KR_RETRY", "PLATINUM");
         order.verify(matchNormalizationService).normalizeAsTierSample("KR_SUCCEEDED", "PLATINUM");
         order.verify(matchNormalizationService).save(succeeded);
-        order.verify(statsMatchService).registerMatchStats(succeeded, "PLATINUM");
         order.verify(matchNormalizationService).normalizeAsTierSample("KR_RETRY", "PLATINUM");
         order.verify(matchNormalizationService).save(retried);
-        order.verify(statsMatchService).registerMatchStats(retried, "PLATINUM");
     }
 
     @Test
-    void 관리자_재집계의_재시도도_실패하면_원래_원인을_보존한다() {
+    void 관리자_정규화의_재시도도_실패하면_원래_원인을_보존한다() {
         IllegalStateException failure = new IllegalStateException("Riot rate limit");
         when(matchNormalizationService.findPendingMatchIdsAfter(""))
                 .thenReturn(List.of("KR_FAILED"));
@@ -434,13 +420,12 @@ class RiotCollectionOrchestratorTest {
         when(matchNormalizationService.normalizeAsTierSample("KR_FAILED", "PLATINUM"))
                 .thenThrow(failure);
 
-        assertThatThrownBy(() -> orchestrator.normalizeAndAggregatePendingMatches("PLATINUM"))
+        assertThatThrownBy(() -> orchestrator.normalizePendingMatches("PLATINUM"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasCause(failure);
 
         verify(matchNormalizationService, times(2))
                 .normalizeAsTierSample("KR_FAILED", "PLATINUM");
-        verifyNoInteractions(statsMatchService);
     }
 
     @Test
@@ -453,37 +438,15 @@ class RiotCollectionOrchestratorTest {
         when(matchNormalizationService.normalizeAsTierSample("KR_RATE_LIMITED", "PLATINUM"))
                 .thenThrow(rateLimit);
 
-        assertThatThrownBy(() -> orchestrator.normalizeAndAggregatePendingMatches("PLATINUM"))
+        assertThatThrownBy(() -> orchestrator.normalizePendingMatches("PLATINUM"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasCause(rateLimit);
 
         verify(matchNormalizationService).normalizeAsTierSample("KR_RATE_LIMITED", "PLATINUM");
-        verifyNoInteractions(statsMatchService);
     }
 
     @Test
-    void 관리자_재집계에서_통계_집계가_실패하면_한_번_재시도한다() {
-        NormalizedMatch normalized = normalizedMatch("KR_STATS_RETRY");
-        when(matchNormalizationService.findPendingMatchIdsAfter(""))
-                .thenReturn(List.of("KR_STATS_RETRY"));
-        when(matchNormalizationService.findPendingMatchIdsAfter("KR_STATS_RETRY"))
-                .thenReturn(List.of());
-        when(matchNormalizationService.normalizeAsTierSample("KR_STATS_RETRY", "PLATINUM"))
-                .thenReturn(normalized);
-        doThrow(new IllegalStateException("temporary database failure"))
-                .doNothing()
-                .when(statsMatchService)
-                .registerMatchStats(normalized, "PLATINUM");
-
-        orchestrator.normalizeAndAggregatePendingMatches("PLATINUM");
-
-        verify(matchNormalizationService).normalizeAsTierSample("KR_STATS_RETRY", "PLATINUM");
-        verify(matchNormalizationService).save(normalized);
-        verify(statsMatchService, times(2)).registerMatchStats(normalized, "PLATINUM");
-    }
-
-    @Test
-    void 한_매치의_정규화_저장이_실패해도_다음_매치와_통계_집계를_계속한다() {
+    void 한_매치의_정규화_저장이_실패해도_다음_매치를_계속한다() {
         NormalizedMatch failed = normalizedMatch("KR_FAILED");
         NormalizedMatch succeeded = normalizedMatch("KR_SUCCEEDED");
         when(playerSyncService.syncLeagueEntries("RANKED_SOLO_5x5", "PLATINUM", "I", 1))
@@ -500,41 +463,11 @@ class RiotCollectionOrchestratorTest {
                 .when(matchNormalizationService).save(failed);
         orchestrator.runOnce();
 
-        InOrder order = inOrder(matchNormalizationService, statsMatchService);
+        InOrder order = inOrder(matchNormalizationService);
         order.verify(matchNormalizationService).normalizeAsTierSample("KR_FAILED", "PLATINUM");
         order.verify(matchNormalizationService).save(failed);
         order.verify(matchNormalizationService).normalizeAsTierSample("KR_SUCCEEDED", "PLATINUM");
         order.verify(matchNormalizationService).save(succeeded);
-        order.verify(statsMatchService).registerMatchStats(succeeded, "PLATINUM");
-        verify(statsMatchService, never()).registerMatchStats(failed, "PLATINUM");
-    }
-
-    @Test
-    void 한_매치의_통계_집계가_실패해도_다음_매치의_정규화와_통계_집계를_계속한다() {
-        NormalizedMatch failed = normalizedMatch("KR_FAILED");
-        NormalizedMatch succeeded = normalizedMatch("KR_SUCCEEDED");
-        when(playerSyncService.syncLeagueEntries("RANKED_SOLO_5x5", "PLATINUM", "I", 1))
-                .thenReturn(new RiotPlayerSyncService.SyncResult(1, List.of("puuid-1")));
-        when(matchSyncService.findMatchIdsSince("puuid-1", 20, START_TIME))
-                .thenReturn(List.of("KR_FAILED", "KR_SUCCEEDED"));
-        when(matchSyncService.syncMatch("KR_FAILED")).thenReturn(true);
-        when(matchSyncService.syncMatch("KR_SUCCEEDED")).thenReturn(true);
-        when(matchNormalizationService.normalizeAsTierSample("KR_FAILED", "PLATINUM"))
-                .thenReturn(failed);
-        when(matchNormalizationService.normalizeAsTierSample("KR_SUCCEEDED", "PLATINUM"))
-                .thenReturn(succeeded);
-        doThrow(new IllegalStateException("statistics unavailable"))
-                .when(statsMatchService).registerMatchStats(failed, "PLATINUM");
-
-        orchestrator.runOnce();
-
-        InOrder order = inOrder(matchNormalizationService, statsMatchService);
-        order.verify(matchNormalizationService).normalizeAsTierSample("KR_FAILED", "PLATINUM");
-        order.verify(matchNormalizationService).save(failed);
-        order.verify(statsMatchService).registerMatchStats(failed, "PLATINUM");
-        order.verify(matchNormalizationService).normalizeAsTierSample("KR_SUCCEEDED", "PLATINUM");
-        order.verify(matchNormalizationService).save(succeeded);
-        order.verify(statsMatchService).registerMatchStats(succeeded, "PLATINUM");
     }
 
     @Test
@@ -544,7 +477,6 @@ class RiotCollectionOrchestratorTest {
         orchestrator.runOnce();
         verify(matchSyncService, never()).findMatchIdsSince(anyString(), eq(20), eq(START_TIME));
         verify(matchSyncService).syncMissingTimelines();
-        verifyNoInteractions(statsMatchService);
     }
 
     @Test

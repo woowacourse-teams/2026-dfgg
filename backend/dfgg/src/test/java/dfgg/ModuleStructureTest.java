@@ -51,14 +51,27 @@ class ModuleStructureTest {
     }
 
     @Test
-    void 경기_데이터와_통계는_추천에_의존하지_않는다() {
+    void 경기_데이터는_통계와_추천에_의존하지_않는다() {
         // given
         JavaClasses classes = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("dfgg");
 
         // when & then
-        noClasses().that().resideInAnyPackage("dfgg.matchdata..", "dfgg.stats..")
+        noClasses().that().resideInAPackage("dfgg.matchdata..")
+                .should().dependOnClassesThat().resideInAnyPackage("dfgg.stats..", "dfgg.recommendation..")
+                .check(classes);
+    }
+
+    @Test
+    void 통계는_추천에_의존하지_않는다() {
+        // given
+        JavaClasses classes = new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages("dfgg");
+
+        // when & then
+        noClasses().that().resideInAPackage("dfgg.stats..")
                 .should().dependOnClassesThat().resideInAPackage("dfgg.recommendation..")
                 .check(classes);
     }
@@ -79,7 +92,7 @@ class ModuleStructureTest {
                 .check(classes);
     }
 
-    // 실행기는 정규화와 통계를 직접 부른다. 이벤트로 바꾸면 이 예외를 없앤다.
+    // 실행기는 정규화를 직접 부른다. 이벤트로 바꾸면 이 예외를 없앤다.
     @Test
     void 원본_수집은_후속_처리에_의존하지_않는다() {
         // given

@@ -15,17 +15,6 @@ public interface NormalizedMatchParticipantRepository extends JpaRepository<Norm
 
     boolean existsByMatchId(String matchId);
 
-    @Query("""
-            SELECT participant.puuid
-            FROM NormalizedMatchParticipant participant
-            WHERE participant.matchId = :matchId
-              AND participant.tier = :tier
-            """)
-    List<String> findPuuidsByMatchIdAndTier(
-            @Param("matchId") String matchId,
-            @Param("tier") String tier
-    );
-
     void deleteByMatchId(String matchId);
 
     List<NormalizedMatchParticipant> findByMatchIdIn(Collection<String> matchIds);

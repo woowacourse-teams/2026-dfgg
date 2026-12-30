@@ -70,8 +70,8 @@ public class MatchNormalizationController {
 
     /**
      * 이미 정규화된 매치를 원본에서 다시 정규화한다.
-     * 정규화 로직을 고쳤을 때 기존 데이터에 반영하는 유일한 경로다
-     * {@code /riot/matches/stats}는 아직 정규화되지 않은 매치만 처리한다.
+     * 정규화 로직을 고쳤을 때 기존 데이터에 반영하는 유일한 경로다.
+     * {@code /riot/matches/normalize}는 아직 정규화되지 않은 매치만 처리한다.
      * <p>
      * Riot API를 호출하지 않는다(티어 표본 경로 사용).
      * 단일 API 키의 rate limit과 무관하다.
