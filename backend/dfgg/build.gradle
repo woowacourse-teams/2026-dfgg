@@ -43,6 +43,8 @@ tasks.named('test') {
     useJUnitPlatform {
         excludeTags 'evaluation'
     }
+    // 재사용하는 Spring 컨텍스트만으로 기본 512MB가 거의 찬다. 모듈 검사가 읽은 클래스 정보까지 들어갈 만큼 늘린다.
+    maxHeapSize = '1g'
 }
 
 // 오프라인 평가 전용. 실 데이터 dump가 있는 DB를 가리키므로 CI 기본 경로에 넣지 않는다.
