@@ -3,7 +3,7 @@ package dfgg.evaluation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dfgg.catalog.patch.PatchVersion;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;

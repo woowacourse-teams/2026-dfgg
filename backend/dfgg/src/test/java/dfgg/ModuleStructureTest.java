@@ -24,6 +24,16 @@ class ModuleStructureTest {
                 .doesNotContain("dfgg.application", "dfgg.domain", "dfgg.infrastructure", "dfgg.presentation");
     }
 
+    @Test
+    void 옮긴_도메인은_모듈로_본다() {
+        // when
+        ApplicationModules modules = ApplicationModules.of(DfggApplication.class);
+
+        // then
+        assertThat(modules.stream().map(module -> module.getBasePackage().getName()))
+                .contains("dfgg.catalog", "dfgg.matchdata");
+    }
+
     // Modulith는 아직 모듈이 아닌 패키지로 향하는 의존을 위반으로 보지 않아서 직접 확인한다.
     @Test
     void catalog는_다른_도메인에_의존하지_않는다() {
@@ -39,7 +49,7 @@ class ModuleStructureTest {
                 .check(classes);
     }
 
-    // 경기 데이터가 아직 모듈이 아니어서 Modulith 대신 직접 확인한다.
+    // 추천이 아직 모듈이 아니어서 Modulith 대신 직접 확인한다.
     @Test
     void 경기_데이터는_추천에_의존하지_않는다() {
         // given
@@ -48,7 +58,7 @@ class ModuleStructureTest {
                 .importPackages("dfgg");
 
         // when & then
-        noClasses().that().resideInAnyPackage("dfgg.matchdata..", "dfgg.domain.match..", "dfgg.application.match..")
+        noClasses().that().resideInAnyPackage("dfgg.matchdata..", "dfgg.domain.match..")
                 .should().dependOnClassesThat(resideInAnyPackage("dfgg.recommendation..",
                         "dfgg.application.recommend..", "dfgg.domain.recommendation..", "dfgg.infrastructure.recommend..",
                         "dfgg.application.mining..", "dfgg.application.embedding..", "dfgg.domain.embedding..",

@@ -1,8 +1,8 @@
 package dfgg.application.stats;
 
-import dfgg.domain.match.NormalizedMatch;
-import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.stats.StatsAggregationCompletionRepository;
+import dfgg.matchdata.normalization.NormalizedMatch;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;

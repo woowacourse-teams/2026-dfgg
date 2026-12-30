@@ -2,8 +2,8 @@ package dfgg.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.TierScope;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;

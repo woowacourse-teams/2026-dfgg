@@ -3,9 +3,9 @@ package dfgg.matchdata.collection;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dfgg.domain.match.NormalizedMatch;
-import dfgg.domain.match.NormalizedMatchParticipant;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.NormalizedMatch;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
 import java.util.List;

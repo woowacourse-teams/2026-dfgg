@@ -1,7 +1,7 @@
 package dfgg.application.rune;
 
 import dfgg.catalog.patch.PatchVersion;
-import dfgg.domain.rune.NormalizedMatchParticipantRuneRepository;
+import dfgg.matchdata.normalization.rune.NormalizedMatchParticipantRuneRepository;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;

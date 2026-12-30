@@ -9,7 +9,7 @@ import dfgg.application.utils.WilsonScoreCalculator;
 import dfgg.catalog.champion.ChampionPosition;
 import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;

@@ -2,7 +2,7 @@ package dfgg.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

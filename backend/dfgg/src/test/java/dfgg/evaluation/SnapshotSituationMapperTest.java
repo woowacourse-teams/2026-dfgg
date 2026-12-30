@@ -6,7 +6,7 @@ import dfgg.application.recommend.v3.GameSituation;
 import dfgg.application.recommend.v3.MyState;
 import dfgg.application.recommend.v3.PlayerState;
 import dfgg.catalog.champion.ChampionPosition;
-import dfgg.domain.match.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
 import dfgg.matchdata.normalization.purchase.CoreItemChange;
 import dfgg.matchdata.normalization.purchase.MatchState;
 import dfgg.matchdata.normalization.purchase.MatchStateTimeline;

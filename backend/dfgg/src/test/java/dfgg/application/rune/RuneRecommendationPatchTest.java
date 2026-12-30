@@ -7,7 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dfgg.domain.rune.NormalizedMatchParticipantRuneRepository;
+import dfgg.matchdata.normalization.rune.NormalizedMatchParticipantRuneRepository;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

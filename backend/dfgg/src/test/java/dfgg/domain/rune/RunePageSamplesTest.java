@@ -3,6 +3,7 @@ package dfgg.domain.rune;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dfgg.catalog.rune.StatShards;
+import dfgg.matchdata.normalization.rune.RunePage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

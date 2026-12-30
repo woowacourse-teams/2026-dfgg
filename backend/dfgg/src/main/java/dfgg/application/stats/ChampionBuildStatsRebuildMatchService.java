@@ -1,16 +1,16 @@
 package dfgg.application.stats;
 
-import dfgg.application.match.MatchNormalizationService;
 import dfgg.catalog.item.ItemService;
-import dfgg.domain.match.NormalizedMatch;
-import dfgg.domain.match.NormalizedMatchParticipant;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.stats.CompositionStatsSampleRepository;
 import dfgg.domain.stats.StatsAggregationCompletionRepository;
 import dfgg.matchdata.collection.RawMatch;
 import dfgg.matchdata.collection.RawMatchRepository;
 import dfgg.matchdata.collection.RawMatchTimeline;
 import dfgg.matchdata.collection.RawMatchTimelineRepository;
+import dfgg.matchdata.normalization.MatchNormalizationService;
+import dfgg.matchdata.normalization.NormalizedMatch;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;

@@ -1,7 +1,7 @@
 package dfgg.application.recommend.v3.generator;
 
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.domain.match.RecentPatchWindow;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 

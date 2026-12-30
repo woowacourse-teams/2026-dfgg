@@ -7,7 +7,7 @@ import dfgg.domain.embedding.ContentContext;
 import dfgg.domain.embedding.CounterTeamContext;
 import dfgg.domain.embedding.TeamComposition;
 import dfgg.domain.embedding.Window;
-import dfgg.domain.match.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;

@@ -3,7 +3,7 @@ package dfgg.presentation.dto;
 import dfgg.catalog.rune.RuneDto;
 import dfgg.catalog.rune.StatShards;
 import dfgg.domain.rune.RecommendedRunePage;
-import dfgg.domain.rune.RunePage;
+import dfgg.matchdata.normalization.rune.RunePage;
 import java.util.List;
 import java.util.function.IntFunction;
 
