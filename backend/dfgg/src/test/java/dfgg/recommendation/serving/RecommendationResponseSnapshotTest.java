@@ -14,22 +14,17 @@ import org.springframework.test.json.JsonCompareMode;
 class RecommendationResponseSnapshotTest extends RecommendationV5PipelineSupport {
 
     @Test
-    void v3_응답이_저장된_응답과_같다() throws Exception {
-        assertSameAsSnapshot(V3, v3Body(), "v3");
-    }
-
-    @Test
-    void 통계가_없는_라인의_v3_응답이_저장된_응답과_같다() throws Exception {
-        // given
-        String offRole = v3Body().replace("\"야스오\",\"position\":\"MID\"", "\"야스오\",\"position\":\"TOP\"");
-
-        // when & then
-        assertSameAsSnapshot(V3, offRole, "v3-off-role");
-    }
-
-    @Test
     void v4_응답이_저장된_응답과_같다() throws Exception {
         assertSameAsSnapshot(V4, v4Body(), "v4");
+    }
+
+    @Test
+    void 통계가_없는_라인의_v4_응답이_저장된_응답과_같다() throws Exception {
+        // given
+        String offRole = v4Body().replace("\"야스오\",\"position\":\"MID\"", "\"야스오\",\"position\":\"TOP\"");
+
+        // when & then
+        assertSameAsSnapshot(V4, offRole, "v4-off-role");
     }
 
     @Test

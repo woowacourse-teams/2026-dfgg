@@ -23,8 +23,6 @@ import dfgg.recommendation.feature.CompositionFeatureCalculator;
 import dfgg.recommendation.serving.NextItemRecommendationService;
 import dfgg.recommendation.serving.NextItemRecommendationV4Service;
 import dfgg.recommendation.serving.RecommendationController;
-import dfgg.recommendation.serving.build.MultiBuildRecommendationService;
-import dfgg.recommendation.serving.build.RecommendationService;
 import dfgg.recommendation.serving.component.ComponentPurchaseBundleMapper;
 import dfgg.recommendation.serving.component.ComponentRecommendationRuntime;
 import dfgg.recommendation.serving.config.ComponentLtrConfiguration;
@@ -97,8 +95,7 @@ class ComponentV4ServingSmokeTest {
                             new dfgg.recommendation.serving.situational.SituationalItemMapper(new ImageUrls("smoke-test", "ap-northeast-2", patch),
                                     new dfgg.catalog.item.trait.ItemTraitCatalog()),
                             new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
-                    var mvc = MockMvcBuilders.standaloneSetup(new RecommendationController(
-                            mock(RecommendationService.class), mock(MultiBuildRecommendationService.class), core, service))
+                    var mvc = MockMvcBuilders.standaloneSetup(new RecommendationController(service))
                             .setControllerAdvice(new GlobalExceptionHandler()).build();
                     var cases = new ArrayList<Map<String, Object>>();
                     for (long gold : List.of(0L, 350L, 1000L, 1500L)) {

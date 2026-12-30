@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.empty;
 import dfgg.catalog.champion.ChampionRepository;
 import dfgg.catalog.item.ItemRepository;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.recommendation.serving.component.ComponentRecommendationRuntime;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.AfterEach;
@@ -17,10 +18,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 
 /**
- * v3 요청의 입력 오류가 HTTP 상태로 어떻게 나가는지 본다.
+ * v4 요청의 입력 오류가 HTTP 상태로 어떻게 나가는지 본다.
  * <p>
  * 클라이언트의 입력 실수가 500으로 나가면 서버 장애와 구분할 수 없고, 모니터링에서도 섞인다.
  * 반대로 서버 내부의 불변식 위반({@code IllegalArgumentException})은 400으로 둔갑시키지 않는다 —
@@ -32,7 +34,7 @@ import org.springframework.test.context.jdbc.Sql;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @Sql("/sql/v3-recommendation-test-data.sql")
-class NextItemRecommendationControllerTest {
+class NextItemRecommendationV4ErrorResponseTest {
 
     private static final String ALLIES = """
             [
@@ -53,6 +55,9 @@ class NextItemRecommendationControllerTest {
     @LocalServerPort
     private int port;
 
+    @MockitoBean
+    private ComponentRecommendationRuntime components;
+
     @Autowired
     private NormalizedMatchParticipantRepository participantRepository;
     @Autowired
@@ -61,8 +66,9 @@ class NextItemRecommendationControllerTest {
     private ItemRepository itemRepository;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         RestAssured.port = port;
+        ComponentRuntimeFixture.makeAvailable(components);
     }
 
     /** {@code @SpringBootTest}는 롤백하지 않는다. 커밋된 채 남으면 다른 테스트가 깨진다. */
@@ -82,6 +88,7 @@ class NextItemRecommendationControllerTest {
         return """
                 {
                   "myChampion": {"name": "%s", "position": "%s"},
+                  "inventoryItems": [], "availableGold": 1000, "gameTimeMs": 600000,
                   "purchasedItemIds": %s,
                   "allies": %s,
                   "enemies": %s,
@@ -92,13 +99,13 @@ class NextItemRecommendationControllerTest {
 
     @Test
     @DisplayName("모르는 챔피언 이름은 400이다 — 서버 장애가 아니라 입력 오류다")
-    void recommendV3_WhenChampionNameIsUnknown_ReturnsBadRequest() {
+    void recommendV4_WhenChampionNameIsUnknown_ReturnsBadRequest() {
         // given
         String request = body("야스우", "[]", ALLIES, ENEMIES);
 
         // when & then
         given().contentType(ContentType.JSON).body(request)
-                .when().post("/api/recommendations/v3")
+                .when().post("/api/recommendations/v4")
                 .then().statusCode(400)
                 .contentType("application/problem+json")
                 .body("detail", containsString("야스우"));
@@ -106,38 +113,39 @@ class NextItemRecommendationControllerTest {
 
     @Test
     @DisplayName("내 챔피언이 아군 목록에도 있으면 400이다")
-    void recommendV3_WhenMyChampionIsAlsoAnAlly_ReturnsBadRequest() {
+    void recommendV4_WhenMyChampionIsAlsoAnAlly_ReturnsBadRequest() {
         // given
         String alliesWithMyChampion = ALLIES.replace("징크스", "야스오");
         String request = body("야스오", "[]", alliesWithMyChampion, ENEMIES);
 
         // when & then
         given().contentType(ContentType.JSON).body(request)
-                .when().post("/api/recommendations/v3")
+                .when().post("/api/recommendations/v4")
                 .then().statusCode(400)
                 .body("detail", containsString("야스오"));
     }
 
     @Test
     @DisplayName("구매 아이템 목록에 null이 있으면 400이다")
-    void recommendV3_WhenPurchasedItemIdsContainNull_ReturnsBadRequest() {
+    void recommendV4_WhenPurchasedItemIdsContainNull_ReturnsBadRequest() {
         // given
         String request = body("야스오", "[3031, null]", ALLIES, ENEMIES);
 
         // when & then
         given().contentType(ContentType.JSON).body(request)
-                .when().post("/api/recommendations/v3")
+                .when().post("/api/recommendations/v4")
                 .then().statusCode(400)
-                .body("detail", containsString("구매한 아이템 ID에 null이 들어갈 수 없습니다"));
+                .body("detail", containsString("purchasedItemIds"));
     }
 
     @Test
     @DisplayName("추천할 게 없으면 404이고 어느 챔피언·포지션인지 알려준다")
-    void recommendV3_WhenNothingToRecommend_ReturnsNotFoundWithReason() {
+    void recommendV4_WhenNothingToRecommend_ReturnsNotFoundWithReason() {
         // given: 집계를 돌리지 않아 통계가 비어 있고, 람머스 탑의 전개 표본도 없다
         String request = """
                 {
                   "myChampion": {"name": "람머스", "position": "TOP"},
+                  "inventoryItems": [], "availableGold": 1000, "gameTimeMs": 600000,
                   "purchasedItemIds": [],
                   "allies": %s,
                   "enemies": [
@@ -151,73 +159,73 @@ class NextItemRecommendationControllerTest {
 
         // when & then
         given().contentType(ContentType.JSON).body(request)
-                .when().post("/api/recommendations/v3")
+                .when().post("/api/recommendations/v4")
                 .then().statusCode(404)
                 .body("detail", containsString("람머스"));
     }
 
     @Test
     @DisplayName("BOTTOM이 아닌 포지션은 구매 아이템이 6개를 넘으면 400이다")
-    void recommendV3_WhenNonBottomPurchasedMoreThanSix_ReturnsBadRequest() {
+    void recommendV4_WhenNonBottomPurchasedMoreThanSix_ReturnsBadRequest() {
         // given
         String request = body("야스오", "MID", SEVEN_ITEMS, ALLIES, ENEMIES, "EMERALD");
 
         // when & then
         given().contentType(ContentType.JSON).body(request)
-                .when().post("/api/recommendations/v3")
+                .when().post("/api/recommendations/v4")
                 .then().statusCode(400)
                 .body("detail", containsString("6개"));
     }
 
     @Test
     @DisplayName("BOTTOM은 구매 아이템이 7개를 넘으면 400이다")
-    void recommendV3_WhenBottomPurchasedMoreThanSeven_ReturnsBadRequest() {
+    void recommendV4_WhenBottomPurchasedMoreThanSeven_ReturnsBadRequest() {
         // given
         String request = body("야스오", "BOTTOM", EIGHT_ITEMS, ALLIES, ENEMIES, "EMERALD");
 
         // when & then
         given().contentType(ContentType.JSON).body(request)
-                .when().post("/api/recommendations/v3")
+                .when().post("/api/recommendations/v4")
                 .then().statusCode(400)
                 .body("detail", containsString("7개"));
     }
 
     @Test
     @DisplayName("BOTTOM이 구매 아이템 7개로 풀템이면 빈 추천이다")
-    void recommendV3_WhenBottomHasFullBuildOfSeven_ReturnsEmptyRecommendation() {
+    void recommendV4_WhenBottomHasFullBuildOfSeven_ReturnsEmptyRecommendation() {
         // given
         String request = body("야스오", "BOTTOM", SEVEN_ITEMS, ALLIES, ENEMIES, "EMERALD");
 
         // when & then
         given().contentType(ContentType.JSON).body(request)
-                .when().post("/api/recommendations/v3")
+                .when().post("/api/recommendations/v4")
                 .then().statusCode(200)
                 .body("recommendedItems", empty());
     }
 
     @Test
     @DisplayName("BOTTOM이 아닌 포지션이 구매 아이템 6개로 풀템이면 빈 추천이다")
-    void recommendV3_WhenNonBottomHasFullBuildOfSix_ReturnsEmptyRecommendation() {
+    void recommendV4_WhenNonBottomHasFullBuildOfSix_ReturnsEmptyRecommendation() {
         // given
         String request = body("야스오", "MID", SIX_ITEMS, ALLIES, ENEMIES, "EMERALD");
 
         // when & then
         given().contentType(ContentType.JSON).body(request)
-                .when().post("/api/recommendations/v3")
+                .when().post("/api/recommendations/v4")
                 .then().statusCode(200)
                 .body("recommendedItems", empty());
     }
 
     @Test
     @DisplayName("같은 챔피언이 아군과 적에 함께 있으면 400이다 — 한 게임에 같은 챔피언은 둘일 수 없다")
-    void recommendV3_WhenSameChampionOnBothTeams_ReturnsBadRequest() {
+    void recommendV4_WhenSameChampionOnBothTeams_ReturnsBadRequest() {
         // given
         String enemiesWithJinx = ENEMIES.replace("케이틀린", "징크스");
         String request = body("야스오", "[]", ALLIES, enemiesWithJinx);
 
         // when & then
         given().contentType(ContentType.JSON).body(request)
-                .when().post("/api/recommendations/v3")
+                .when().post("/api/recommendations/v4")
                 .then().statusCode(400)
                 .body("detail", containsString("징크스"));
     }

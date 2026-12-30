@@ -87,9 +87,9 @@ class NextItemRecommendationV4RequestTest {
         var request = request(body);
 
         assertThat(violations(request)).isEmpty();
-        assertThat(request.toCoreRequest().purchasedItemIds()).containsExactly(3071L, 6333L);
+        assertThat(request.purchasedItemIds()).containsExactly(3071L, 6333L);
         assertThat(request.inventoryItems().getFirst().quantity()).isEqualTo(2);
-        assertThat(request.toCoreRequest().patch()).isNull();
+        assertThat(request.patch()).isNull();
     }
 
     @Test

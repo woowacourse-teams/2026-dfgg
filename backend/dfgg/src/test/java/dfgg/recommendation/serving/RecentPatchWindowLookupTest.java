@@ -9,7 +9,8 @@ import dfgg.catalog.champion.ChampionDto;
 import dfgg.catalog.champion.ChampionRepository;
 import dfgg.catalog.item.ItemRepository;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
-import dfgg.recommendation.serving.dto.request.NextItemRecommendationRequest;
+import dfgg.recommendation.serving.component.ComponentRecommendationRuntime;
+import dfgg.recommendation.serving.dto.request.NextItemRecommendationV4Request;
 import dfgg.stats.item.ChampionItemRollupRepository;
 import dfgg.stats.item.ChampionItemStatsRepository;
 import dfgg.stats.item.ChampionPairItemStatsRepository;
@@ -26,6 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 
@@ -41,6 +43,9 @@ class RecentPatchWindowLookupTest {
 
     @LocalServerPort
     private int port;
+
+    @MockitoBean
+    private ComponentRecommendationRuntime components;
 
     @MockitoSpyBean
     private NormalizedMatchParticipantRepository participantRepository;
@@ -61,8 +66,9 @@ class RecentPatchWindowLookupTest {
     private ItemMetaStatsRepository itemMetaStatsRepository;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         RestAssured.port = port;
+        ComponentRuntimeFixture.makeAvailable(components);
         aggregationService.aggregate(3);
     }
 
@@ -80,10 +86,10 @@ class RecentPatchWindowLookupTest {
 
     @Test
     @DisplayName("추천을 여러 번 받아도 최근 패치 목록은 DB에서 한 번만 계산한다")
-    void recommendV3_WhenRequestedRepeatedly_LoadRecentPatchesOnlyOnce() {
+    void recommendV4_WhenRequestedRepeatedly_LoadRecentPatchesOnlyOnce() {
         // given: 집계도 최근 패치 목록을 읽는다. 추천 요청의 호출만 세도록 지운다
         clearInvocations(participantRepository);
-        NextItemRecommendationRequest request = yasuoMidRequest();
+        NextItemRecommendationV4Request request = yasuoMidRequest();
 
         // when
         recommend(request);
@@ -94,14 +100,14 @@ class RecentPatchWindowLookupTest {
         verify(participantRepository, times(1)).findDistinctPatches();
     }
 
-    private void recommend(NextItemRecommendationRequest request) {
+    private void recommend(NextItemRecommendationV4Request request) {
         given().contentType(ContentType.JSON).body(request)
-                .when().post("/api/recommendations/v3")
+                .when().post("/api/recommendations/v4")
                 .then().statusCode(200);
     }
 
-    private NextItemRecommendationRequest yasuoMidRequest() {
-        return new NextItemRecommendationRequest(
+    private NextItemRecommendationV4Request yasuoMidRequest() {
+        return new NextItemRecommendationV4Request(
                 new ChampionDto("야스오", "MID"),
                 List.of(6673L),
                 List.of(new ChampionDto("징크스", "BOTTOM"), new ChampionDto("쓰레쉬", "SUPPORT"),
@@ -109,7 +115,7 @@ class RecentPatchWindowLookupTest {
                 List.of(new ChampionDto("람머스", "TOP"), new ChampionDto("아리", "MID"),
                         new ChampionDto("케이틀린", "BOTTOM"), new ChampionDto("레오나", "SUPPORT"),
                         new ChampionDto("엘리스", "JUNGLE")),
-                "EMERALD", "16.17"
+                "EMERALD", "16.17", List.of(), 1000L, 600_000L
         );
     }
 }

@@ -74,16 +74,14 @@ class RecommendationV5WithGameSituationModelPipelineTest extends RecommendationV
     }
 
     @Test
-    @DisplayName("새 모델이 있어도 v3·v4는 지금 모델로 순위를 매긴다")
-    void recommendV3AndV4_WhenGameSituationModelAvailable_StayOnBaselineModel() throws Exception {
+    @DisplayName("새 모델이 있어도 v4는 지금 모델로 순위를 매긴다")
+    void recommendV4_WhenGameSituationModelAvailable_StayOnBaselineModel() throws Exception {
         // when
-        List<Long> v3 = coreItemIds(V3, v3Body());
         List<Long> v4 = coreItemIds(V4, v4Body());
         List<Long> v5 = coreItemIds(V5, v5Body(0));
 
-        // then: 타입만으로 받는 랭커는 지금 모델 것이고, v4의 Core는 v3와 같다. 새 모델이 매긴 v5와는 순서가 다르다
+        // then: 타입만으로 받는 랭커는 지금 모델 것이다. 새 모델이 매긴 v5와는 순서가 다르다
         assertThat(candidateRanker.modelVersion()).isEqualTo("lambdamart-" + FeatureSchemaFingerprint.BASELINE);
-        assertThat(v4).isEqualTo(v3);
         assertThat(v5).isNotEqualTo(v4);
     }
 

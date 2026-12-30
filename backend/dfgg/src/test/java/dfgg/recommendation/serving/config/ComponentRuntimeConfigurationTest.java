@@ -21,8 +21,6 @@ import dfgg.recommendation.serving.NextItemRecommendationV4Service;
 import dfgg.recommendation.serving.RecommendationController;
 import dfgg.recommendation.serving.ServingPatch;
 import dfgg.recommendation.serving.ServingPatchFixture;
-import dfgg.recommendation.serving.build.MultiBuildRecommendationService;
-import dfgg.recommendation.serving.build.RecommendationService;
 import dfgg.recommendation.serving.component.ComponentRecommendationQuery;
 import dfgg.recommendation.serving.component.ComponentRecommendationRuntime;
 import dfgg.recommendation.serving.component.ComponentRecommendationService;
@@ -34,8 +32,6 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.HexFormat;
-import dfgg.catalog.champion.ChampionDto;
-import dfgg.recommendation.serving.dto.request.NextItemRecommendationRequest;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,8 +40,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.io.ClassPathResource;
@@ -78,19 +74,17 @@ class ComponentRuntimeConfigurationTest {
                 .withBean(RestClient.Builder.class, () -> builders)
                 .withBean(ServingPatch.class, () -> ServingPatchFixture.fixed("16.18"))
                 .withBean(NextItemRecommendationService.class, () -> core)
-                .withBean(RecommendationService.class, () -> mock(RecommendationService.class))
-                .withBean(MultiBuildRecommendationService.class, () -> mock(MultiBuildRecommendationService.class))
                 .withBean(NextItemRecommendationV4Service.class, () -> mock(NextItemRecommendationV4Service.class));
     }
 
     @Test
-    void 모델_미설정이면_외부_조회_없이_v3가_기동한다() {
+    void 모델_미설정이면_외부_조회_없이_기동한다() {
         assertUnavailable(runner);
         verifyNoInteractions(builders);
     }
 
     @Test
-    void 모델_미설정이면_사용하지_않는_조회표_오류도_v3를_막지_않는다() {
+    void 모델_미설정이면_사용하지_않는_조회표_오류도_기동을_막지_않는다() {
         assertUnavailable(runner.withPropertyValues(
                 "recommendation.component-ltr.policy-lookup-path=classpath:missing-lookup.json"));
         verifyNoInteractions(builders);
@@ -141,7 +135,7 @@ class ComponentRuntimeConfigurationTest {
                     assertThat(runtime.catalog()).isSameAs(catalog);
                     assertThatThrownBy(() -> runtime.recommend(query("16.17")))
                             .isInstanceOf(IllegalArgumentException.class);
-                    assertV3(context.getBean(RecommendationController.class));
+                    assertThat(context).hasSingleBean(RecommendationController.class);
                     server.verify();
                 });
     }
@@ -168,7 +162,7 @@ class ComponentRuntimeConfigurationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"versions", "en_US", "ko_KR", "wrong-version", "missing-patch"})
-    void 카탈로그_준비_실패는_v3_기동을_막지_않는다(String failure) throws Exception {
+    void 카탈로그_준비_실패는_기동을_막지_않는다(String failure) throws Exception {
         if (failure.equals("versions")) {
             server.expect(requestTo(BASE_URL + "/api/versions.json")).andRespond(withServerError());
         } else if (failure.equals("missing-patch")) {
@@ -210,7 +204,7 @@ class ComponentRuntimeConfigurationTest {
                     assertThat(context.getEnvironment().getProperty("recommendation.component-ltr.model-path")).isEqualTo(modelPath);
                     assertThat(context.getBean(dfgg.recommendation.component.ComponentPolicyLookup.class).sha256())
                             .isEqualTo(model.get("policy_lookup_sha256"));
-                    assertV3(context.getBean(RecommendationController.class));
+                    assertThat(context).hasSingleBean(RecommendationController.class);
                     server.verify();
                 });
     }
@@ -232,7 +226,7 @@ class ComponentRuntimeConfigurationTest {
     }
 
     @Test
-    void 잘못된_서빙_모델_환경변수도_v3_기동을_막지_않는다(CapturedOutput output) {
+    void 잘못된_서빙_모델_환경변수도_기동을_막지_않는다(CapturedOutput output) {
         assertUnavailable(withApplicationYaml().withPropertyValues("COMPONENT_LTR_MODEL_PATH=classpath:missing-model.json"));
         verifyNoInteractions(builders);
         assertThat(output).contains("Component 추천 준비 실패");
@@ -257,13 +251,9 @@ class ComponentRuntimeConfigurationTest {
             assertThat(runtime.isAvailable()).isFalse();
             assertThatThrownBy(runtime::catalog).isInstanceOf(IllegalStateException.class);
             assertThatThrownBy(() -> runtime.recommend(query("16.18"))).isInstanceOf(IllegalStateException.class);
-            assertV3(context.getBean(RecommendationController.class));
+            assertThat(context).hasSingleBean(RecommendationController.class);
             server.verify();
         });
-    }
-
-    private void assertV3(RecommendationController controller) {
-        assertThat(controller.recommendV3(new NextItemRecommendationRequest(new ChampionDto("Garen", "TOP"), List.of(), List.of(), List.of(), null, null), null).getBody().recommendedItems()).isEmpty();
     }
 
     private ComponentRecommendationQuery query(String patch) {
