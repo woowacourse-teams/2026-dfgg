@@ -5,11 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.catalog.rune.StatShards;
-import dfgg.domain.match.RawMatch;
-import dfgg.domain.match.RawMatchRepository;
 import dfgg.domain.rune.NormalizedMatchParticipantRune;
 import dfgg.domain.rune.NormalizedMatchParticipantRuneRepository;
 import dfgg.domain.rune.RunePage;
+import dfgg.matchdata.collection.RawMatch;
+import dfgg.matchdata.collection.RawMatchRepository;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;

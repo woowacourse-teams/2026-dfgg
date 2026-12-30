@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sun.net.httpserver.HttpServer;
-import dfgg.infrastructure.external.client.RiotClient;
-import dfgg.infrastructure.external.config.RiotApiProperties;
+import dfgg.matchdata.collection.riot.RiotApiProperties;
+import dfgg.matchdata.collection.riot.RiotClient;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.time.Duration;
