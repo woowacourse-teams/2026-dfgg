@@ -2,7 +2,7 @@ package dfgg.application.recommend;
 
 import dfgg.catalog.champion.ChampionPosition;
 import dfgg.catalog.item.Item;
-import dfgg.domain.stats.ChampionBuildStats;
+import dfgg.stats.build.ChampionBuildStats;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;

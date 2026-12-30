@@ -6,7 +6,7 @@ import static org.mockito.Mockito.mock;
 
 import dfgg.catalog.item.Item;
 import dfgg.domain.recommendation.CoreBuildCluster;
-import dfgg.domain.stats.ChampionBuildStats;
+import dfgg.stats.build.ChampionBuildStats;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;

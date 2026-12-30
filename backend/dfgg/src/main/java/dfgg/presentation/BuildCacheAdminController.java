@@ -1,9 +1,9 @@
 package dfgg.presentation;
 
-import dfgg.application.dataversion.ServingDataVersion;
 import dfgg.application.recommend.v3.generator.transition.BuildTransitionReader;
 import dfgg.application.recommend.v3.generator.transition.CachingBuildTransitionReader;
 import dfgg.presentation.dto.BuildCacheStatusResponse;
+import dfgg.stats.version.ServingDataVersion;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

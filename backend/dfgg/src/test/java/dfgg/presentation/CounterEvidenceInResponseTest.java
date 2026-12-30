@@ -2,20 +2,20 @@ package dfgg.presentation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.NextItemRecommendationService;
 import dfgg.catalog.champion.ChampionDto;
 import dfgg.catalog.champion.ChampionRepository;
 import dfgg.catalog.item.ItemRepository;
 import dfgg.catalog.language.Language;
-import dfgg.domain.itemstats.ChampionItemRollupRepository;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
-import dfgg.domain.itemstats.ItemMetaStatsRepository;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import dfgg.presentation.dto.RecommendedItemDto;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import dfgg.presentation.dto.response.NextItemRecommendationResponse;
+import dfgg.stats.item.ChampionItemRollupRepository;
+import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionPairItemStatsRepository;
+import dfgg.stats.item.ItemMetaStatsRepository;
+import dfgg.stats.item.ItemStatsAggregationService;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

@@ -10,8 +10,8 @@ import dfgg.application.recommend.v3.generator.transition.BuildCacheWarmer.Warmu
 import dfgg.application.recommend.v3.generator.transition.BuildCacheWarmer.WarmupResult;
 import dfgg.catalog.champion.ChampionPosition;
 import dfgg.catalog.item.ItemService;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.itemstats.ChampionPositionGameCount;
+import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionPositionGameCount;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;

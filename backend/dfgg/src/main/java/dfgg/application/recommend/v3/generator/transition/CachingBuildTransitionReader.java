@@ -2,8 +2,8 @@ package dfgg.application.recommend.v3.generator.transition;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import dfgg.application.dataversion.ServingDataVersion;
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
+import dfgg.stats.version.ServingDataVersion;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.cache.CaffeineCacheMetrics;

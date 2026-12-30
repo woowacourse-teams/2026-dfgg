@@ -2,19 +2,19 @@ package dfgg.application.recommend.v3;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.generator.ChampionBaselineReader;
 import dfgg.application.recommend.v3.generator.CounterCandidateGenerator;
 import dfgg.application.recommend.v3.generator.PairBackoffLevel;
 import dfgg.application.recommend.v3.generator.PairLiftCalculator;
 import dfgg.application.utils.WilsonScoreCalculator;
 import dfgg.catalog.champion.ChampionPosition;
-import dfgg.domain.itemstats.ChampionItemRollupRepository;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
-import dfgg.domain.itemstats.ItemStatsAggregationQueries;
+import dfgg.stats.item.ChampionItemRollupRepository;
+import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionPairItemStatsRepository;
+import dfgg.stats.item.ItemStatsAggregationQueries;
+import dfgg.stats.item.ItemStatsAggregationService;
 import java.util.List;
-import dfgg.infrastructure.config.TierScopeConfiguration;
+import dfgg.stats.TierScopeConfiguration;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

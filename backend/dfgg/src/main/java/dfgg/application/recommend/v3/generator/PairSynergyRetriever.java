@@ -1,8 +1,8 @@
 package dfgg.application.recommend.v3.generator;
 
-import dfgg.domain.itemstats.ChampionPairItemStats;
-import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
-import dfgg.domain.itemstats.PairRelation;
+import dfgg.stats.item.ChampionPairItemStats;
+import dfgg.stats.item.ChampionPairItemStatsRepository;
+import dfgg.stats.item.PairRelation;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;

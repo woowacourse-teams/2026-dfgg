@@ -2,7 +2,7 @@ package dfgg.application.recommend;
 
 import dfgg.domain.recommendation.CoreBuildCluster;
 import dfgg.domain.recommendation.CoreBuildSequence;
-import dfgg.domain.stats.ChampionBuildStats;
+import dfgg.stats.build.ChampionBuildStats;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

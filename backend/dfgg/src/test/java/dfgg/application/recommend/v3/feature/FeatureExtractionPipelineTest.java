@@ -1,11 +1,11 @@
 package dfgg.application.recommend.v3.feature;
 
-import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.*;
+import dfgg.stats.item.ItemStatsAggregationService;
 
 import dfgg.catalog.champion.ChampionPosition;
-import dfgg.domain.itemstats.ItemStatsAggregationQueries;
-import dfgg.infrastructure.config.TierScopeConfiguration;
+import dfgg.stats.TierScopeConfiguration;
+import dfgg.stats.item.ItemStatsAggregationQueries;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

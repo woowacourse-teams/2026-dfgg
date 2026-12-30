@@ -6,7 +6,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 import dfgg.catalog.item.Item;
-import dfgg.domain.stats.ChampionBuildStats;
+import dfgg.stats.build.ChampionBuildStats;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

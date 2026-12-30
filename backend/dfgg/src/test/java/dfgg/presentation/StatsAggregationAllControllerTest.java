@@ -3,8 +3,8 @@ package dfgg.presentation;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.domain.counter.ChampionPositionStatsRepository;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.stats.position.ChampionPositionStatsRepository;
 import io.restassured.RestAssured;
 import io.restassured.path.json.JsonPath;
 import org.junit.jupiter.api.AfterEach;

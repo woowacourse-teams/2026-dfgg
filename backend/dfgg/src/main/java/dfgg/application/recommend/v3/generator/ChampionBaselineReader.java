@@ -1,10 +1,10 @@
 package dfgg.application.recommend.v3.generator;
 
 import dfgg.catalog.champion.ChampionPosition;
-import dfgg.domain.itemstats.ChampionItemRollup;
-import dfgg.domain.itemstats.ChampionItemRollupRepository;
-import dfgg.domain.itemstats.ChampionItemStats;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionItemRollup;
+import dfgg.stats.item.ChampionItemRollupRepository;
+import dfgg.stats.item.ChampionItemStats;
+import dfgg.stats.item.ChampionItemStatsRepository;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

@@ -19,7 +19,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.counter.ChampionPositionReader;
 import dfgg.application.recommend.NextItemRecommendationService;
 import dfgg.application.recommend.component.ComponentRecommendationRuntime;
 import dfgg.application.recommend.component.ComponentRecommendationService;
@@ -36,6 +35,7 @@ import dfgg.common.exception.NextItemRecommendationNotFoundException;
 import dfgg.presentation.dto.RecommendationDescription;
 import dfgg.presentation.dto.RecommendedItemDto;
 import dfgg.presentation.dto.response.NextItemRecommendationResponse;
+import dfgg.stats.position.ChampionPositionReader;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

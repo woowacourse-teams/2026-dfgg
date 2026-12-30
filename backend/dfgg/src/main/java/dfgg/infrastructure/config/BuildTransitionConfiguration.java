@@ -1,7 +1,5 @@
 package dfgg.infrastructure.config;
 
-import dfgg.application.dataversion.DataVersionQueries;
-import dfgg.application.dataversion.ServingDataVersion;
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
 import dfgg.application.recommend.v3.generator.transition.AggregatedBuildTransitionReader;
 import dfgg.application.recommend.v3.generator.transition.BuildCacheWarmer;
@@ -11,9 +9,11 @@ import dfgg.application.recommend.v3.generator.transition.CachingBuildTransition
 import dfgg.application.recommend.v3.generator.transition.DatabaseBuildTransitionReader;
 import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.catalog.item.ItemService;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.infrastructure.dataversion.DataVersionListener;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.version.DataVersionListener;
+import dfgg.stats.version.DataVersionQueries;
+import dfgg.stats.version.ServingDataVersion;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.sql.DriverManager;
 import java.time.Clock;

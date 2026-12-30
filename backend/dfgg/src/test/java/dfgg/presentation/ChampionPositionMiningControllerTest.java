@@ -3,9 +3,9 @@ package dfgg.presentation;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.counter.ChampionPositionAggregationResult;
-import dfgg.domain.counter.ChampionPositionStatsRepository;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.stats.position.ChampionPositionAggregationResult;
+import dfgg.stats.position.ChampionPositionStatsRepository;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

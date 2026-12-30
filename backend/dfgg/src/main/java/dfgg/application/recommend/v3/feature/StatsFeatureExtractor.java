@@ -8,11 +8,11 @@ import dfgg.application.recommend.v3.generator.PairLiftCalculator;
 import dfgg.application.recommend.v3.generator.PairScoreAggregate;
 import dfgg.application.recommend.v3.generator.PairSynergyRetriever;
 import dfgg.catalog.patch.PatchVersion;
-import dfgg.domain.itemstats.ChampionPairItemStats;
-import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
-import dfgg.domain.itemstats.ItemMetaStats;
-import dfgg.domain.itemstats.ItemMetaStatsRepository;
-import dfgg.domain.itemstats.PairRelation;
+import dfgg.stats.item.ChampionPairItemStats;
+import dfgg.stats.item.ChampionPairItemStatsRepository;
+import dfgg.stats.item.ItemMetaStats;
+import dfgg.stats.item.ItemMetaStatsRepository;
+import dfgg.stats.item.PairRelation;
 
 import java.util.Comparator;
 import java.util.HashMap;

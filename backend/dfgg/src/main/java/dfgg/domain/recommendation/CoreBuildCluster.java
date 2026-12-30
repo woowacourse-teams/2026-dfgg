@@ -1,7 +1,7 @@
 package dfgg.domain.recommendation;
 
 import dfgg.catalog.item.Item;
-import dfgg.domain.stats.ChampionBuildStats;
+import dfgg.stats.build.ChampionBuildStats;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;

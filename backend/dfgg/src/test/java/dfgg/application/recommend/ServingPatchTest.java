@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
 import dfgg.catalog.patch.LeagueOfLegendsVersionProperties;
-import dfgg.domain.match.RecentPatchWindow;
+import dfgg.stats.RecentPatchWindow;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

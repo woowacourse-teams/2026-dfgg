@@ -1,17 +1,17 @@
 package dfgg.presentation;
 
-import dfgg.application.aggregation.StatsAggregationReport;
-import dfgg.application.aggregation.StatsAggregationRunner;
-import dfgg.application.counter.ChampionPositionAggregationResult;
-import dfgg.application.counter.ChampionPositionAggregationService;
-import dfgg.application.itemstats.ItemStatsAggregationResult;
-import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.mining.EmbeddingTrainingResult;
 import dfgg.application.mining.MiningTriggerService;
 import dfgg.application.mining.SequentialPatternMiningResult;
 import dfgg.application.propick.ProPickCollectionResult;
 import dfgg.application.propick.ProPickCollectionService;
 import dfgg.domain.embedding.TrainingConfig;
+import dfgg.stats.aggregation.StatsAggregationReport;
+import dfgg.stats.aggregation.StatsAggregationRunner;
+import dfgg.stats.item.ItemStatsAggregationResult;
+import dfgg.stats.item.ItemStatsAggregationService;
+import dfgg.stats.position.ChampionPositionAggregationResult;
+import dfgg.stats.position.ChampionPositionAggregationService;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;

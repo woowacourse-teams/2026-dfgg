@@ -1,6 +1,5 @@
 package dfgg.application.recommend;
 
-import dfgg.application.counter.ChampionPositionReader;
 import dfgg.application.recommend.component.ComponentPurchaseBundleMapper;
 import dfgg.application.recommend.component.ComponentRecommendationQuery;
 import dfgg.application.recommend.component.ComponentRecommendationRuntime;
@@ -28,6 +27,7 @@ import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import dfgg.presentation.dto.request.NextItemRecommendationV4Request;
 import dfgg.presentation.dto.response.NextItemRecommendationResponse;
 import dfgg.presentation.dto.response.NextItemRecommendationV4Response;
+import dfgg.stats.position.ChampionPositionReader;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;

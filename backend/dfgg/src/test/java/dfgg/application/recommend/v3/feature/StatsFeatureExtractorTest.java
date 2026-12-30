@@ -2,12 +2,12 @@ package dfgg.application.recommend.v3.feature;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.RecommendationQuery;
 import dfgg.catalog.champion.ChampionPosition;
-import dfgg.domain.itemstats.ItemStatsAggregationQueries;
+import dfgg.stats.item.ItemStatsAggregationQueries;
+import dfgg.stats.item.ItemStatsAggregationService;
 import java.util.List;
-import dfgg.infrastructure.config.TierScopeConfiguration;
+import dfgg.stats.TierScopeConfiguration;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

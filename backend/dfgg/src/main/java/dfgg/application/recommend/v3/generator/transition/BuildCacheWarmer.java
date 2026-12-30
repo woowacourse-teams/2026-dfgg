@@ -1,8 +1,8 @@
 package dfgg.application.recommend.v3.generator.transition;
 
 import dfgg.catalog.item.ItemService;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.itemstats.ChampionPositionGameCount;
+import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionPositionGameCount;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

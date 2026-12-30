@@ -2,7 +2,6 @@ package dfgg.application.recommend.v3;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.generator.AllySynergyCandidateGenerator;
 import dfgg.application.recommend.v3.generator.ChampionBaselineReader;
 import dfgg.application.recommend.v3.generator.PairBackoffLevel;
@@ -11,12 +10,13 @@ import dfgg.application.recommend.v3.generator.PairScoreAggregate;
 import dfgg.application.recommend.v3.generator.PairSynergyRetriever;
 import dfgg.application.utils.WilsonScoreCalculator;
 import dfgg.catalog.champion.ChampionPosition;
-import dfgg.domain.itemstats.ChampionItemRollupRepository;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
-import dfgg.domain.itemstats.ItemStatsAggregationQueries;
-import dfgg.domain.itemstats.PairRelation;
-import dfgg.infrastructure.config.TierScopeConfiguration;
+import dfgg.stats.TierScopeConfiguration;
+import dfgg.stats.item.ChampionItemRollupRepository;
+import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionPairItemStatsRepository;
+import dfgg.stats.item.ItemStatsAggregationQueries;
+import dfgg.stats.item.ItemStatsAggregationService;
+import dfgg.stats.item.PairRelation;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -95,7 +95,7 @@ class AllySynergyCandidateGeneratorTest {
         return championItemStatsRepository
                 .findByChampionIdAndPosition(Math.toIntExact(JANNA), ChampionPosition.SUPPORT)
                 .stream()
-                .mapToInt(dfgg.domain.itemstats.ChampionItemStats::getChampionGameCountAll)
+                .mapToInt(dfgg.stats.item.ChampionItemStats::getChampionGameCountAll)
                 .max().orElse(0);
     }
 

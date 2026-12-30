@@ -2,7 +2,6 @@ package dfgg.application.recommend.v3;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.explanation.ChampionDirectory;
 import dfgg.application.recommend.v3.explanation.ChampionProfile;
 import dfgg.catalog.champion.ChampionPosition;
@@ -10,11 +9,12 @@ import dfgg.catalog.champion.ChampionRepository;
 import dfgg.catalog.item.Item;
 import dfgg.catalog.item.ItemRepository;
 import dfgg.catalog.item.ItemService;
-import dfgg.domain.itemstats.ChampionItemRollupRepository;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
-import dfgg.domain.itemstats.ItemMetaStatsRepository;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.stats.item.ChampionItemRollupRepository;
+import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionPairItemStatsRepository;
+import dfgg.stats.item.ItemMetaStatsRepository;
+import dfgg.stats.item.ItemStatsAggregationService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

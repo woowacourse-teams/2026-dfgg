@@ -2,7 +2,6 @@ package dfgg.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.CandidateGenerator;
 import dfgg.application.recommend.v3.CandidateUnion;
 import dfgg.application.recommend.v3.GeneratorResult;
@@ -12,6 +11,7 @@ import dfgg.application.recommend.v3.feature.FeatureExtractionPipeline;
 import dfgg.application.recommend.v3.feature.FeatureName;
 import dfgg.catalog.champion.ChampionPosition;
 import dfgg.catalog.item.ItemService;
+import dfgg.stats.item.ItemStatsAggregationService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;

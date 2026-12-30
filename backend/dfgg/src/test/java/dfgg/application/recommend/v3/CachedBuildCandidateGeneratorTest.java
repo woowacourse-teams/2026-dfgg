@@ -2,8 +2,6 @@ package dfgg.application.recommend.v3;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.dataversion.ServingDataVersion;
-import dfgg.application.itemstats.ItemStatsAggregationService;
 import dfgg.application.recommend.v3.generator.BuildCandidateGenerator;
 import dfgg.application.recommend.v3.generator.RecentPatchWindowCache;
 import dfgg.application.recommend.v3.generator.transition.CachingBuildTransitionReader;
@@ -11,10 +9,12 @@ import dfgg.application.recommend.v3.generator.transition.DatabaseBuildTransitio
 import dfgg.application.utils.WilsonScoreCalculator;
 import dfgg.catalog.champion.ChampionPosition;
 import dfgg.catalog.champion.ChampionPositionNormalizer;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.itemstats.ItemStatsAggregationQueries;
-import dfgg.infrastructure.config.TierScopeConfiguration;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.stats.TierScopeConfiguration;
+import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ItemStatsAggregationQueries;
+import dfgg.stats.item.ItemStatsAggregationService;
+import dfgg.stats.version.ServingDataVersion;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;

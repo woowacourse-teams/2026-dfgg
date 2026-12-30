@@ -31,7 +31,7 @@ class ModuleStructureTest {
 
         // then
         assertThat(modules.stream().map(module -> module.getBasePackage().getName()))
-                .contains("dfgg.catalog", "dfgg.matchdata");
+                .contains("dfgg.catalog", "dfgg.matchdata", "dfgg.stats");
     }
 
     // Modulith는 아직 모듈이 아닌 패키지로 향하는 의존을 위반으로 보지 않아서 직접 확인한다.
