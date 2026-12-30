@@ -27,7 +27,7 @@ public class ComponentLtrConfiguration {
     @Bean
     @Lazy
     public dfgg.application.recommend.component.ComponentRecommendationService componentRecommendations(
-            @org.springframework.beans.factory.annotation.Qualifier("componentLtrModel") GradientBoostedTrees model, dfgg.domain.match.ComponentPolicyLookup lookup) {
+            @org.springframework.beans.factory.annotation.Qualifier("componentLtrModel") GradientBoostedTrees model, dfgg.recommendation.component.ComponentPolicyLookup lookup) {
         return new dfgg.application.recommend.component.ComponentRecommendationService(new ComponentRanker(model), lookup);
     }
 
@@ -35,7 +35,7 @@ public class ComponentLtrConfiguration {
     @Bean
     @Lazy
     public GradientBoostedTrees componentLtrModel(
-            @Value("${recommendation.component-ltr.model-path}") Resource modelResource, dfgg.domain.match.ComponentPolicyLookup lookup) {
+            @Value("${recommendation.component-ltr.model-path}") Resource modelResource, dfgg.recommendation.component.ComponentPolicyLookup lookup) {
         try (var input = modelResource.getInputStream()) {
             byte[] bytes = input.readAllBytes();
             var json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(bytes);

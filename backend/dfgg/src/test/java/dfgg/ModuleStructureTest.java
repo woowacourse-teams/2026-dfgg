@@ -39,6 +39,24 @@ class ModuleStructureTest {
                 .check(classes);
     }
 
+    // match와 player가 아직 모듈이 아니어서 Modulith 대신 직접 확인한다.
+    @Test
+    void 경기_데이터는_추천에_의존하지_않는다() {
+        // given
+        JavaClasses classes = new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages("dfgg");
+
+        // when & then
+        noClasses().that().resideInAnyPackage("dfgg.domain.match..", "dfgg.application.match..",
+                        "dfgg.domain.player..", "dfgg.application.player..")
+                .should().dependOnClassesThat(resideInAnyPackage("dfgg.recommendation..",
+                        "dfgg.application.recommend..", "dfgg.domain.recommendation..", "dfgg.infrastructure.recommend..",
+                        "dfgg.application.mining..", "dfgg.application.embedding..", "dfgg.domain.embedding..",
+                        "dfgg.application.sequence..", "dfgg.domain.sequence.."))
+                .check(classes);
+    }
+
     // 도메인을 옮기는 동안에는 위반을 보여 주기만 한다. 다 옮기면 verify()로 막는다.
     @Test
     void 모듈_구조와_위반_목록을_출력한다() {

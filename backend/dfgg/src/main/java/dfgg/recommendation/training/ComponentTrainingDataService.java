@@ -1,6 +1,9 @@
-package dfgg.application.match;
+package dfgg.recommendation.training;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dfgg.application.match.ParticipantItemPurchaseBundle;
+import dfgg.application.match.ParticipantItemPurchaseSnapshot;
+import dfgg.application.match.ParticipantItemPurchaseSnapshotService;
 import dfgg.application.recommend.component.ComponentCandidateFeatures;
 import dfgg.application.recommend.component.ComponentCompositionReader;
 import dfgg.application.recommend.context.CompositionFeatures;
@@ -9,9 +12,9 @@ import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemPurchaseType;
 import dfgg.catalog.item.PurchaseItemCatalog;
-import dfgg.domain.match.ComponentCandidateGenerator;
-import dfgg.domain.match.ComponentPolicyLookup;
-import dfgg.domain.match.ComponentTargetPolicy;
+import dfgg.recommendation.component.ComponentCandidateGenerator;
+import dfgg.recommendation.component.ComponentPolicyLookup;
+import dfgg.recommendation.component.ComponentTargetPolicy;
 import java.io.IOException;
 import java.io.Writer;
 import java.util.List;

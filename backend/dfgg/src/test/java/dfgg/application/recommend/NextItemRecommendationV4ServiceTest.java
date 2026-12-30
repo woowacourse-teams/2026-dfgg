@@ -225,12 +225,12 @@ class NextItemRecommendationV4ServiceTest {
         when(champions.findChampionByName("champion7")).thenReturn(kennen);
         when(component.recommend(any(), eq(catalog))).thenReturn(List.of(
                 new TargetRecommendation(3133, Status.OK, List.of(purchase(1036, 1)), null)));
-        var lookup = new dfgg.domain.match.SituationalComponentLookup("16.18",
-                Map.of(new dfgg.domain.match.SituationalComponentLookup.LiftKey(1033, 7, "BOTTOM"),
-                        new dfgg.domain.match.SituationalComponentLookup.Lift(40, 3.0)),
-                Map.of(new dfgg.domain.match.SituationalComponentLookup.BaseKey(222, "BOTTOM", 1033), .10));
+        var lookup = new dfgg.recommendation.component.SituationalComponentLookup("16.18",
+                Map.of(new dfgg.recommendation.component.SituationalComponentLookup.LiftKey(1033, 7, "BOTTOM"),
+                        new dfgg.recommendation.component.SituationalComponentLookup.Lift(40, 3.0)),
+                Map.of(new dfgg.recommendation.component.SituationalComponentLookup.BaseKey(222, "BOTTOM", 1033), .10));
         var situational = dfgg.application.recommend.situational.SituationalComponentRuntime.available(
-                lookup, new dfgg.domain.match.SituationalThresholds(2.0, .01));
+                lookup, new dfgg.recommendation.component.SituationalThresholds(2.0, .01));
         var inventory = List.of(new InventoryItemRequest(3031L, 1), new InventoryItemRequest(3094L, 1),
                 new InventoryItemRequest(3071L, 1), new InventoryItemRequest(3123L, 1),
                 new InventoryItemRequest(3076L, 1), new InventoryItemRequest(1001L, 1));
@@ -339,13 +339,13 @@ class NextItemRecommendationV4ServiceTest {
         when(champions.findChampionByName("champion7")).thenReturn(warwick);
         when(component.recommend(any(), eq(catalog))).thenReturn(List.of(
                 new TargetRecommendation(3133, Status.OK, List.of(purchase(1036, 1)), null)));
-        var lookup = new dfgg.domain.match.SituationalComponentLookup("16.18",
-                Map.of(new dfgg.domain.match.SituationalComponentLookup.LiftKey(3123, 7, "TOP"), new dfgg.domain.match.SituationalComponentLookup.Lift(40, 3.0),
-                        new dfgg.domain.match.SituationalComponentLookup.LiftKey(3076, 7, "TOP"), new dfgg.domain.match.SituationalComponentLookup.Lift(40, 2.5)),
-                Map.of(new dfgg.domain.match.SituationalComponentLookup.BaseKey(86, "TOP", 3123), .05,
-                        new dfgg.domain.match.SituationalComponentLookup.BaseKey(86, "TOP", 3076), .10));
+        var lookup = new dfgg.recommendation.component.SituationalComponentLookup("16.18",
+                Map.of(new dfgg.recommendation.component.SituationalComponentLookup.LiftKey(3123, 7, "TOP"), new dfgg.recommendation.component.SituationalComponentLookup.Lift(40, 3.0),
+                        new dfgg.recommendation.component.SituationalComponentLookup.LiftKey(3076, 7, "TOP"), new dfgg.recommendation.component.SituationalComponentLookup.Lift(40, 2.5)),
+                Map.of(new dfgg.recommendation.component.SituationalComponentLookup.BaseKey(86, "TOP", 3123), .05,
+                        new dfgg.recommendation.component.SituationalComponentLookup.BaseKey(86, "TOP", 3076), .10));
         var situational = dfgg.application.recommend.situational.SituationalComponentRuntime.available(
-                lookup, new dfgg.domain.match.SituationalThresholds(2.0, .01));
+                lookup, new dfgg.recommendation.component.SituationalThresholds(2.0, .01));
 
         var response = service(ComponentRecommendationRuntime.available(component, catalog), situational)
                 .recommendNextItem(request(null, List.of(new InventoryItemRequest(1036L, 2))), language);

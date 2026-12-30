@@ -1,4 +1,4 @@
-package dfgg.domain.match;
+package dfgg.recommendation.component;
 
 /** 운영 중 조정하는 Situational 적용 기준. 조회표 하한보다 낮으면 표에 없는 구간을 쓰게 되므로 거절한다. */
 public record SituationalThresholds(double minLift, double minBaseRate) {

@@ -19,10 +19,10 @@ import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemInventory;
 import dfgg.catalog.item.ItemPurchaseType;
-import dfgg.domain.match.ComponentPolicyLookup;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
+import dfgg.recommendation.component.ComponentPolicyLookup;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -149,12 +149,12 @@ class ComponentEvaluationFrameworkTest {
                     assertThat(purchase.candidate().features().subList(46, 55)).isEqualTo(composition.values());
                     assertThat(purchase.candidate().features().get(4)).isLessThanOrEqualTo(6.0);
                     purchase.candidate().itemQuantities().keySet().forEach(id -> assertThat(catalog.find(id)).isPresent());
-                    if (purchase.candidateSource() != dfgg.domain.match.ComponentCandidateGenerator.Source.TARGET_PATH) {
+                    if (purchase.candidateSource() != dfgg.recommendation.component.ComponentCandidateGenerator.Source.TARGET_PATH) {
                         policyCandidates++;
                         int id = purchase.policyItemId();
                         assertThat(purchase.candidate().itemQuantities()).containsKey(id);
                         assertThat(inventory.quantityOf(id)).isZero();
-                        assertThat(policies).extracting(dfgg.domain.match.ComponentPolicyEvidence::itemId).contains(id);
+                        assertThat(policies).extracting(dfgg.recommendation.component.ComponentPolicyEvidence::itemId).contains(id);
                     }
                 }
                 branches.add(branchRow(prediction));
@@ -175,11 +175,11 @@ class ComponentEvaluationFrameworkTest {
     /** 후보의 구매 순서를 다시 실행해 남은 레시피, 비용, 실제 보유 상태를 검증한다. */
     private void verifyPurchase(int target, ItemInventory before, ScoredPurchase purchase) {
         var matcher = new dfgg.domain.match.PurchaseRecipeMatcher(catalog);
-        var resolver = new dfgg.domain.match.BuildPathResolver(catalog);
+        var resolver = new dfgg.recommendation.component.BuildPathResolver(catalog);
         ItemInventory after = before;
         long cost = 0;
         for (int id : purchase.candidate().purchaseOrder()) {
-            if (purchase.candidateSource() == dfgg.domain.match.ComponentCandidateGenerator.Source.TARGET_PATH) {
+            if (purchase.candidateSource() == dfgg.recommendation.component.ComponentCandidateGenerator.Source.TARGET_PATH) {
                 assertThat(matcher.remainingPath(catalog.find(target).orElseThrow(), after).stream()
                         .map(dfgg.catalog.item.PurchaseCatalogItem::id)).as("이미 채워진 레시피 위치를 중복 구매하지 않는다").contains(id);
             }
@@ -202,7 +202,7 @@ class ComponentEvaluationFrameworkTest {
         row.put("status", branch.status().name());
         row.put("reason", branch.reason());
         row.put("candidateCount", branch.rankedPurchases().size());
-        row.put("policyCandidateCount", branch.rankedPurchases().stream().filter(p -> p.candidateSource() != dfgg.domain.match.ComponentCandidateGenerator.Source.TARGET_PATH).count());
+        row.put("policyCandidateCount", branch.rankedPurchases().stream().filter(p -> p.candidateSource() != dfgg.recommendation.component.ComponentCandidateGenerator.Source.TARGET_PATH).count());
         row.put("top3", branch.rankedPurchases().stream().limit(3).map(p -> Map.of(
                 "rank", p.rankWithinTarget(), "items", namedItems(p.candidate().itemQuantities()), "itemQuantities", p.candidate().itemQuantities(),
                 "source", p.candidateSource().name(), "score", p.score(), "cost", p.additionalCost(), "features", p.candidate().features())).toList());

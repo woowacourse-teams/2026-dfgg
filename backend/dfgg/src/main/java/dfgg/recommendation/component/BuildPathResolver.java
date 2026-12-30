@@ -1,8 +1,10 @@
-package dfgg.domain.match;
+package dfgg.recommendation.component;
 
 import dfgg.catalog.item.ItemInventory;
 import dfgg.catalog.item.PurchaseCatalogItem;
 import dfgg.catalog.item.PurchaseItemCatalog;
+import dfgg.domain.match.PurchaseMaterials;
+import dfgg.domain.match.PurchaseRecipeMatcher;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;

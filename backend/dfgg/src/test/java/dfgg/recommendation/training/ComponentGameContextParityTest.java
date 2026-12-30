@@ -1,9 +1,12 @@
-package dfgg.application.match;
+package dfgg.recommendation.training;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dfgg.application.match.ParticipantItemPurchaseBundle;
+import dfgg.application.match.ParticipantItemPurchaseSnapshot;
+import dfgg.application.match.ParticipantItemPurchaseSnapshotService;
 import dfgg.application.recommend.NextItemRecommendationService;
 import dfgg.application.recommend.component.*;
 import dfgg.application.recommend.context.*;
@@ -24,6 +27,7 @@ import dfgg.domain.match.*;
 import dfgg.presentation.dto.*;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import dfgg.presentation.dto.response.NextItemRecommendationResponse;
+import dfgg.recommendation.component.ComponentPolicyLookup;
 import java.util.*;
 import java.util.Set;
 import org.junit.jupiter.api.Test;

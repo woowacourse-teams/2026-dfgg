@@ -1,8 +1,9 @@
-package dfgg.domain.match;
+package dfgg.recommendation.component;
 
 import dfgg.catalog.item.ItemInventory;
 import dfgg.catalog.item.PurchaseCatalogItem;
 import dfgg.catalog.item.PurchaseItemCatalog;
+import dfgg.domain.match.PurchaseRecipeMatcher;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;

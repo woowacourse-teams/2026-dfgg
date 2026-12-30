@@ -1,4 +1,4 @@
-package dfgg.domain.match;
+package dfgg.recommendation.component;
 
 import dfgg.catalog.item.PurchaseItemCatalog;
 import java.util.Collection;

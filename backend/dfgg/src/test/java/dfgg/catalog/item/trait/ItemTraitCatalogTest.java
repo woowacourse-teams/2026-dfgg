@@ -7,7 +7,7 @@ import static dfgg.catalog.item.trait.ItemTrait.SHURELYA_BATTLESONG;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dfgg.catalog.item.Item;
-import dfgg.domain.match.SituationalComponentPolicy;
+import dfgg.recommendation.component.SituationalComponentPolicy;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

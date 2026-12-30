@@ -5,7 +5,7 @@ import dfgg.application.recommend.v3.ranker.GradientBoostedTrees;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemInventory;
 import dfgg.catalog.item.PurchaseItemCatalog;
-import dfgg.domain.match.ComponentCandidateGenerator;
+import dfgg.recommendation.component.ComponentCandidateGenerator;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

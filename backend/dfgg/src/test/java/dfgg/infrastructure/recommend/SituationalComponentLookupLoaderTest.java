@@ -2,7 +2,7 @@ package dfgg.infrastructure.recommend;
 
 import static org.assertj.core.api.Assertions.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.domain.match.SituationalThresholds;
+import dfgg.recommendation.component.SituationalThresholds;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

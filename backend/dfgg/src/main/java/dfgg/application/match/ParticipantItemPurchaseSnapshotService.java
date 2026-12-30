@@ -43,7 +43,7 @@ public class ParticipantItemPurchaseSnapshotService {
         return prepareForMatch(matchId).bundles();
     }
 
-    PreparedPurchases prepareForMatch(String matchId) {
+    public PreparedPurchases prepareForMatch(String matchId) {
         var normalizedEvents = loadEvents(matchId);
         var purchaseSnapshots = snapshots(normalizedEvents);
         if (normalizedEvents.stream().anyMatch(event -> !event.hasReplaySource())) {
@@ -73,7 +73,7 @@ public class ParticipantItemPurchaseSnapshotService {
         return new PreparedPurchases(purchaseSnapshots, List.copyOf(bundles));
     }
 
-    record PreparedPurchases(List<ParticipantItemPurchaseSnapshot> snapshots,
+    public record PreparedPurchases(List<ParticipantItemPurchaseSnapshot> snapshots,
                              List<ParticipantItemPurchaseBundle> bundles) {}
 
     private boolean separatedByGap(ParticipantItemEvent previous, ParticipantItemEvent current) {

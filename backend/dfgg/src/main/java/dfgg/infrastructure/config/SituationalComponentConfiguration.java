@@ -1,8 +1,8 @@
 package dfgg.infrastructure.config;
 
 import dfgg.application.recommend.situational.SituationalComponentRuntime;
-import dfgg.domain.match.SituationalThresholds;
 import dfgg.infrastructure.recommend.SituationalComponentLookupLoader;
+import dfgg.recommendation.component.SituationalThresholds;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
