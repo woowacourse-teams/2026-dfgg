@@ -36,23 +36,19 @@ CREATE TABLE normalized_match_participants (
     win boolean NOT NULL DEFAULT true,
     tier varchar(32)
 );
-CREATE TABLE stats_aggregation_completions (
-    id bigserial PRIMARY KEY,
-    aggregation_revision varchar(16) NOT NULL DEFAULT 'r1',
-    completed_at timestamptz NOT NULL,
-    match_id varchar(32) NOT NULL,
-    puuid varchar(128) NOT NULL DEFAULT 'p',
-    queue_type varchar(32) NOT NULL DEFAULT 'RANKED_SOLO_5x5',
-    tier varchar(32) NOT NULL DEFAULT 'PLATINUM'
+CREATE TABLE raw_matches (
+    match_id varchar(32) PRIMARY KEY,
+    raw_data text NOT NULL
 );
 
--- 완료 빌드 n건을 넣는다. 경기 번호는 패치마다 따로 센다.
+CREATE SEQUENCE match_number START 9;
+
+-- 완료 빌드 n건을 넣는다. 경기 번호는 부른 순서대로 커진다. 9에서 시작해 자릿수가 바뀌어도 숫자로 비교하는지 본다.
 CREATE FUNCTION builds(p_patch text, p_champion int, p_position text, n int, complete boolean DEFAULT true,
                        p_order text DEFAULT '3031,3006') RETURNS void LANGUAGE sql AS $$
     INSERT INTO normalized_match_participants (champion_id, core_item_purchase_order,
         core_item_purchase_order_complete, match_id, patch, position)
-    SELECT p_champion, p_order, complete, p_patch || '-' || p_champion || '-' || coalesce(p_position, 'x') || '-' || g,
-           p_patch, p_position
+    SELECT p_champion, p_order, complete, 'KR_' || nextval('match_number'), p_patch, p_position
     FROM generate_series(1, n) g
 $$;
 
@@ -69,11 +65,16 @@ SELECT builds('16.21', 3, 'BOTTOM', 100, false);   -- 미완료 빌드는 세지
 SELECT builds('16.21', 3, '', 100);                -- 포지션이 없는 경기(칼바람 등)는 세지 않는다
 SELECT builds('16.21', 3, 'UTILITY', 100, true, '');  -- 구매 순서가 빈 빌드는 세지 않는다
 
--- 수집 완료 시각. 16.21 첫 경기는 UTC 11/4 15:30 = KST 11/5 00:30
-INSERT INTO stats_aggregation_completions (completed_at, match_id) VALUES
-    ('2026-10-20 03:00+00', '16.20-4-JUNGLE-1'),
-    ('2026-11-04 15:30+00', '16.21-1-MIDDLE-1'),
-    ('2026-11-06 01:00+00', '16.21-2-TOP-1');
+-- 경기 생성 시각. 경기 번호가 1 커질 때마다 20분씩 늦다. 패치마다 첫 경기의 시각을 정해 둔다.
+-- 16.21 첫 경기(909번)는 UTC 11/4 15:30 = KST 11/5 00:30. 번호를 문자열로 정렬하면 1000번부터 골라 11/6이 된다.
+INSERT INTO raw_matches (match_id, raw_data)
+SELECT match_id, format('{"info":{"gameCreation":%s,"gameVersion":"%s.1.1"}}',
+                        (extract(epoch FROM started + (number - min(number) OVER (PARTITION BY patch)) * interval '20 minutes')
+                            * 1000)::bigint, patch)
+FROM (SELECT match_id, patch, split_part(match_id, '_', 2)::bigint AS number FROM normalized_match_participants) played
+JOIN (VALUES ('16.9', '2026-05-01 03:00+00'::timestamptz),
+             ('16.20', '2026-10-20 03:00+00'),
+             ('16.21', '2026-11-04 15:30+00')) patches(patch, started) USING (patch);
 SQL
 
 passed=0
