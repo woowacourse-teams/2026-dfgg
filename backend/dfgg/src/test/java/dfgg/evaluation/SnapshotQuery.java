@@ -1,6 +1,6 @@
 package dfgg.evaluation;
 
-import dfgg.application.recommend.v3.RecommendationQuery;
+import dfgg.recommendation.candidate.RecommendationQuery;
 
 /**
  * 평가용 게임 스냅샷 하나 — "이 상황에서 실제로 산 다음 아이템은 무엇이었나".

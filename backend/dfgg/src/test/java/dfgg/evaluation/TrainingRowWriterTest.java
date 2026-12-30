@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.recommend.v3.feature.FeatureName;
-import dfgg.application.recommend.v3.feature.FeatureVector;
+import dfgg.recommendation.feature.FeatureName;
+import dfgg.recommendation.feature.FeatureVector;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.util.List;

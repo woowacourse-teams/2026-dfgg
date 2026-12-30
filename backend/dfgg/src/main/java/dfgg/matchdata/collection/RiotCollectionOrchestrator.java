@@ -1,11 +1,11 @@
 package dfgg.matchdata.collection;
 
-import dfgg.application.stats.ChampionBuildStatsMatchService;
 import dfgg.matchdata.collection.player.RiotPlayerSyncService;
 import dfgg.matchdata.normalization.MatchNormalizationService;
 import dfgg.matchdata.normalization.NormalizedMatch;
 import dfgg.matchdata.normalization.purchase.StoredParticipantItemPurchaseNormalizationService;
 import dfgg.matchdata.normalization.rune.ParticipantRuneNormalizationService;
+import dfgg.stats.build.ChampionBuildStatsMatchService;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Instant;

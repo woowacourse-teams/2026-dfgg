@@ -1,6 +1,6 @@
 package dfgg.recommendation.training;
 
-import static dfgg.application.recommend.context.TestCompositions.NO_TAGS;
+import static dfgg.recommendation.feature.TestCompositions.NO_TAGS;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 
 class ComponentTrainingTargetTest {
     private final ParticipantItemPurchaseSnapshotService snapshots = mock(ParticipantItemPurchaseSnapshotService.class);
-    private final dfgg.application.recommend.component.ComponentCompositionReader compositions = mock(dfgg.application.recommend.component.ComponentCompositionReader.class);
+    private final dfgg.recommendation.feature.ComponentCompositionReader compositions = mock(dfgg.recommendation.feature.ComponentCompositionReader.class);
     private final ComponentTrainingDataService exporter = new ComponentTrainingDataService(snapshots, new ObjectMapper(), ComponentPolicyLookup.disabled(), compositions);
 
     @org.junit.jupiter.api.BeforeEach
@@ -228,8 +228,8 @@ class ComponentTrainingTargetTest {
         var lookup = new dfgg.recommendation.component.ComponentPolicyLookup("16.18", "a".repeat(64), java.util.Map.of(
                 new dfgg.recommendation.component.ComponentPolicyLookup.RoleKey(81, "TOP"), new dfgg.recommendation.component.ComponentPolicyLookup.Prepared(1062, .85)));
         var training = new ComponentTrainingDataService(snapshots, new ObjectMapper(), lookup, compositions);
-        var model = mock(dfgg.application.recommend.v3.ranker.GradientBoostedTrees.class);
-        var serving = new dfgg.application.recommend.component.ComponentRecommendationService(model, lookup);
+        var model = mock(dfgg.recommendation.ranker.GradientBoostedTrees.class);
+        var serving = new dfgg.recommendation.serving.component.ComponentRecommendationService(model, lookup);
         var response = preparationCatalog();
         var served = serving.recommend(81, List.of(500), ItemInventory.empty(), 1200, 20_000,
                 "TOP", "16.18", response, NO_TAGS).getFirst().rankedPurchases();

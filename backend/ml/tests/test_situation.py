@@ -215,7 +215,7 @@ class TestSituationMatchesAgreeWithJava:
     """Python의 짝 목록은 값 바꿔 넣기에서만 쓴다. Java `SituationMatch`와 어긋나면 분석이 엉뚱한 칸을 바꾼다."""
 
     def test_python_matches_are_the_java_matches_in_order(self):
-        source = (Path(__file__).resolve().parents[2] / "dfgg/src/main/java/dfgg/application/recommend/v3/feature"
+        source = (Path(__file__).resolve().parents[2] / "dfgg/src/main/java/dfgg/recommendation/feature"
                   / "SituationMatch.java").read_text(encoding="utf-8")
         java = [(feature.lower(), situation.lower(), tuple(re.findall(r'"(\w+)"', tags)))
                 for feature, situation, tags in re.findall(

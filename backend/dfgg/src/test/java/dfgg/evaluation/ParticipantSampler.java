@@ -1,7 +1,7 @@
 package dfgg.evaluation;
 
-import dfgg.domain.match.TierScope;
 import dfgg.matchdata.normalization.NormalizedMatchParticipant;
+import dfgg.stats.TierScope;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

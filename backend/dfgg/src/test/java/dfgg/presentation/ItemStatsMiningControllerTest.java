@@ -3,12 +3,12 @@ package dfgg.presentation;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.itemstats.ItemStatsAggregationResult;
-import dfgg.domain.itemstats.ChampionItemRollupRepository;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
-import dfgg.domain.itemstats.ItemMetaStatsRepository;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.stats.item.ChampionItemRollupRepository;
+import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionPairItemStatsRepository;
+import dfgg.stats.item.ItemMetaStatsRepository;
+import dfgg.stats.item.ItemStatsAggregationResult;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

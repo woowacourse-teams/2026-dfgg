@@ -1,8 +1,8 @@
 package dfgg.evaluation;
 
-import dfgg.application.recommend.v3.feature.FeatureName;
-import dfgg.application.recommend.v3.feature.FeatureSchemaFingerprint;
-import dfgg.application.recommend.v3.feature.ReasonGroup;
+import dfgg.recommendation.feature.FeatureName;
+import dfgg.recommendation.feature.FeatureSchemaFingerprint;
+import dfgg.recommendation.feature.ReasonGroup;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

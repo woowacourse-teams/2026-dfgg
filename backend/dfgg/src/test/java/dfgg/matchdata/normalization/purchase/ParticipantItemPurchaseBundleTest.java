@@ -13,10 +13,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ParticipantItemPurchaseBundleTest {
-    private dfgg.application.recommend.component.ComponentCompositionReader compositions() {
-        var reader = org.mockito.Mockito.mock(dfgg.application.recommend.component.ComponentCompositionReader.class);
+    private dfgg.recommendation.feature.ComponentCompositionReader compositions() {
+        var reader = org.mockito.Mockito.mock(dfgg.recommendation.feature.ComponentCompositionReader.class);
         org.mockito.Mockito.when(reader.forMatch("KR_TEST")).thenReturn(java.util.Map.of(1,
-                dfgg.application.recommend.context.TestCompositions.NO_TAGS));
+                dfgg.recommendation.feature.TestCompositions.NO_TAGS));
         return reader;
     }
 

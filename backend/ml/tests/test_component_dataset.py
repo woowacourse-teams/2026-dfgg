@@ -136,12 +136,12 @@ def test_target_is_part_of_query_identity_and_feature_order_matches_java(tmp_pat
     dataset = load_dataset(path)
     assert len(dataset.qids) == 2
     assert dataset.qids[0] != dataset.qids[1]
-    java = (Path(__file__).parents[2] / 'dfgg/src/main/java/dfgg/application/recommend/component/ComponentCandidateFeatures.java').read_text()
+    java = (Path(__file__).parents[2] / 'dfgg/src/main/java/dfgg/recommendation/feature/ComponentCandidateFeatures.java').read_text()
     declaration = java.split('FEATURE_NAMES = List.of(', 1)[1].split(');', 1)[0]
-    context = (Path(__file__).parents[2] / 'dfgg/src/main/java/dfgg/application/recommend/context/CompositionFeatures.java').read_text()
+    context = (Path(__file__).parents[2] / 'dfgg/src/main/java/dfgg/recommendation/feature/CompositionFeatures.java').read_text()
     composition = context.split('FEATURE_NAMES = List.of(', 1)[1].split(');', 1)[0]
     assert re.findall(r'"([a-z_]+)"', declaration + composition + java.split('POLICY_FEATURE_NAMES = List.of(', 1)[1].split(');', 1)[0]) == FEATURE_NAMES
-    config = (Path(__file__).parents[2] / 'dfgg/src/main/java/dfgg/infrastructure/config/ComponentLtrConfiguration.java').read_text()
+    config = (Path(__file__).parents[2] / 'dfgg/src/main/java/dfgg/recommendation/serving/config/ComponentLtrConfiguration.java').read_text()
     assert SCHEMA_FINGERPRINT in config
 
 

@@ -1,9 +1,9 @@
 package dfgg.evaluation;
 
-import static dfgg.application.recommend.v3.CandidateSource.ALLY_SYNERGY;
-import static dfgg.application.recommend.v3.CandidateSource.BUILD;
-import static dfgg.application.recommend.v3.CandidateSource.COUNTER;
-import static dfgg.application.recommend.v3.CandidateSource.SELF_SYNERGY;
+import static dfgg.recommendation.candidate.CandidateSource.ALLY_SYNERGY;
+import static dfgg.recommendation.candidate.CandidateSource.BUILD;
+import static dfgg.recommendation.candidate.CandidateSource.COUNTER;
+import static dfgg.recommendation.candidate.CandidateSource.SELF_SYNERGY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 

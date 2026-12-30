@@ -33,12 +33,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Tag("evaluation")
 @DataJpaTest(showSql = false, properties = {"spring.flyway.enabled=false", "spring.jpa.show-sql=false"})
 @ActiveProfiles("test")
-@Import({ParticipantItemPurchaseSnapshotService.class, PurchaseInventoryReconstructor.class, PurchaseMaterialLinker.class, dfgg.application.recommend.component.ComponentCompositionReader.class, dfgg.application.recommend.context.CompositionFeatureCalculator.class})
+@Import({ParticipantItemPurchaseSnapshotService.class, PurchaseInventoryReconstructor.class, PurchaseMaterialLinker.class, dfgg.recommendation.feature.ComponentCompositionReader.class, dfgg.recommendation.feature.CompositionFeatureCalculator.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class ComponentDatasetExportTest {
     @Autowired ParticipantItemPurchaseSnapshotService snapshots;
     @Autowired JdbcTemplate jdbc;
-    @Autowired dfgg.application.recommend.component.ComponentCompositionReader compositions;
+    @Autowired dfgg.recommendation.feature.ComponentCompositionReader compositions;
 
     @Test
     void export() throws Exception {
@@ -192,7 +192,7 @@ class ComponentDatasetExportTest {
         if (lookupSource == null) {
             return dfgg.recommendation.component.ComponentPolicyLookup.disabled();
         }
-        return dfgg.infrastructure.recommend.ComponentPolicyLookupLoader.load(Files.readAllBytes(Path.of(lookupSource)));
+        return dfgg.recommendation.component.ComponentPolicyLookupLoader.load(Files.readAllBytes(Path.of(lookupSource)));
     }
 
     private static String allFileName() {
