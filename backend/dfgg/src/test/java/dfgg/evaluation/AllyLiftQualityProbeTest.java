@@ -2,17 +2,17 @@ package dfgg.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.recommend.v3.CandidateGenerator;
-import dfgg.application.recommend.v3.CandidateSource;
-import dfgg.application.recommend.v3.ScoredItem;
-import dfgg.application.recommend.v3.generator.AllySynergyCandidateGenerator;
-import dfgg.application.recommend.v3.generator.ChampionBaselineReader;
-import dfgg.application.recommend.v3.generator.PairLiftCalculator;
-import dfgg.application.recommend.v3.generator.PairSynergyRetriever;
-import dfgg.application.utils.WilsonScoreCalculator;
 import dfgg.catalog.item.ItemService;
 import dfgg.matchdata.normalization.NormalizedMatchParticipant;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.recommendation.candidate.CandidateGenerator;
+import dfgg.recommendation.candidate.CandidateSource;
+import dfgg.recommendation.candidate.ScoredItem;
+import dfgg.recommendation.candidate.generator.AllySynergyCandidateGenerator;
+import dfgg.recommendation.candidate.generator.ChampionBaselineReader;
+import dfgg.recommendation.candidate.generator.PairLiftCalculator;
+import dfgg.recommendation.candidate.generator.PairSynergyRetriever;
+import dfgg.recommendation.candidate.generator.WilsonScoreCalculator;
 import dfgg.stats.TierScope;
 import dfgg.stats.item.ChampionItemRollupRepository;
 import dfgg.stats.item.ChampionItemStats;

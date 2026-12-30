@@ -1,7 +1,7 @@
 package dfgg.recommendation.training;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import dfgg.application.recommend.component.ComponentCandidateFeatures;
+import dfgg.recommendation.feature.ComponentCandidateFeatures;
 
 /**
  * 학습 export 전용. label=1은 관측 구매, label=0은 이번 관측에서 선택되지 않은 대안이다.

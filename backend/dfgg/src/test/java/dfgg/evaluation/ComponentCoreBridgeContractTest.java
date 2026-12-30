@@ -1,17 +1,17 @@
 package dfgg.evaluation;
 
-import static dfgg.application.recommend.context.TestCompositions.NO_TAGS;
+import static dfgg.recommendation.feature.TestCompositions.NO_TAGS;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.recommend.component.ComponentCandidateFeatures;
-import dfgg.application.recommend.v3.ranker.LightGbmModelLoader;
 import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemInventory;
-import dfgg.infrastructure.config.ComponentLtrConfiguration;
 import dfgg.recommendation.component.BuildPathResolver;
+import dfgg.recommendation.feature.ComponentCandidateFeatures;
+import dfgg.recommendation.ranker.LightGbmModelLoader;
+import dfgg.recommendation.serving.config.ComponentLtrConfiguration;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;

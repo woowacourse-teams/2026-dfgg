@@ -4,10 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.recommend.component.ComponentCandidateFeatures;
-import dfgg.application.recommend.v3.*;
-import dfgg.application.recommend.v3.ranker.CandidateRanker;
-import dfgg.application.recommend.v3.ranker.GradientBoostedTrees;
 import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.Item;
@@ -19,7 +15,16 @@ import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseBundle;
 import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseSnapshotService;
 import dfgg.matchdata.normalization.purchase.PurchaseInventoryReconstructor;
+import dfgg.recommendation.candidate.CandidateGenerator;
+import dfgg.recommendation.candidate.CandidateTopK;
+import dfgg.recommendation.candidate.CandidateUnion;
+import dfgg.recommendation.candidate.HardValidityFilter;
+import dfgg.recommendation.candidate.ItemCandidate;
+import dfgg.recommendation.candidate.RecommendationQuery;
 import dfgg.recommendation.component.BuildPathResolver;
+import dfgg.recommendation.feature.ComponentCandidateFeatures;
+import dfgg.recommendation.ranker.CandidateRanker;
+import dfgg.recommendation.ranker.GradientBoostedTrees;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,7 +62,7 @@ class ComponentCoreBridgeReplayTest {
     @Autowired PurchaseInventoryReconstructor inventoryReconstructor;
     @Autowired NormalizedMatchParticipantRepository participants;
     @Autowired ItemRepository items;
-    @Autowired dfgg.application.recommend.context.CompositionFeatureCalculator compositions;
+    @Autowired dfgg.recommendation.feature.CompositionFeatureCalculator compositions;
     @Autowired List<CandidateGenerator> generators;
     @Autowired CandidateTopK retrievalLimits;
     @Autowired HardValidityFilter validity;
@@ -292,7 +297,7 @@ class ComponentCoreBridgeReplayTest {
         branch.put("purchaseType", purchaseTypes.getOrDefault(target, ItemPurchaseType.OTHER).name());
         branch.put("candidateCount", 0);
         branch.put("componentPredictions", List.of());
-        var result = new dfgg.application.recommend.component.ComponentRecommendationService(componentModel)
+        var result = new dfgg.recommendation.serving.component.ComponentRecommendationService(componentModel)
                 .recommend(List.of(target), bundle.inventoryBefore(), bundle.goldLower(),
                         bundle.purchases().getFirst().sourceEvent().gameTimeMs(), query.position().name(), query.patch(), response, compositions.calculate(query.allyChampionIds(), query.enemyChampionIds())).getFirst();
         var predictions = new ArrayList<Map<String, Object>>();
@@ -326,9 +331,9 @@ class ComponentCoreBridgeReplayTest {
     }
 
     private static String candidateGenerationStatus(
-            dfgg.application.recommend.component.ComponentRecommendationService.TargetRecommendation result,
+            dfgg.recommendation.serving.component.ComponentRecommendationService.TargetRecommendation result,
             int predictionCount) {
-        if (result.status() != dfgg.application.recommend.component.ComponentRecommendationService.Status.OK) {
+        if (result.status() != dfgg.recommendation.serving.component.ComponentRecommendationService.Status.OK) {
             return result.status().name();
         }
         if (predictionCount == 1) {

@@ -3,13 +3,6 @@ package dfgg.evaluation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.recommend.component.ComponentCandidateFeatures;
-import dfgg.application.recommend.v3.CandidateGenerator;
-import dfgg.application.recommend.v3.CandidateTopK;
-import dfgg.application.recommend.v3.CandidateUnion;
-import dfgg.application.recommend.v3.HardValidityFilter;
-import dfgg.application.recommend.v3.ranker.CandidateRanker;
-import dfgg.application.recommend.v3.ranker.GradientBoostedTrees;
 import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.Item;
@@ -21,7 +14,14 @@ import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseBundle;
 import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseSnapshotService;
 import dfgg.matchdata.normalization.purchase.PurchaseInventoryReconstructor;
+import dfgg.recommendation.candidate.CandidateGenerator;
+import dfgg.recommendation.candidate.CandidateTopK;
+import dfgg.recommendation.candidate.CandidateUnion;
+import dfgg.recommendation.candidate.HardValidityFilter;
 import dfgg.recommendation.component.BuildPathResolver;
+import dfgg.recommendation.feature.ComponentCandidateFeatures;
+import dfgg.recommendation.ranker.CandidateRanker;
+import dfgg.recommendation.ranker.GradientBoostedTrees;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -65,7 +65,7 @@ class ComponentConnectionEvaluationTest {
     @Autowired PurchaseInventoryReconstructor inventoryReconstructor;
     @Autowired NormalizedMatchParticipantRepository participants;
     @Autowired ItemRepository items;
-    @Autowired dfgg.application.recommend.context.CompositionFeatureCalculator compositions;
+    @Autowired dfgg.recommendation.feature.CompositionFeatureCalculator compositions;
     @Autowired List<CandidateGenerator> generators;
     @Autowired CandidateTopK retrievalLimits;
     @Autowired HardValidityFilter validity;
@@ -130,7 +130,7 @@ class ComponentConnectionEvaluationTest {
 
         var catalog = new DataDragonPurchaseItemCatalog(response.data());
         var purchaseTypes = new ItemPurchaseTypeClassifier().classify(response.data());
-        var componentRecommendations = new dfgg.application.recommend.component.ComponentRecommendationService(componentModel);
+        var componentRecommendations = new dfgg.recommendation.serving.component.ComponentRecommendationService(componentModel);
         var targetIds = topCores.stream().map(c -> Math.toIntExact(c.itemId())).toList();
         var branches = componentRecommendations.recommend(targetIds, bundle.inventoryBefore(), bundle.goldLower(),
                 bundle.purchases().getFirst().sourceEvent().gameTimeMs(), query.position().name(), patch, response, compositions.calculate(query.allyChampionIds(), query.enemyChampionIds()));

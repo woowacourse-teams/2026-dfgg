@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.recommend.v3.feature.FeatureName;
-import dfgg.application.recommend.v3.feature.FeatureSchemaFingerprint;
+import dfgg.recommendation.feature.FeatureName;
+import dfgg.recommendation.feature.FeatureSchemaFingerprint;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -78,8 +78,8 @@ class FeatureSchemaExporterTest {
 
         String json = Files.readString(path);
         assertThat(json).contains("\"feature_groups\"");
-        for (dfgg.application.recommend.v3.feature.ReasonGroup group
-                : dfgg.application.recommend.v3.feature.ReasonGroup.values()) {
+        for (dfgg.recommendation.feature.ReasonGroup group
+                : dfgg.recommendation.feature.ReasonGroup.values()) {
             assertThat(json).contains(group.name());
         }
     }

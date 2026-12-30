@@ -1,11 +1,11 @@
 package dfgg.presentation;
 
-import dfgg.application.mining.EmbeddingTrainingResult;
-import dfgg.application.mining.MiningTriggerService;
-import dfgg.application.mining.SequentialPatternMiningResult;
 import dfgg.application.propick.ProPickCollectionResult;
 import dfgg.application.propick.ProPickCollectionService;
-import dfgg.domain.embedding.TrainingConfig;
+import dfgg.recommendation.training.embedding.TrainingConfig;
+import dfgg.recommendation.training.mining.EmbeddingTrainingResult;
+import dfgg.recommendation.training.mining.MiningTriggerService;
+import dfgg.recommendation.training.mining.SequentialPatternMiningResult;
 import dfgg.stats.aggregation.StatsAggregationReport;
 import dfgg.stats.aggregation.StatsAggregationRunner;
 import dfgg.stats.item.ItemStatsAggregationResult;

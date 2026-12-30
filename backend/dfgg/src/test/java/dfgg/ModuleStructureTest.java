@@ -32,7 +32,7 @@ class ModuleStructureTest {
 
         // then
         assertThat(modules.stream().map(module -> module.getBasePackage().getName()))
-                .contains("dfgg.catalog", "dfgg.matchdata", "dfgg.stats");
+                .contains("dfgg.catalog", "dfgg.matchdata", "dfgg.stats", "dfgg.recommendation");
     }
 
     // Modulith는 아직 모듈이 아닌 패키지로 향하는 의존을 위반으로 보지 않아서 직접 확인한다.
@@ -50,20 +50,32 @@ class ModuleStructureTest {
                 .check(classes);
     }
 
-    // 추천이 아직 모듈이 아니어서 Modulith 대신 직접 확인한다.
     @Test
-    void 경기_데이터는_추천에_의존하지_않는다() {
+    void 경기_데이터와_통계는_추천에_의존하지_않는다() {
         // given
         JavaClasses classes = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("dfgg");
 
         // when & then
-        noClasses().that().resideInAnyPackage("dfgg.matchdata..", "dfgg.domain.match..")
-                .should().dependOnClassesThat(resideInAnyPackage("dfgg.recommendation..",
-                        "dfgg.application.recommend..", "dfgg.domain.recommendation..", "dfgg.infrastructure.recommend..",
-                        "dfgg.application.mining..", "dfgg.application.embedding..", "dfgg.domain.embedding..",
-                        "dfgg.application.sequence..", "dfgg.domain.sequence.."))
+        noClasses().that().resideInAnyPackage("dfgg.matchdata..", "dfgg.stats..")
+                .should().dependOnClassesThat().resideInAPackage("dfgg.recommendation..")
+                .check(classes);
+    }
+
+    // 계층 패키지에 남은 코드로 되돌아가는 의존을 막는다.
+    @Test
+    void 통계와_추천은_옮긴_모듈에만_의존한다() {
+        // given
+        JavaClasses classes = new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages("dfgg");
+
+        // when & then
+        noClasses().that().resideInAnyPackage("dfgg.stats..", "dfgg.recommendation..")
+                .should().dependOnClassesThat(resideInAPackage("dfgg..")
+                        .and(not(resideInAnyPackage("dfgg.stats..", "dfgg.recommendation..", "dfgg.matchdata..",
+                                "dfgg.catalog..", "dfgg.common.."))))
                 .check(classes);
     }
 

@@ -1,7 +1,7 @@
 package dfgg.evaluation;
 
-import dfgg.application.recommend.v3.CandidateSource;
 import dfgg.catalog.champion.ChampionPosition;
+import dfgg.recommendation.candidate.CandidateSource;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;

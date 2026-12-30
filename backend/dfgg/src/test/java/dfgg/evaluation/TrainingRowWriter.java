@@ -1,6 +1,6 @@
 package dfgg.evaluation;
 
-import dfgg.application.recommend.v3.feature.FeatureName;
+import dfgg.recommendation.feature.FeatureName;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.UncheckedIOException;

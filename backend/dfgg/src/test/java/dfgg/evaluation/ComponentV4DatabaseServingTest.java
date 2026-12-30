@@ -5,17 +5,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.recommend.component.ComponentRecommendationRuntime;
 import dfgg.catalog.champion.ChampionDto;
 import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
 import dfgg.catalog.image.ImageUrls;
 import dfgg.catalog.item.ItemInventory;
-import dfgg.presentation.dto.RecommendedItemDto;
-import dfgg.presentation.dto.request.InventoryItemRequest;
-import dfgg.presentation.dto.request.NextItemRecommendationV4Request;
-import dfgg.presentation.dto.response.NextItemRecommendationResponse;
-import dfgg.presentation.dto.response.NextItemRecommendationV4Response;
 import dfgg.recommendation.component.BuildPathResolver;
+import dfgg.recommendation.serving.component.ComponentRecommendationRuntime;
+import dfgg.recommendation.serving.dto.RecommendedItemDto;
+import dfgg.recommendation.serving.dto.request.InventoryItemRequest;
+import dfgg.recommendation.serving.dto.request.NextItemRecommendationV4Request;
+import dfgg.recommendation.serving.dto.response.NextItemRecommendationResponse;
+import dfgg.recommendation.serving.dto.response.NextItemRecommendationV4Response;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;

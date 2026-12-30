@@ -2,13 +2,13 @@ package dfgg.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.recommend.v3.CandidateGenerator;
-import dfgg.application.recommend.v3.CandidateSource;
-import dfgg.application.recommend.v3.GeneratorResult;
-import dfgg.application.recommend.v3.ScoredItem;
 import dfgg.catalog.item.ItemService;
 import dfgg.matchdata.normalization.NormalizedMatchParticipant;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.recommendation.candidate.CandidateGenerator;
+import dfgg.recommendation.candidate.CandidateSource;
+import dfgg.recommendation.candidate.GeneratorResult;
+import dfgg.recommendation.candidate.ScoredItem;
 import dfgg.stats.TierScope;
 import dfgg.stats.item.ItemStatsAggregationResult;
 import dfgg.stats.item.ItemStatsAggregationService;
