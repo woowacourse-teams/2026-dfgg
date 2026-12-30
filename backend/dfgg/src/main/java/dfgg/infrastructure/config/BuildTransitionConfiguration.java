@@ -10,7 +10,7 @@ import dfgg.application.recommend.v3.generator.transition.DatabaseBuildTransitio
 import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.catalog.item.ItemService;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
-import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionItemStatsReader;
 import dfgg.stats.version.DataVersionListener;
 import dfgg.stats.version.DataVersionQueries;
 import dfgg.stats.version.ServingDataVersion;
@@ -79,13 +79,13 @@ public class BuildTransitionConfiguration {
     @ConditionalOnExpression(CACHE_ENABLED + " and ${recommendation.build-cache.warmup.enabled:true}")
     BuildCacheWarmer buildCacheWarmer(
             BuildTransitionReader buildTransitionReader,
-            ChampionItemStatsRepository championItemStatsRepository,
+            ChampionItemStatsReader championItemStatsReader,
             ItemService itemService,
             @Value("${recommendation.build-cache.warmup.max-keys:5000}") int maxKeys,
             @Value("${recommendation.build-cache.warmup.parallelism:4}") int parallelism,
             @Value("${recommendation.build-cache.warmup.timeout:45s}") Duration timeout
     ) {
-        BuildCacheWarmer warmer = new BuildCacheWarmer(buildTransitionReader, championItemStatsRepository,
+        BuildCacheWarmer warmer = new BuildCacheWarmer(buildTransitionReader, championItemStatsReader,
                 itemService, new WarmupLimit(maxKeys, parallelism, timeout), Clock.systemUTC());
         if (buildTransitionReader instanceof CachingBuildTransitionReader caching) {
             caching.useWarmer(warmer, Executors.newSingleThreadExecutor(

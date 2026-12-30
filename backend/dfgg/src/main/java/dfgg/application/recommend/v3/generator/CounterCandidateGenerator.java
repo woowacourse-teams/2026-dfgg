@@ -7,11 +7,11 @@ import dfgg.application.recommend.v3.RecommendationQuery;
 import dfgg.application.recommend.v3.ScoredItem;
 import dfgg.application.utils.WilsonScoreCalculator;
 import dfgg.stats.item.ChampionItemRollup;
-import dfgg.stats.item.ChampionItemRollupRepository;
+import dfgg.stats.item.ChampionItemRollupReader;
 import dfgg.stats.item.ChampionItemStats;
-import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionItemStatsReader;
 import dfgg.stats.item.ChampionPairItemStats;
-import dfgg.stats.item.ChampionPairItemStatsRepository;
+import dfgg.stats.item.ChampionPairItemStatsReader;
 import dfgg.stats.item.PairRelation;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -35,9 +35,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class CounterCandidateGenerator implements CandidateGenerator {
 
-    private final ChampionPairItemStatsRepository pairRepository;
-    private final ChampionItemStatsRepository championItemStatsRepository;
-    private final ChampionItemRollupRepository championItemRollupRepository;
+    private final ChampionPairItemStatsReader pairReader;
+    private final ChampionItemStatsReader championItemStatsReader;
+    private final ChampionItemRollupReader championItemRollupReader;
     private final PairLiftCalculator pairLiftCalculator;
     private final WilsonScoreCalculator wilsonScoreCalculator;
     private final int minimumPairGames;
@@ -45,18 +45,18 @@ public class CounterCandidateGenerator implements CandidateGenerator {
     private final ChampionBaselineReader championBaselineReader;
 
     public CounterCandidateGenerator(
-            ChampionPairItemStatsRepository pairRepository,
-            ChampionItemStatsRepository championItemStatsRepository,
-            ChampionItemRollupRepository championItemRollupRepository,
+            ChampionPairItemStatsReader pairReader,
+            ChampionItemStatsReader championItemStatsReader,
+            ChampionItemRollupReader championItemRollupReader,
             PairLiftCalculator pairLiftCalculator,
             WilsonScoreCalculator wilsonScoreCalculator,
             @Value("${recommendation.pair-synergy.minimum-pair-games}") int minimumPairGames,
             @Value("${recommendation.counter.minimum-base-rate}") double minimumBaseRate,
             ChampionBaselineReader championBaselineReader
     ) {
-        this.pairRepository = pairRepository;
-        this.championItemStatsRepository = championItemStatsRepository;
-        this.championItemRollupRepository = championItemRollupRepository;
+        this.pairReader = pairReader;
+        this.championItemStatsReader = championItemStatsReader;
+        this.championItemRollupReader = championItemRollupReader;
         this.pairLiftCalculator = pairLiftCalculator;
         this.wilsonScoreCalculator = wilsonScoreCalculator;
         this.minimumPairGames = minimumPairGames;
@@ -134,14 +134,14 @@ public class CounterCandidateGenerator implements CandidateGenerator {
         if (query.enemyChampionIds().isEmpty()) {
             return List.of();
         }
-        return pairRepository.findByMyChampionIdAndRelationAndOtherChampionIdInAndItemIdIn(
+        return pairReader.findByMyChampionIdAndRelationAndOtherChampionIdInAndItemIdIn(
                 Math.toIntExact(query.myChampionId()), PairRelation.ENEMY,
                 query.enemyChampionIds().stream().map(Math::toIntExact).toList(), query.coreItemIds()
         );
     }
 
     private List<ChampionItemStats> positionStats(RecommendationQuery query) {
-        return championItemStatsRepository.findByChampionIdAndPositionAndItemIdIn(
+        return championItemStatsReader.findByChampionIdAndPositionAndItemIdIn(
                 Math.toIntExact(query.myChampionId()), query.position(), query.coreItemIds());
     }
 
@@ -157,7 +157,7 @@ public class CounterCandidateGenerator implements CandidateGenerator {
                     .limit(topK)
                     .toList();
         }
-        return championItemRollupRepository.findByChampionIdAndItemIdIn(
+        return championItemRollupReader.findByChampionIdAndItemIdIn(
                         Math.toIntExact(query.myChampionId()), query.coreItemIds()).stream()
                 .filter(stat -> !query.purchasedItemIds().contains(stat.getItemId()))
                 .map(stat -> new ScoredItem(stat.getItemId(), wilsonScoreCalculator.lowerBound(

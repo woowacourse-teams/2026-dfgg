@@ -9,9 +9,9 @@ import dfgg.application.recommend.v3.generator.PairScoreAggregate;
 import dfgg.application.recommend.v3.generator.PairSynergyRetriever;
 import dfgg.catalog.patch.PatchVersion;
 import dfgg.stats.item.ChampionPairItemStats;
-import dfgg.stats.item.ChampionPairItemStatsRepository;
+import dfgg.stats.item.ChampionPairItemStatsReader;
 import dfgg.stats.item.ItemMetaStats;
-import dfgg.stats.item.ItemMetaStatsRepository;
+import dfgg.stats.item.ItemMetaStatsReader;
 import dfgg.stats.item.PairRelation;
 
 import java.util.Comparator;
@@ -32,21 +32,21 @@ import org.springframework.stereotype.Component;
 public class StatsFeatureExtractor {
 
     private final ChampionBaselineReader championBaselineReader;
-    private final ChampionPairItemStatsRepository pairRepository;
-    private final ItemMetaStatsRepository itemMetaStatsRepository;
+    private final ChampionPairItemStatsReader pairReader;
+    private final ItemMetaStatsReader itemMetaStatsReader;
     private final PairSynergyRetriever pairSynergyRetriever;
     private final PairLiftCalculator pairLiftCalculator;
 
     public StatsFeatureExtractor(
             ChampionBaselineReader championBaselineReader,
-            ChampionPairItemStatsRepository pairRepository,
-            ItemMetaStatsRepository itemMetaStatsRepository,
+            ChampionPairItemStatsReader pairReader,
+            ItemMetaStatsReader itemMetaStatsReader,
             PairSynergyRetriever pairSynergyRetriever,
             PairLiftCalculator pairLiftCalculator
     ) {
         this.championBaselineReader = championBaselineReader;
-        this.pairRepository = pairRepository;
-        this.itemMetaStatsRepository = itemMetaStatsRepository;
+        this.pairReader = pairReader;
+        this.itemMetaStatsReader = itemMetaStatsReader;
         this.pairSynergyRetriever = pairSynergyRetriever;
         this.pairLiftCalculator = pairLiftCalculator;
     }
@@ -91,7 +91,7 @@ public class StatsFeatureExtractor {
             return Map.of();
         }
         Map<Long, List<ChampionPairItemStats>> byItem = new HashMap<>();
-        for (ChampionPairItemStats stats : pairRepository.findByMyChampionIdAndRelationAndOtherChampionIdIn(
+        for (ChampionPairItemStats stats : pairReader.findByMyChampionIdAndRelationAndOtherChampionIdIn(
                 Math.toIntExact(query.myChampionId()), PairRelation.ENEMY,
                 query.enemyChampionIds().stream().map(Math::toIntExact).toList())) {
             byItem.computeIfAbsent(stats.getItemId(), itemId -> new java.util.ArrayList<>()).add(stats);
@@ -176,7 +176,7 @@ public class StatsFeatureExtractor {
      * 문자열 정렬이면 16.10이 16.9보다 앞서므로 {@link PatchVersion}을 거친다.
      */
     private void setMeta(long itemId, RecommendationQuery query, FeatureVector vector) {
-        List<ItemMetaStats> series = itemMetaStatsRepository
+        List<ItemMetaStats> series = itemMetaStatsReader
                 .findByPositionAndItemId(query.position(), itemId);
         if (series.isEmpty()) {
             return;

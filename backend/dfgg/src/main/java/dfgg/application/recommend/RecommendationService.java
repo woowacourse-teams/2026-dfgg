@@ -10,7 +10,7 @@ import dfgg.common.exception.CompositionStatsNotFoundException;
 import dfgg.presentation.dto.request.RecommendationRequest;
 import dfgg.presentation.dto.response.RecommendationResponse;
 import dfgg.stats.build.ChampionBuildStats;
-import dfgg.stats.build.ChampionBuildStatsRepository;
+import dfgg.stats.build.ChampionBuildStatsReader;
 import dfgg.stats.build.CombinationContext;
 import dfgg.stats.build.Team;
 import java.util.List;
@@ -25,18 +25,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class RecommendationService {
 
     private final ChampionService championService;
-    private final ChampionBuildStatsRepository statsRepository;
+    private final ChampionBuildStatsReader statsReader;
     private final RecommendationBuildComposer buildComposer;
     private final ImageUrls imageUrls;
 
     public RecommendationService(
             ChampionService championService,
-            ChampionBuildStatsRepository statsRepository,
+            ChampionBuildStatsReader statsReader,
             RecommendationBuildComposer buildComposer,
             ImageUrls imageUrls
     ) {
         this.championService = championService;
-        this.statsRepository = statsRepository;
+        this.statsReader = statsReader;
         this.buildComposer = buildComposer;
         this.imageUrls = imageUrls;
     }
@@ -65,7 +65,7 @@ public class RecommendationService {
         CombinationContext combinationContext = CombinationContext.analyze(enemies, allies);
 
         // 내 챔피언·포지션과 조합 조건이 일치하는 빌드 통계를 조회한다.
-        List<ChampionBuildStats> matchingStats = statsRepository.findAllMatchingStats(
+        List<ChampionBuildStats> matchingStats = statsReader.findAllMatchingStats(
                 myChampion.getChampionId(),
                 position.name(),
                 combinationContext.enemyTankHeavy(),

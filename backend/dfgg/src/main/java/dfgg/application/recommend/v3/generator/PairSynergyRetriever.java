@@ -1,7 +1,7 @@
 package dfgg.application.recommend.v3.generator;
 
 import dfgg.stats.item.ChampionPairItemStats;
-import dfgg.stats.item.ChampionPairItemStatsRepository;
+import dfgg.stats.item.ChampionPairItemStatsReader;
 import dfgg.stats.item.PairRelation;
 import java.util.Collection;
 import java.util.HashMap;
@@ -28,18 +28,18 @@ import org.springframework.stereotype.Component;
 @Component
 public class PairSynergyRetriever {
 
-    private final ChampionPairItemStatsRepository pairRepository;
+    private final ChampionPairItemStatsReader pairReader;
     private final PairLiftCalculator pairLiftCalculator;
     private final int minimumPairGames;
     private final double minimumBaseRate;
 
     public PairSynergyRetriever(
-            ChampionPairItemStatsRepository pairRepository,
+            ChampionPairItemStatsReader pairReader,
             PairLiftCalculator pairLiftCalculator,
             @Value("${recommendation.pair-synergy.minimum-pair-games}") int minimumPairGames,
             @Value("${recommendation.ally-synergy.minimum-base-rate}") double minimumBaseRate
     ) {
-        this.pairRepository = pairRepository;
+        this.pairReader = pairReader;
         this.pairLiftCalculator = pairLiftCalculator;
         this.minimumPairGames = minimumPairGames;
         this.minimumBaseRate = minimumBaseRate;
@@ -81,7 +81,7 @@ public class PairSynergyRetriever {
         if (otherChampionIds.isEmpty()) {
             return List.of();
         }
-        return pairRepository.findByMyChampionIdAndRelationAndOtherChampionIdInAndItemIdIn(
+        return pairReader.findByMyChampionIdAndRelationAndOtherChampionIdInAndItemIdIn(
                 Math.toIntExact(myChampionId), relation,
                 otherChampionIds.stream().map(Math::toIntExact).toList(), coreItemIds
         );
@@ -93,7 +93,7 @@ public class PairSynergyRetriever {
         if (otherChampionIds.isEmpty()) {
             return List.of();
         }
-        return pairRepository.findByMyChampionIdAndRelationAndOtherChampionIdIn(
+        return pairReader.findByMyChampionIdAndRelationAndOtherChampionIdIn(
                 Math.toIntExact(myChampionId), relation,
                 otherChampionIds.stream().map(Math::toIntExact).toList()
         );

@@ -7,9 +7,9 @@ import dfgg.application.recommend.v3.RecommendationQuery;
 import dfgg.application.recommend.v3.ScoredItem;
 import dfgg.application.utils.WilsonScoreCalculator;
 import dfgg.stats.item.ChampionItemRollup;
-import dfgg.stats.item.ChampionItemRollupRepository;
+import dfgg.stats.item.ChampionItemRollupReader;
 import dfgg.stats.item.ChampionItemStats;
-import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionItemStatsReader;
 import dfgg.stats.item.PairRelation;
 import java.util.Comparator;
 import java.util.List;
@@ -34,21 +34,21 @@ public class AllySynergyCandidateGenerator implements CandidateGenerator {
     private static final int MINIMUM_WIN_SAMPLES = 30;
 
     private final PairSynergyRetriever pairSynergyRetriever;
-    private final ChampionItemStatsRepository championItemStatsRepository;
-    private final ChampionItemRollupRepository championItemRollupRepository;
+    private final ChampionItemStatsReader championItemStatsReader;
+    private final ChampionItemRollupReader championItemRollupReader;
     private final WilsonScoreCalculator wilsonScoreCalculator;
     private final ChampionBaselineReader championBaselineReader;
 
     public AllySynergyCandidateGenerator(
             PairSynergyRetriever pairSynergyRetriever,
-            ChampionItemStatsRepository championItemStatsRepository,
-            ChampionItemRollupRepository championItemRollupRepository,
+            ChampionItemStatsReader championItemStatsReader,
+            ChampionItemRollupReader championItemRollupReader,
             WilsonScoreCalculator wilsonScoreCalculator,
             ChampionBaselineReader championBaselineReader
     ) {
         this.pairSynergyRetriever = pairSynergyRetriever;
-        this.championItemStatsRepository = championItemStatsRepository;
-        this.championItemRollupRepository = championItemRollupRepository;
+        this.championItemStatsReader = championItemStatsReader;
+        this.championItemRollupReader = championItemRollupReader;
         this.wilsonScoreCalculator = wilsonScoreCalculator;
         this.championBaselineReader = championBaselineReader;
     }
@@ -66,7 +66,7 @@ public class AllySynergyCandidateGenerator implements CandidateGenerator {
                 query.myChampionId(), query.allyChampionIds(), PairRelation.ALLY, query.coreItemIds(),
                 baseline.purchaseCountAllByItem(), baseline.gameCountAll());
         List<ChampionItemStats> positionStats =
-                championItemStatsRepository.findByChampionIdAndPosition(
+                championItemStatsReader.findByChampionIdAndPosition(
                         Math.toIntExact(query.myChampionId()), query.position());
         Map<Long, Map<Long, Double>> winLiftsByItem = pairSynergyRetriever.winLiftsByItem(
                 query.myChampionId(), query.allyChampionIds(), PairRelation.ALLY,
@@ -127,7 +127,7 @@ public class AllySynergyCandidateGenerator implements CandidateGenerator {
     private List<ScoredItem> championBaseRate(RecommendationQuery query, int topK) {
         int championId = Math.toIntExact(query.myChampionId());
         List<ChampionItemStats> positionStats =
-                championItemStatsRepository.findByChampionIdAndPositionAndItemIdIn(
+                championItemStatsReader.findByChampionIdAndPositionAndItemIdIn(
                         championId, query.position(), query.coreItemIds());
         if (!positionStats.isEmpty()) {
             return positionStats.stream()
@@ -140,7 +140,7 @@ public class AllySynergyCandidateGenerator implements CandidateGenerator {
         }
 
         List<ChampionItemRollup> rollup =
-                championItemRollupRepository.findByChampionIdAndItemIdIn(championId, query.coreItemIds());
+                championItemRollupReader.findByChampionIdAndItemIdIn(championId, query.coreItemIds());
         return rollup.stream()
                 .filter(stat -> !query.purchasedItemIds().contains(stat.getItemId()))
                 .map(stat -> new ScoredItem(stat.getItemId(), wilsonScoreCalculator.lowerBound(

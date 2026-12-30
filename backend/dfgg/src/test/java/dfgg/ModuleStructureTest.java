@@ -3,6 +3,7 @@ package dfgg;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameEndingWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -93,6 +94,20 @@ class ModuleStructureTest {
         noClasses().that().resideInAPackage("dfgg.matchdata.normalization..")
                 .should().dependOnClassesThat(resideInAPackage("dfgg..")
                         .and(not(resideInAnyPackage("dfgg.matchdata..", "dfgg.catalog..", "dfgg.common.."))))
+                .check(classes);
+    }
+
+    // 다른 모듈은 통계가 공개한 *Reader로만 읽는다.
+    @Test
+    void 통계_저장소는_통계만_쓴다() {
+        // given
+        JavaClasses classes = new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages("dfgg");
+
+        // when & then
+        noClasses().that().resideOutsideOfPackages("dfgg.stats..")
+                .should().dependOnClassesThat(resideInAPackage("dfgg.stats..").and(simpleNameEndingWith("Repository")))
                 .check(classes);
     }
 

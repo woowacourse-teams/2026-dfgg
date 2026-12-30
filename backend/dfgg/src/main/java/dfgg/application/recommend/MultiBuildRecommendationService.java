@@ -20,7 +20,7 @@ import dfgg.presentation.dto.request.RecommendationRequest;
 import dfgg.presentation.dto.response.BuildOptionResponse;
 import dfgg.presentation.dto.response.MultiBuildRecommendationResponse;
 import dfgg.stats.build.ChampionBuildStats;
-import dfgg.stats.build.ChampionBuildStatsRepository;
+import dfgg.stats.build.ChampionBuildStatsReader;
 import dfgg.stats.build.CombinationContext;
 import dfgg.stats.build.Team;
 import java.util.ArrayList;
@@ -48,7 +48,7 @@ public class MultiBuildRecommendationService {
     private static final String BOOTS_TAG = "Boots";
 
     private final ChampionService championService;
-    private final ChampionBuildStatsRepository statsRepository;
+    private final ChampionBuildStatsReader statsReader;
     private final DataDragonClient dataDragonClient;
     private final RecommendationProperties recommendationProperties;
     private final CoreBuildClusterService clusterService;
@@ -58,7 +58,7 @@ public class MultiBuildRecommendationService {
 
     public MultiBuildRecommendationService(
             ChampionService championService,
-            ChampionBuildStatsRepository statsRepository,
+            ChampionBuildStatsReader statsReader,
             DataDragonClient dataDragonClient,
             RecommendationProperties recommendationProperties,
             CoreBuildClusterService clusterService,
@@ -67,7 +67,7 @@ public class MultiBuildRecommendationService {
             ImageUrls imageUrls
     ) {
         this.championService = championService;
-        this.statsRepository = statsRepository;
+        this.statsReader = statsReader;
         this.dataDragonClient = dataDragonClient;
         this.recommendationProperties = recommendationProperties;
         this.clusterService = clusterService;
@@ -162,7 +162,7 @@ public class MultiBuildRecommendationService {
         }
 
         int[] version = parsePatch(latestPatch);
-        return statsRepository.findLatestPatchBefore(
+        return statsReader.findLatestPatchBefore(
                         version[0],
                         version[1],
                         RANKED_SOLO_QUEUE_ID,
@@ -183,7 +183,7 @@ public class MultiBuildRecommendationService {
             ChampionPosition position,
             CombinationContext context
     ) {
-        return statsRepository.findAllMatchingStatsForScope(
+        return statsReader.findAllMatchingStatsForScope(
                 patch,
                 RANKED_SOLO_QUEUE_ID,
                 recommendationProperties.v2Tiers(),

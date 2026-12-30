@@ -10,7 +10,7 @@ import dfgg.application.recommend.v3.generator.transition.BuildTransitionRequest
 import dfgg.application.recommend.v3.generator.transition.TransitionRow;
 import dfgg.application.utils.WilsonScoreCalculator;
 import dfgg.stats.item.ChampionItemStats;
-import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionItemStatsReader;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -33,16 +33,16 @@ import org.springframework.stereotype.Component;
 public class BuildCandidateGenerator implements CandidateGenerator {
 
     private final BuildTransitionReader transitionReader;
-    private final ChampionItemStatsRepository championItemStatsRepository;
+    private final ChampionItemStatsReader championItemStatsReader;
     private final WilsonScoreCalculator wilsonScoreCalculator;
 
     public BuildCandidateGenerator(
             BuildTransitionReader transitionReader,
-            ChampionItemStatsRepository championItemStatsRepository,
+            ChampionItemStatsReader championItemStatsReader,
             WilsonScoreCalculator wilsonScoreCalculator
     ) {
         this.transitionReader = transitionReader;
-        this.championItemStatsRepository = championItemStatsRepository;
+        this.championItemStatsReader = championItemStatsReader;
         this.wilsonScoreCalculator = wilsonScoreCalculator;
     }
 
@@ -98,7 +98,7 @@ public class BuildCandidateGenerator implements CandidateGenerator {
     }
 
     private List<ScoredItem> championLevel(RecommendationQuery query, int topK) {
-        List<ChampionItemStats> stats = championItemStatsRepository.findByChampionIdAndPositionAndItemIdIn(
+        List<ChampionItemStats> stats = championItemStatsReader.findByChampionIdAndPositionAndItemIdIn(
                 Math.toIntExact(query.myChampionId()), query.position(), query.coreItemIds());
 
         List<TransitionScore> scores = stats.stream()

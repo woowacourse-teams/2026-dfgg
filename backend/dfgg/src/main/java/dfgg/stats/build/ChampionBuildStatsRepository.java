@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface ChampionBuildStatsRepository extends JpaRepository<ChampionBuildStats, Long> {
+public interface ChampionBuildStatsRepository extends JpaRepository<ChampionBuildStats, Long>, ChampionBuildStatsReader {
 
     /**
      * 통계 식별자로 하나의 빌드 통계를 조회한다.
@@ -150,9 +150,7 @@ public interface ChampionBuildStatsRepository extends JpaRepository<ChampionBuil
             @Param("allyTankHeavy") boolean allyTankHeavy
     );
 
-    /**
-     * 챔피언·포지션·조합 조건에 맞는 모든 빌드 통계를 빌드 키 순으로 조회한다.
-     */
+    @Override
     @Query(value = """
             SELECT * FROM composition_stats b
             WHERE b.champion_id = :championId
@@ -175,9 +173,7 @@ public interface ChampionBuildStatsRepository extends JpaRepository<ChampionBuil
             @Param("allyTankHeavy") boolean allyTankHeavy
     );
 
-    /**
-     * 지정한 패치·큐·티어 범위에서 챔피언·포지션·조합 조건이 일치하는 빌드 통계를 조회한다.
-     */
+    @Override
     @Query(value = """
             SELECT * FROM composition_stats b
             WHERE b.patch = :patch
@@ -206,9 +202,7 @@ public interface ChampionBuildStatsRepository extends JpaRepository<ChampionBuil
             @Param("allyTankHeavy") boolean allyTankHeavy
     );
 
-    /**
-     * 지정한 패치보다 이전이면서 해당 큐·티어 범위에 통계가 존재하는 가장 최근 패치를 조회한다.
-     */
+    @Override
     @Query(value = """
             SELECT patches.patch
             FROM (

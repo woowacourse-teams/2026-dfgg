@@ -2,9 +2,9 @@ package dfgg.application.recommend.v3.generator;
 
 import dfgg.catalog.champion.ChampionPosition;
 import dfgg.stats.item.ChampionItemRollup;
-import dfgg.stats.item.ChampionItemRollupRepository;
+import dfgg.stats.item.ChampionItemRollupReader;
 import dfgg.stats.item.ChampionItemStats;
-import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionItemStatsReader;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,25 +23,25 @@ import org.springframework.stereotype.Component;
 @Component
 public class ChampionBaselineReader {
 
-    private final ChampionItemStatsRepository championItemStatsRepository;
-    private final ChampionItemRollupRepository championItemRollupRepository;
+    private final ChampionItemStatsReader championItemStatsReader;
+    private final ChampionItemRollupReader championItemRollupReader;
 
     public ChampionBaselineReader(
-            ChampionItemStatsRepository championItemStatsRepository,
-            ChampionItemRollupRepository championItemRollupRepository
+            ChampionItemStatsReader championItemStatsReader,
+            ChampionItemRollupReader championItemRollupReader
     ) {
-        this.championItemStatsRepository = championItemStatsRepository;
-        this.championItemRollupRepository = championItemRollupRepository;
+        this.championItemStatsReader = championItemStatsReader;
+        this.championItemRollupReader = championItemRollupReader;
     }
 
     public ChampionBaseline read(long championId, ChampionPosition position) {
         int id = Math.toIntExact(championId);
         List<ChampionItemStats> positionStats =
-                championItemStatsRepository.findByChampionIdAndPosition(id, position);
+                championItemStatsReader.findByChampionIdAndPosition(id, position);
         if (!positionStats.isEmpty()) {
             return fromPosition(positionStats);
         }
-        return fromRollup(championItemRollupRepository.findByChampionId(id));
+        return fromRollup(championItemRollupReader.findByChampionId(id));
     }
 
     private ChampionBaseline fromPosition(List<ChampionItemStats> positionStats) {

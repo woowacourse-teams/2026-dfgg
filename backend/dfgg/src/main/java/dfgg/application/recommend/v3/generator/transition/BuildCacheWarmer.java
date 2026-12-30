@@ -1,7 +1,7 @@
 package dfgg.application.recommend.v3.generator.transition;
 
 import dfgg.catalog.item.ItemService;
-import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionItemStatsReader;
 import dfgg.stats.item.ChampionPositionGameCount;
 import java.time.Clock;
 import java.time.Duration;
@@ -35,20 +35,20 @@ public class BuildCacheWarmer implements ApplicationRunner, GenerationWarmer {
     private static final Logger log = LoggerFactory.getLogger(BuildCacheWarmer.class);
 
     private final BuildTransitionReader transitionReader;
-    private final ChampionItemStatsRepository championItemStatsRepository;
+    private final ChampionItemStatsReader championItemStatsReader;
     private final ItemService itemService;
     private final WarmupLimit limit;
     private final Clock clock;
 
     public BuildCacheWarmer(
             BuildTransitionReader transitionReader,
-            ChampionItemStatsRepository championItemStatsRepository,
+            ChampionItemStatsReader championItemStatsReader,
             ItemService itemService,
             WarmupLimit limit,
             Clock clock
     ) {
         this.transitionReader = transitionReader;
-        this.championItemStatsRepository = championItemStatsRepository;
+        this.championItemStatsReader = championItemStatsReader;
         this.itemService = itemService;
         this.limit = limit;
         this.clock = clock;
@@ -99,7 +99,7 @@ public class BuildCacheWarmer implements ApplicationRunner, GenerationWarmer {
     }
 
     private void seed(PriorityQueue<Candidate> queue, Set<Long> coreItemIds) {
-        for (ChampionPositionGameCount count : championItemStatsRepository.findGameCountsByChampionPosition()) {
+        for (ChampionPositionGameCount count : championItemStatsReader.findGameCountsByChampionPosition()) {
             BuildTransitionRequest request = new BuildTransitionRequest(
                     count.championId(), count.position(), List.of(), coreItemIds);
             queue.add(new Candidate(request, count.gameCount()));

@@ -7,9 +7,9 @@ import dfgg.application.recommend.v3.RecommendationQuery;
 import dfgg.application.recommend.v3.ScoredItem;
 import dfgg.application.utils.WilsonScoreCalculator;
 import dfgg.stats.item.ChampionItemRollup;
-import dfgg.stats.item.ChampionItemRollupRepository;
+import dfgg.stats.item.ChampionItemRollupReader;
 import dfgg.stats.item.ChampionItemStats;
-import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionItemStatsReader;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -39,21 +39,21 @@ import org.springframework.stereotype.Component;
 @Component
 public class SelfSynergyCandidateGenerator implements CandidateGenerator {
 
-    private final ChampionItemStatsRepository championItemStatsRepository;
-    private final ChampionItemRollupRepository championItemRollupRepository;
+    private final ChampionItemStatsReader championItemStatsReader;
+    private final ChampionItemRollupReader championItemRollupReader;
     private final WilsonScoreCalculator wilsonScoreCalculator;
 
     /** 이 판수 미만이면 포지션 통계를 믿지 않고 챔피언 전체로 물러선다. */
     private final int minimumPositionSample;
 
     public SelfSynergyCandidateGenerator(
-            ChampionItemStatsRepository championItemStatsRepository,
-            ChampionItemRollupRepository championItemRollupRepository,
+            ChampionItemStatsReader championItemStatsReader,
+            ChampionItemRollupReader championItemRollupReader,
             WilsonScoreCalculator wilsonScoreCalculator,
             @Value("${recommendation.self-synergy.minimum-position-sample}") int minimumPositionSample
     ) {
-        this.championItemStatsRepository = championItemStatsRepository;
-        this.championItemRollupRepository = championItemRollupRepository;
+        this.championItemStatsReader = championItemStatsReader;
+        this.championItemRollupReader = championItemRollupReader;
         this.wilsonScoreCalculator = wilsonScoreCalculator;
         this.minimumPositionSample = minimumPositionSample;
     }
@@ -67,7 +67,7 @@ public class SelfSynergyCandidateGenerator implements CandidateGenerator {
     public GeneratorResult generate(RecommendationQuery query, int topK) {
         int championId = Math.toIntExact(query.myChampionId());
         List<ChampionItemStats> positionStats =
-                championItemStatsRepository.findByChampionIdAndPositionAndItemIdIn(
+                championItemStatsReader.findByChampionIdAndPositionAndItemIdIn(
                         championId, query.position(), query.coreItemIds());
 
         if (hasEnoughSample(positionStats)) {
@@ -83,7 +83,7 @@ public class SelfSynergyCandidateGenerator implements CandidateGenerator {
         }
 
         List<ChampionItemRollup> rollup =
-                championItemRollupRepository.findByChampionIdAndItemIdIn(championId, query.coreItemIds());
+                championItemRollupReader.findByChampionIdAndItemIdIn(championId, query.coreItemIds());
         List<Compatibility> scores = rollup.stream()
                 .filter(stat -> !query.purchasedItemIds().contains(stat.getItemId()))
                 .map(stat -> new Compatibility(
