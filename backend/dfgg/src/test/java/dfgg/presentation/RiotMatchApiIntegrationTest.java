@@ -44,7 +44,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles({"test", "local"})
-class RiotMatchControllerIntegrationTest {
+class RiotMatchApiIntegrationTest {
 
     private static final String MATCH_ID = "KR_1234567890";
     private static final String RAW_DATA = "{\"info\":{\"participants\":[]}}";
