@@ -117,7 +117,7 @@ say "Prometheus 질의 → $OUT/prometheus.txt"
   emit "hikari_usage_sum_increase" query "sum(increase(hikaricp_connections_usage_seconds_sum{$APP}[$R]))"
   emit "hikari_usage_count_increase" query "sum(increase(hikaricp_connections_usage_seconds_count{$APP}[$R]))"
   emit "http_p95_seconds" quantile 0.95 "http_server_requests_seconds_bucket{$APP,uri=\"/api/recommendations/$ENDPOINT\"}"
-  # v4 단계별 시간. v3 회차나 계측 전 JAR에서는 none이다.
+  # v4 단계별 시간. 계측 전 JAR에서는 none이다.
   for stage in prepare core situational component total; do
     emit "stage_p50_$stage" quantile 0.5 "recommendation_v4_stage_seconds_bucket{$APP,stage=\"$stage\"}"
     emit "stage_p95_$stage" quantile 0.95 "recommendation_v4_stage_seconds_bucket{$APP,stage=\"$stage\"}"

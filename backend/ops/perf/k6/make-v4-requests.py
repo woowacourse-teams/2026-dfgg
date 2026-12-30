@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""v3 요청 파일(requests.json)을 행 수와 순서 그대로 v4 요청 파일(requests-v4.json)로 늘린다.
+"""기본 요청 파일(requests.json)을 행 수와 순서 그대로 v4 요청 파일(requests-v4.json)로 늘린다.
 
-v3·v4를 같은 조건으로 비교하려고 v3 요청 1,000건에 v4에만 있는 값 세 가지를 채운다.
-v3 키(allies·enemies·myChampion·purchasedItemIds)는 그대로 둔다 — v4는 이 값으로 같은 Core를 호출한다.
+기본 요청 1,000건에 v4에 필요한 값 세 가지를 채운다. 원래 있던 키는 그대로 둔다.
 
   inventoryItems : purchasedItemIds를 수량 1로 옮긴다. EXCLUDED_ITEM_IDS에 있는 id는 여기서만 뺀다
   gameTimeMs     : 구매 k개 → (5 + 4k)분. 구매가 늘수록 게임이 진행된 것으로 본다
@@ -17,7 +16,7 @@ from pathlib import Path
 SEED = 246
 
 # 운영 카탈로그에 없어 v4가 400으로 거절하는 보유 아이템 id. k6 validate 시나리오 로그에서 찾아 넣는다.
-# inventoryItems에서만 빼고 purchasedItemIds는 v3와 같게 둔다 — Core 입력이 v3와 같아야 비교가 된다.
+# inventoryItems에서만 빼고 purchasedItemIds는 그대로 둔다. Core 입력이 같아야 이전 결과와 비교가 된다.
 # 이 목록이 바뀌면 requests-v4.json의 sha256이 바뀌므로 그 전에 잰 v4 결과는 비교에서 뺀다.
 EXCLUDED_ITEM_IDS: set[int] = set()
 
@@ -50,7 +49,7 @@ def main() -> None:
     rows = json.loads(SOURCE.read_text(encoding="utf-8"))
     rng = random.Random(SEED)
     converted = [to_v4(index, row, rng) for index, row in enumerate(rows, start=1)]
-    # v3 파일과 같은 서식(한 줄에 한 행)이라 두 파일의 N번째 줄이 같은 요청이다.
+    # 기본 파일과 같은 서식(한 줄에 한 행)이라 두 파일의 N번째 줄이 같은 요청이다.
     lines = ",\n".join(json.dumps(row, ensure_ascii=False) for row, _ in converted)
     OUTPUT.write_text(f"[\n{lines}\n]\n", encoding="utf-8")
 

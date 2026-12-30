@@ -1,16 +1,15 @@
-// 추천 부하 테스트. v3·v4를 같은 판정·태그·ramp로 재도록 한 스크립트를 함께 쓴다.
-// 엔드포인트는 ENDPOINT(v3 기본 | v4), 시나리오는 SCENARIO로 고른다.
+// 추천 v4 부하 테스트. 시나리오는 SCENARIO로 고른다.
 //
 //   smoke    : 1 RPS × 1분. 스크립트·환경 확인용. 에러 0건이어야 다음 단계로 간다.
-//              v4는 응답 본문을 열어 Core·Situational 추천이 비지 않았는지도 본다(200이어도 단계를 건너뛰었을 수 있다)
+//              응답 본문을 열어 Core·Situational 추천이 비지 않았는지도 본다(200이어도 단계를 건너뛰었을 수 있다)
 //   target   : WARMUP 동안 TARGET_RPS로 데운 뒤 DURATION 동안 TARGET_RPS를 유지한다. 목표 판정은 이 구간만 본다
 //   ramp     : WARMUP 동안 2 RPS로 데운 뒤(WARMUP=0s면 생략) 0에서 RAMP_MAX_RPS까지 RAMP_STEPS단계로 올리며
 //              단계마다 RAMP_STEP씩 유지한다. 지연이 꺾이는 지점을 찾는다
 //   validate : 요청 파일의 모든 행을 한 번씩 천천히 보낸다. 400이 나는 행을 k6.log에 남긴다(측정이 아니다)
 //
 //   k6 run -e BASE_URL=http://127.0.0.1:8080 -e SCENARIO=target -e TARGET_RPS=10 \
-//          --summary-export=results/<UTC>-before/k6-summary.json backend/ops/perf/k6/v3-load.js
-//   k6 run -e BASE_URL=http://127.0.0.1:8080 -e ENDPOINT=v4 -e SCENARIO=validate backend/ops/perf/k6/v3-load.js
+//          --summary-export=results/<UTC>-before/k6-summary.json backend/ops/perf/k6/recommendation-load.js
+//   k6 run -e BASE_URL=http://127.0.0.1:8080 -e SCENARIO=validate backend/ops/perf/k6/recommendation-load.js
 //
 // 도착률(arrival-rate) 방식이다. 서버가 느려져도 정해진 RPS로 계속 보낸다 — VU 방식은 느려지면 덜 보내서
 // 느려진 것이 가려진다. 보낼 VU가 모자라면 dropped_iterations가 쌓이고, 그 회차는 목표 부하를 다 못 보낸 것이다.
@@ -21,7 +20,7 @@ import exec from 'k6/execution';
 import { SharedArray } from 'k6/data';
 import { Rate } from 'k6/metrics';
 
-const ENDPOINT = __ENV.ENDPOINT || 'v3';
+const ENDPOINT = 'v4';
 const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:8080';
 const SCENARIO = __ENV.SCENARIO || 'smoke';
 const TARGET_RPS = Number(__ENV.TARGET_RPS || 10);
@@ -30,7 +29,7 @@ const WARMUP = __ENV.WARMUP || '2m';
 const RAMP_MAX_RPS = Number(__ENV.RAMP_MAX_RPS || TARGET_RPS * 3);
 const RAMP_STEPS = Number(__ENV.RAMP_STEPS || 6);
 const RAMP_STEP = __ENV.RAMP_STEP || '1m';
-const V3_RATIO = Number(__ENV.V3_RATIO || 1.0);
+const RECOMMENDATION_RATIO = Number(__ENV.RECOMMENDATION_RATIO || 1.0);
 const P95_MS = Number(__ENV.P95_MS || 1000);
 // 줄 때만 p99도 판정한다. 주지 않으면 기존 회차와 판정이 같다.
 const P99_MS = __ENV.P99_MS ? Number(__ENV.P99_MS) : null;
@@ -43,11 +42,8 @@ const ERROR_RATE = Number(__ENV.ERROR_RATE || 0.01);
 const MAX_VUS = Number(__ENV.MAX_VUS || 200);
 // 이 시간 안에 응답이 없으면 k6가 요청을 끊고 실패로 센다(status 0, error_code 1050 → http_req_failed).
 const REQ_TIMEOUT = __ENV.REQ_TIMEOUT || '30s';
-const REQUESTS = __ENV.REQUESTS || (ENDPOINT === 'v4' ? './data/requests-v4.json' : './data/requests.json');
+const REQUESTS = __ENV.REQUESTS || './data/requests-v4.json';
 
-if (!['v3', 'v4'].includes(ENDPOINT)) {
-    throw new Error(`ENDPOINT는 v3|v4 중 하나다: ${ENDPOINT}`);
-}
 if (MIN_SUCCESS_RPS !== null && SCENARIO !== 'target') {
     throw new Error(`MIN_SUCCESS_RPS는 측정 시간이 정해진 target에서만 쓴다: ${SCENARIO}`);
 }
@@ -55,10 +51,9 @@ if (MIN_SUCCESS_RPS !== null && SCENARIO !== 'target') {
 // 모든 VU가 한 벌을 나눠 쓴다. VU마다 1,000건을 복사하지 않는다.
 const requests = new SharedArray('requests', () => JSON.parse(open(REQUESTS)));
 
-// v4 smoke에서만 응답 본문을 읽어 Core·Situational 추천이 비지 않았는지 센다.
-// 지표 생성과 threshold를 이 한 값으로 함께 켠다 — 없는 지표에 threshold를 걸면 k6가 시작하지 못하고,
-// v3 요약에 새 지표가 생기면 기존 결과와 키가 달라진다.
-const CHECK_V4_BODY = ENDPOINT === 'v4' && SCENARIO === 'smoke';
+// smoke에서만 응답 본문을 읽어 Core·Situational 추천이 비지 않았는지 센다.
+// 지표 생성과 threshold를 이 한 값으로 함께 켠다. 없는 지표에 threshold를 걸면 k6가 시작하지 못한다.
+const CHECK_V4_BODY = SCENARIO === 'smoke';
 const coreNonEmpty = CHECK_V4_BODY ? new Rate('v4_core_nonempty') : null;
 const situationalNonEmpty = CHECK_V4_BODY ? new Rate('v4_situational_nonempty') : null;
 
@@ -239,7 +234,7 @@ export default function () {
         validate();
         return;
     }
-    if (Math.random() >= V3_RATIO) {
+    if (Math.random() >= RECOMMENDATION_RATIO) {
         const response = http.get(`${BASE_URL}/api/champions`, { ...PARAMS, tags: tagsFor('champions') });
         check(response, { 'champions 200': (r) => r.status === 200 });
         return;
