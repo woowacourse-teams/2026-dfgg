@@ -9,11 +9,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import dfgg.application.match.StoredParticipantItemPurchaseNormalizationService;
 import dfgg.application.rune.ParticipantRuneNormalizationBatchService;
 import dfgg.application.stats.ChampionBuildStatsRebuildMatchService;
 import dfgg.matchdata.collection.RiotCollectionOrchestrator;
 import dfgg.matchdata.collection.RiotMatchSyncService;
+import dfgg.matchdata.normalization.purchase.StoredParticipantItemPurchaseNormalizationService;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

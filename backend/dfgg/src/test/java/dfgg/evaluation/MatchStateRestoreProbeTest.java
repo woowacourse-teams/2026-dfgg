@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.match.MatchStateTimelineReader;
 import dfgg.catalog.item.ItemService;
-import dfgg.domain.match.MatchStateTimeline;
 import dfgg.matchdata.collection.RawMatchTimeline;
 import dfgg.matchdata.collection.RawMatchTimelineRepository;
+import dfgg.matchdata.normalization.purchase.MatchStateTimeline;
+import dfgg.matchdata.normalization.purchase.MatchStateTimelineReader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;

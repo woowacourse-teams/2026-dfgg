@@ -2,12 +2,12 @@ package dfgg.evaluation;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.match.CoreItemPurchaseOrderCalculator;
-import dfgg.application.match.MatchStateTimelineReader;
-import dfgg.domain.match.CoreItemAcquisition;
-import dfgg.domain.match.MatchStateTimeline;
 import dfgg.domain.match.NormalizedMatchParticipant;
-import dfgg.infrastructure.external.dto.MatchTimelineResponse;
+import dfgg.matchdata.normalization.MatchTimelineResponse;
+import dfgg.matchdata.normalization.purchase.CoreItemAcquisition;
+import dfgg.matchdata.normalization.purchase.CoreItemPurchaseOrderCalculator;
+import dfgg.matchdata.normalization.purchase.MatchStateTimeline;
+import dfgg.matchdata.normalization.purchase.MatchStateTimelineReader;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

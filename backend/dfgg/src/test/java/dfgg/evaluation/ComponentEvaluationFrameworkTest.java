@@ -4,10 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.match.ParticipantItemPurchaseBundle;
-import dfgg.application.match.ParticipantItemPurchaseSnapshot;
-import dfgg.application.match.ParticipantItemPurchaseSnapshotService;
-import dfgg.application.match.PurchaseInventoryReconstructor;
 import dfgg.application.recommend.component.ComponentRecommendationService;
 import dfgg.application.recommend.component.CoreComponentRecommendationService;
 import dfgg.application.recommend.component.ScoredPurchase;
@@ -21,6 +17,10 @@ import dfgg.catalog.item.ItemInventory;
 import dfgg.catalog.item.ItemPurchaseType;
 import dfgg.domain.match.NormalizedMatchParticipant;
 import dfgg.domain.match.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseBundle;
+import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseSnapshot;
+import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseSnapshotService;
+import dfgg.matchdata.normalization.purchase.PurchaseInventoryReconstructor;
 import dfgg.presentation.dto.request.NextItemRecommendationRequest;
 import dfgg.recommendation.component.ComponentPolicyLookup;
 import java.nio.file.Files;
@@ -174,7 +174,7 @@ class ComponentEvaluationFrameworkTest {
 
     /** 후보의 구매 순서를 다시 실행해 남은 레시피, 비용, 실제 보유 상태를 검증한다. */
     private void verifyPurchase(int target, ItemInventory before, ScoredPurchase purchase) {
-        var matcher = new dfgg.domain.match.PurchaseRecipeMatcher(catalog);
+        var matcher = new dfgg.matchdata.normalization.purchase.PurchaseRecipeMatcher(catalog);
         var resolver = new dfgg.recommendation.component.BuildPathResolver(catalog);
         ItemInventory after = before;
         long cost = 0;

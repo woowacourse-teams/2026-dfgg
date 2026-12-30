@@ -16,11 +16,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dfgg.application.match.MatchNormalizationService;
-import dfgg.application.match.StoredParticipantItemPurchaseNormalizationService;
 import dfgg.application.rune.ParticipantRuneNormalizationService;
 import dfgg.application.stats.ChampionBuildStatsMatchService;
 import dfgg.domain.match.NormalizedMatch;
 import dfgg.matchdata.collection.player.RiotPlayerSyncService;
+import dfgg.matchdata.normalization.purchase.StoredParticipantItemPurchaseNormalizationService;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Instant;

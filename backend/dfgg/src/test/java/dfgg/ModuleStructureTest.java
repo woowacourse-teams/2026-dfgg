@@ -72,6 +72,20 @@ class ModuleStructureTest {
                 .check(classes);
     }
 
+    @Test
+    void 정규화는_후속_처리에_의존하지_않는다() {
+        // given
+        JavaClasses classes = new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages("dfgg");
+
+        // when & then
+        noClasses().that().resideInAPackage("dfgg.matchdata.normalization..")
+                .should().dependOnClassesThat(resideInAPackage("dfgg..")
+                        .and(not(resideInAnyPackage("dfgg.matchdata..", "dfgg.catalog..", "dfgg.common.."))))
+                .check(classes);
+    }
+
     // 도메인을 옮기는 동안에는 위반을 보여 주기만 한다. 다 옮기면 verify()로 막는다.
     @Test
     void 모듈_구조와_위반_목록을_출력한다() {
