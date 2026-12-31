@@ -13,6 +13,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemInventory;
 import dfgg.recommendation.feature.ComponentCandidateFeatures;
 import dfgg.recommendation.feature.CompositionFeatures;
@@ -250,7 +251,8 @@ class ComponentRuntimeConfigurationTest {
             var runtime = context.getBean(ComponentRecommendationRuntime.class);
             assertThat(runtime.isAvailable()).isFalse();
             assertThatThrownBy(runtime::catalog).isInstanceOf(IllegalStateException.class);
-            assertThatThrownBy(() -> runtime.recommend(query("16.18"), runtime.catalog())).isInstanceOf(IllegalStateException.class);
+            var catalog = new ItemResponse(null, "16.18.1", Map.of());
+            assertThatThrownBy(() -> runtime.recommend(query("16.18"), catalog)).isInstanceOf(IllegalStateException.class);
             assertThat(context).hasSingleBean(RecommendationController.class);
             server.verify();
         });

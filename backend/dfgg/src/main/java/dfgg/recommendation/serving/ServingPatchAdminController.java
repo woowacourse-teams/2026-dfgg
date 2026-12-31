@@ -1,7 +1,6 @@
 package dfgg.recommendation.serving;
 
 import dfgg.catalog.patch.PatchVersion;
-import dfgg.recommendation.candidate.generator.RecentPatchWindowCache;
 import dfgg.recommendation.serving.dto.ServingPatchStatusResponse;
 import java.util.Comparator;
 import java.util.stream.Collectors;
@@ -16,11 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/admin/serving-patch")
 public class ServingPatchAdminController {
 
-    private final RecentPatchWindowCache window;
     private final ServingPatchRefresher refresher;
 
-    public ServingPatchAdminController(RecentPatchWindowCache window, ServingPatchRefresher refresher) {
-        this.window = window;
+    public ServingPatchAdminController(ServingPatchRefresher refresher) {
         this.refresher = refresher;
     }
 
@@ -36,7 +33,7 @@ public class ServingPatchAdminController {
     }
 
     private ServingPatchStatusResponse currentStatus() {
-        return new ServingPatchStatusResponse(window.current().patches().stream()
+        return new ServingPatchStatusResponse(refresher.servingWindow().patches().stream()
                 .map(PatchVersion::of)
                 .sorted(Comparator.reverseOrder())
                 .map(PatchVersion::value)

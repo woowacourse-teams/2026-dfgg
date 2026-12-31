@@ -2,6 +2,7 @@ package dfgg.recommendation.candidate.generator;
 
 import dfgg.stats.RecentPatchReader;
 import dfgg.stats.RecentPatchWindow;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +32,15 @@ public class RecentPatchWindowCache {
             return window;
         }
         return load();
+    }
+
+    /** 지금 메모리에 있는 창. DB에서 읽지 않으며, 아직 없으면 비어 있다. */
+    public RecentPatchWindow loaded() {
+        RecentPatchWindow window = loaded;
+        if (window == null) {
+            return new RecentPatchWindow(Set.of());
+        }
+        return window;
     }
 
     /** DB의 최근 패치를 새로 읽는다. 응답에 쓰는 창은 바꾸지 않는다. */

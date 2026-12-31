@@ -41,7 +41,7 @@ public class ComponentRuntimeConfiguration {
         return withCatalog(service, servingPatch, catalogs);
     }
 
-    /** 카탈로그를 받지 못하면 꺼 둔 채로 기동하고, 다음 패치 캐시 갱신 때 다시 받는다. */
+    /** 카탈로그를 받지 못하면 꺼 둔 채로 기동하고, ServingPatchRefresher가 다시 받는다. */
     private static ComponentRecommendationRuntime withCatalog(ComponentRecommendationService service,
             ServingPatch servingPatch, ComponentCatalogLoader catalogs) {
         // 패치를 읽다 실패해도 오류 로그에 남길 수 있게 try 밖에 둔다.

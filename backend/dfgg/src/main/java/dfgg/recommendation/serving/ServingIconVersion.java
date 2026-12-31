@@ -29,9 +29,13 @@ public class ServingIconVersion {
         current = resolve(probe, servingPatch, observedPatches);
     }
 
-    /** 새 서빙 패치에 쓸 폴더를 고른다. 확인하지 못하면 예외를 던져 지금 폴더를 계속 쓰게 한다. */
+    /** 새 서빙 패치에 쓸 폴더를 고른다. 있는 폴더가 없으면 지금 폴더를 유지하고, 확인하지 못하면 예외를 던져 지금 폴더를 계속 쓰게 한다. */
     public String prepare(String servingPatch, Collection<String> observedPatches) {
-        return resolve(this::knownPresenceOf, servingPatch, observedPatches);
+        String chosen = resolve(this::knownPresenceOf, servingPatch, observedPatches);
+        if (fallbackEnabled && knownPresenceOf(chosen) == Presence.MISSING) {
+            return current;
+        }
+        return chosen;
     }
 
     public void replace(String version) {

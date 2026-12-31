@@ -49,6 +49,7 @@ class ServingPatchRefresherTest {
     private final ServingDataVersion dataVersion = new ServingDataVersion(() -> 1);
 
     private ComponentRecommendationRuntime components;
+    private ServingPatchRefresher refresher;
 
     @BeforeEach
     void setUp() {
@@ -63,11 +64,8 @@ class ServingPatchRefresherTest {
             invocation.<Runnable>getArgument(0).run();
             return null;
         }).when(executor).execute(any());
-        newRefresher(components);
-    }
-
-    private void newRefresher(ComponentRecommendationRuntime runtime) {
-        new ServingPatchRefresher(window, servingPatch, icons, runtime, catalogs, dataVersion, RETRY_DELAY, executor);
+        refresher = new ServingPatchRefresher(
+                window, servingPatch, icons, components, catalogs, dataVersion, RETRY_DELAY, executor);
     }
 
     @Test
@@ -192,6 +190,94 @@ class ServingPatchRefresherTest {
         // then
         assertThat(waiting.isAvailable()).isTrue();
         assertThat(waiting.catalog().catalogVersion()).isEqualTo("16.23.1");
+    }
+
+    @Test
+    @DisplayName("기동하는 사이 최근 패치가 바뀌었으면 알림이 없어도 기동이 끝날 때 따라잡는다")
+    void refreshOnStartup_WhenPatchesChangedWhileStarting_Switches() {
+        // given
+        when(database.read(2)).thenReturn(windowOf("16.24", "16.23"));
+        when(catalogs.load("16.24")).thenReturn(catalogOf("16.24.1"));
+
+        // when
+        refresher.refreshOnStartup();
+
+        // then
+        assertServing("16.24", "16.24.1");
+    }
+
+    @Test
+    @DisplayName("기동이 끝날 때도 아이템 정보를 받지 못하면 잠시 뒤 다시 시도한다")
+    void refreshOnStartup_WhenCatalogStillFails_SchedulesRetry() {
+        // given
+        when(database.read(2)).thenReturn(windowOf("16.24", "16.23"));
+        when(catalogs.load("16.24")).thenThrow(new IllegalStateException("Data Dragon 장애"));
+
+        // when
+        refresher.refreshOnStartup();
+
+        // then
+        assertServing("16.23", "16.23.1");
+        assertThat(scheduledRetry()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("새 패치에 쓸 아이콘 폴더가 하나도 없으면 지금 쓰는 폴더를 유지하고 다음 알림 때 다시 본다")
+    void refresh_WhenNoIconFolderExists_KeepsCurrentFolder() {
+        // given
+        iconFolders.put("16.25", Presence.MISSING);
+        iconFolders.put("16.24", Presence.MISSING);
+        when(database.read(2)).thenReturn(windowOf("16.25", "16.24"));
+        when(catalogs.load("16.25")).thenReturn(catalogOf("16.25.1"));
+
+        // when
+        dataVersion.update(2);
+
+        // then
+        assertThat(servingPatch.current()).isEqualTo("16.25");
+        assertThat(icons.current()).isEqualTo("16.23");
+        assertThat(icons.follows("16.25")).isFalse();
+    }
+
+    @Test
+    @DisplayName("패치 없이 기동한 뒤 첫 갱신이 실패하면 새 패치를 쓰는 것으로 알리지 않는다")
+    void servingWindow_WhenFirstRefreshFails_ReportsNothing() {
+        // given
+        RecentPatchWindowCache emptyWindow = new RecentPatchWindowCache(database, 2);
+        when(database.read(2)).thenReturn(windowOf());
+        ServingPatch fallbackPatch = new ServingPatch(emptyWindow, new LeagueOfLegendsVersionProperties("16.1"));
+        assertThat(fallbackPatch.current()).isEqualTo("16.1");
+        ServingPatchRefresher started = new ServingPatchRefresher(emptyWindow, fallbackPatch, icons, components,
+                catalogs, new ServingDataVersion(() -> 1), RETRY_DELAY, executor);
+        when(database.read(2)).thenReturn(windowOf("16.24", "16.23"));
+        when(catalogs.load("16.24")).thenThrow(new IllegalStateException("Data Dragon 장애"));
+
+        // when
+        started.requestRefresh();
+
+        // then
+        assertThat(emptyWindow.loaded().isEmpty()).isTrue();
+        assertThat(started.servingWindow().isEmpty()).isTrue();
+
+        // when: 추천 요청이 새 목록을 먼저 읽어도 서빙 패치가 그대로면 알리지 않는다
+        emptyWindow.current();
+
+        // then
+        assertThat(started.servingWindow().isEmpty()).isTrue();
+    }
+
+    @Test
+    @DisplayName("아이템 정보를 받지 못한 서버는 최근 패치를 쓰는 것으로 알리지 않는다")
+    void servingWindow_WhenCatalogMissing_ReportsNothing() {
+        // given
+        ComponentRecommendationRuntime waiting =
+                ComponentRecommendationRuntime.waitingForCatalog(mock(ComponentRecommendationService.class));
+        ServingPatchRefresher started = new ServingPatchRefresher(window, servingPatch, icons, waiting,
+                catalogs, new ServingDataVersion(() -> 1), RETRY_DELAY, executor);
+
+        // when & then
+        assertThat(started.servingWindow().isEmpty()).isTrue();
+        assertThat(refresher.servingWindow().patches()).containsExactlyInAnyOrder("16.23", "16.22");
     }
 
     @Test

@@ -9,6 +9,8 @@ import dfgg.stats.version.ServingDataVersion;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -17,6 +19,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
@@ -66,6 +70,22 @@ public class ServingPatchRefresher {
         executor.execute(this::refreshOrRetry);
     }
 
+    /** 이 서버가 응답에 쓰는 최근 패치. 서빙 패치나 아이템 정보가 아직 따라오지 않았으면 비어 있다. */
+    public RecentPatchWindow servingWindow() {
+        RecentPatchWindow loaded = window.loaded();
+        String patch = servingPatch.patchOf(loaded);
+        if (!patch.equals(servingPatch.current()) || components.needsCatalogOf(patch)) {
+            return new RecentPatchWindow(Set.of());
+        }
+        return loaded;
+    }
+
+    /** 기동하는 사이 끝난 복제와 받지 못한 카탈로그를 따라잡는다. 끝나기를 기다렸다가 기동을 마친다. */
+    @EventListener(ApplicationReadyEvent.class)
+    void refreshOnStartup() {
+        CompletableFuture.runAsync(this::refreshOrRetry, executor).join();
+    }
+
     @PreDestroy
     void shutdown() {
         executor.shutdownNow();
@@ -95,7 +115,7 @@ public class ServingPatchRefresher {
             return;
         }
         String patch = servingPatch.patchOf(next);
-        if (next.equals(window.current()) && patch.equals(servingPatch.current()) && icons.follows(patch)
+        if (next.equals(window.loaded()) && patch.equals(servingPatch.current()) && icons.follows(patch)
                 && !components.needsCatalogOf(patch)) {
             return;
         }
