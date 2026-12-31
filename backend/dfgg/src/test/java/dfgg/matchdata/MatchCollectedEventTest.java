@@ -32,6 +32,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
@@ -158,6 +159,23 @@ class MatchCollectedEventTest {
         verify(purchaseNormalizationService, timeout(WAIT_MILLIS)).normalizeMatch(MATCH_ID);
         awaitPublications(1);
         await().untilAsserted(() -> assertThat(failures("participant")).isEqualTo(failuresBefore + 1));
+    }
+
+    @Test
+    void 구매_정규화가_실패해도_참가자와_룬은_완료된다() {
+        // given
+        double failuresBefore = failures("purchase");
+        when(purchaseNormalizationService.normalizeMatch(MATCH_ID))
+                .thenThrow(new IllegalStateException("Data Dragon 응답 없음"));
+
+        // when
+        timelineService.collectRawMatchTimeline(MATCH_ID, TIER);
+
+        // then
+        verify(matchNormalizationService, timeout(WAIT_MILLIS)).normalizeAsTierSample(MATCH_ID, TIER);
+        verify(runeNormalizationService, timeout(WAIT_MILLIS)).normalize(MATCH_ID);
+        awaitPublications(1);
+        await().untilAsserted(() -> assertThat(failures("purchase")).isEqualTo(failuresBefore + 1));
     }
 
     @Test
@@ -358,6 +376,27 @@ class MatchCollectedEventTest {
         assertThat(published).isEqualTo(101);
         awaitPublications(0);
         verify(purchaseNormalizationService, times(101)).normalizeMatch(anyString());
+    }
+
+    @Test
+    void 관리자_정규화를_동시에_불러도_같은_경기를_한_번만_발행한다() {
+        // given
+        List<String> matchIds = IntStream.range(0, 101).mapToObj(index -> "KR_PENDING_" + index).toList();
+        rawMatchRepository.saveAll(matchIds.stream().map(id -> new RawMatch(id, "{}")).toList());
+        timelineRepository.saveAll(matchIds.stream().map(id -> new RawMatchTimeline(id, "{}")).toList());
+        // 참가자 이벤트가 끝까지 남아야 나중에 부른 쪽이 대상에서 뺄 수 있다.
+        when(matchNormalizationService.normalizeAsTierSample(anyString(), anyString()))
+                .thenThrow(new IllegalStateException("정규화 실패"));
+
+        // when
+        CompletableFuture<Integer> first =
+                CompletableFuture.supplyAsync(() -> matchCollectedPublisher.publishPendingMatches(TIER));
+        CompletableFuture<Integer> second =
+                CompletableFuture.supplyAsync(() -> matchCollectedPublisher.publishPendingMatches(TIER));
+
+        // then
+        assertThat(first.join() + second.join()).isEqualTo(101);
+        awaitPublications(101);
     }
 
     @Test

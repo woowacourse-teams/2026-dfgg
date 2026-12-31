@@ -41,7 +41,8 @@ public class MatchCollectedPublisher {
     }
 
     /** 원본은 모두 있지만 참가자를 정규화하지 않은 경기를 발행하고, 발행한 경기 수를 돌려준다. 이벤트가 남은 경기는 뺀다. */
-    public int publishPendingMatches(String sampleTier) {
+    // 관리자 API를 동시에 불러도 같은 경기를 두 번 발행하지 않게 한 번에 하나씩 실행한다.
+    public synchronized int publishPendingMatches(String sampleTier) {
         int published = 0;
         String cursor = "";
         while (true) {
