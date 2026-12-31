@@ -85,13 +85,21 @@ public class BuildTransitionConfiguration {
             @Value("${recommendation.build-cache.warmup.parallelism:4}") int parallelism,
             @Value("${recommendation.build-cache.warmup.timeout:45s}") Duration timeout
     ) {
-        BuildCacheWarmer warmer = new BuildCacheWarmer(buildTransitionReader, championItemStatsReader,
+        BuildCacheWarmer warmer = new BuildCacheWarmer(warmupReaderOf(buildTransitionReader), championItemStatsReader,
                 itemService, new WarmupLimit(maxKeys, parallelism, timeout), Clock.systemUTC());
         if (buildTransitionReader instanceof CachingBuildTransitionReader caching) {
             caching.useWarmer(warmer, Executors.newSingleThreadExecutor(
                     Thread.ofPlatform().daemon().name("build-cache-refresh").factory()));
         }
         return warmer;
+    }
+
+    // 워밍업의 미스가 추천 요청의 히트율에 섞이지 않게 한다.
+    private static BuildTransitionReader warmupReaderOf(BuildTransitionReader reader) {
+        if (reader instanceof CachingBuildTransitionReader caching) {
+            return caching.warmupReader();
+        }
+        return reader;
     }
 
     @Bean
