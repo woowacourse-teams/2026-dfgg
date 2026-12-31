@@ -41,12 +41,11 @@ class ModuleStructureTest {
         assertThat(outside).isEmpty();
     }
 
-    // 실행기는 정규화를 직접 부른다. 이벤트로 바꾸면 이 예외를 없앤다.
+    // 정규화는 MatchCollected 이벤트를 받아 시작한다.
     @Test
     void 원본_수집은_후속_처리에_의존하지_않는다() {
         // when & then
         noClasses().that().resideInAPackage("dfgg.matchdata.collection..")
-                .and().haveNameNotMatching(".*\\.RiotCollectionOrchestrator(\\$.*)?")
                 .should().dependOnClassesThat(resideInAPackage("dfgg..")
                         .and(not(resideInAnyPackage("dfgg.matchdata.collection..", "dfgg.catalog..", "dfgg.common.."))))
                 .check(productionClasses());

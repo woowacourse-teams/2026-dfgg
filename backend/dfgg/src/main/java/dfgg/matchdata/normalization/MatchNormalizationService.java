@@ -20,7 +20,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +38,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class MatchNormalizationService {
 
-    private static final int NORMALIZATION_BATCH_SIZE = 100;
     private static final String BOTTOM_POSITION = "BOTTOM";
     private static final String UNRANKED_TIER = "UNRANKED";
 
@@ -84,17 +82,6 @@ public class MatchNormalizationService {
         this.rawMatchTimelineRepository = rawMatchTimelineRepository;
         this.itemService = itemService;
         this.riotPlayerSyncService = riotPlayerSyncService;
-    }
-
-    /**
-     * 아직 정규화하지 않은 매치 ID를 커서 다음부터 한 묶음 조회한다.
-     * Raw Match와 Raw Timeline이 모두 존재하는 매치만 반환한다.
-     */
-    public List<String> findPendingMatchIdsAfter(String cursor) {
-        return rawMatchRepository.findMatchIdsReadyForNormalizationAfter(
-                cursor,
-                PageRequest.of(0, NORMALIZATION_BATCH_SIZE)
-        );
     }
 
     /**

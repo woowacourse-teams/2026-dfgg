@@ -17,21 +17,32 @@ public class RawMatchTimelineService {
     private final RiotClient riotClient;
     private final RawMatchRepository rawMatchRepository;
     private final RawMatchTimelineRepository rawMatchTimelineRepository;
+    private final MatchCollectedPublisher matchCollectedPublisher;
 
     public RawMatchTimelineService(
             RiotClient riotClient,
             RawMatchRepository rawMatchRepository,
-            RawMatchTimelineRepository rawMatchTimelineRepository
+            RawMatchTimelineRepository rawMatchTimelineRepository,
+            MatchCollectedPublisher matchCollectedPublisher
     ) {
         this.riotClient = riotClient;
         this.rawMatchRepository = rawMatchRepository;
         this.rawMatchTimelineRepository = rawMatchTimelineRepository;
+        this.matchCollectedPublisher = matchCollectedPublisher;
     }
 
     public Set<String> findExistingMatchIds(Collection<String> matchIds) {
         return rawMatchTimelineRepository.findExistingMatchIds(matchIds);
     }
 
+    /** Timeline을 저장하고 경기 수집이 끝났음을 알린다. 이미 저장된 경기면 알리지 않고 false를 돌려준다. */
+    public boolean collectRawMatchTimeline(String matchId, String sampleTier) {
+        // Riot 호출이 DB 트랜잭션을 잡지 않도록 먼저 끝낸다.
+        String rawData = riotClient.getRawMatchTimeline(matchId);
+        return matchCollectedPublisher.saveTimeline(new RawMatchTimeline(matchId, rawData), sampleTier);
+    }
+
+    /** 표본 티어를 모르는 경로에서 원본만 저장한다. 정규화는 관리자 API로 티어를 정해 시작한다. */
     public boolean collectRawMatchTimeline(String matchId) {
         String rawData = riotClient.getRawMatchTimeline(matchId);
         RawMatchTimeline timeline = new RawMatchTimeline(matchId, rawData);

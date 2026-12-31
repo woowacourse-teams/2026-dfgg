@@ -54,5 +54,7 @@ exclude batch_job_execution_params
 exclude batch_job_execution_context
 exclude batch_step_execution
 exclude batch_step_execution_context
+# 처리하지 못한 이벤트. 이벤트를 발행한 DB에서만 쓴다
+exclude event_publication
 # 서빙 데이터 버전 (대상 DB마다 복제가 직접 올린다)
 exclude data_version

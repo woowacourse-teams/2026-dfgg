@@ -17,15 +17,15 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class RiotMatchCollectionControllerTest {
 
     private RiotMatchSyncService riotMatchSyncService;
-    private RiotCollectionOrchestrator collectionOrchestrator;
+    private MatchCollectedPublisher matchCollectedPublisher;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         riotMatchSyncService = mock(RiotMatchSyncService.class);
-        collectionOrchestrator = mock(RiotCollectionOrchestrator.class);
+        matchCollectedPublisher = mock(MatchCollectedPublisher.class);
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new RiotMatchCollectionController(riotMatchSyncService, collectionOrchestrator))
+                .standaloneSetup(new RiotMatchCollectionController(riotMatchSyncService, matchCollectedPublisher))
                 .build();
     }
 
@@ -76,7 +76,7 @@ class RiotMatchCollectionControllerTest {
                         .param("tier", tier))
                 .andExpect(status().isNoContent());
 
-        verify(collectionOrchestrator).normalizePendingMatches(tier);
+        verify(matchCollectedPublisher).publishPendingMatches(tier);
     }
 
     @Test
@@ -85,6 +85,6 @@ class RiotMatchCollectionControllerTest {
                         .param("tier", "INVALID"))
                 .andExpect(status().isBadRequest());
 
-        verifyNoInteractions(collectionOrchestrator);
+        verifyNoInteractions(matchCollectedPublisher);
     }
 }

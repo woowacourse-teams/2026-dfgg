@@ -22,6 +22,11 @@ dependencies {
     implementation "software.amazon.awssdk:s3"
     implementation platform('org.springframework.modulith:spring-modulith-bom:2.1.3')
     implementation 'org.springframework.modulith:spring-modulith-api'
+    // 이벤트를 DB에 저장하고 재시도한다. starter-jdbc는 모듈 검사 도구까지 런타임에 넣으므로 쓰지 않는다.
+    implementation 'org.springframework.modulith:spring-modulith-events-api'
+    runtimeOnly 'org.springframework.modulith:spring-modulith-events-core'
+    runtimeOnly 'org.springframework.modulith:spring-modulith-events-jdbc'
+    runtimeOnly 'org.springframework.modulith:spring-modulith-events-jackson'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'com.github.ben-manes.caffeine:caffeine'
     implementation 'org.springframework.boot:spring-boot-starter-restclient'
@@ -37,6 +42,7 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testImplementation 'org.springframework.modulith:spring-modulith-core'
+    testImplementation 'org.springframework.modulith:spring-modulith-events-core'
     testImplementation 'io.rest-assured:rest-assured:6.0.1'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

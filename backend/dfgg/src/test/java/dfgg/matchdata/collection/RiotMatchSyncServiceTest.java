@@ -46,18 +46,30 @@ class RiotMatchSyncServiceTest {
     }
 
     @Test
-    void 단일_매치는_Match와_Timeline을_순서대로_수집한다() {
+    void 단일_매치는_Match와_Timeline을_순서대로_수집하고_표본_티어를_넘긴다() {
         when(rawMatchService.findExistingMatchIds(Set.of("KR_1"))).thenReturn(Set.of());
         when(rawMatchTimelineService.findExistingMatchIds(Set.of("KR_1"))).thenReturn(Set.of());
         when(rawMatchService.collectRawMatch("KR_1")).thenReturn(true);
-        when(rawMatchTimelineService.collectRawMatchTimeline("KR_1")).thenReturn(true);
+        when(rawMatchTimelineService.collectRawMatchTimeline("KR_1", "PLATINUM")).thenReturn(true);
 
-        boolean collected = riotMatchSyncService.syncMatch("KR_1");
+        boolean collected = riotMatchSyncService.syncMatch("KR_1", "PLATINUM");
 
         assertThat(collected).isTrue();
         InOrder order = inOrder(rawMatchService, rawMatchTimelineService);
         order.verify(rawMatchService).collectRawMatch("KR_1");
-        order.verify(rawMatchTimelineService).collectRawMatchTimeline("KR_1");
+        order.verify(rawMatchTimelineService).collectRawMatchTimeline("KR_1", "PLATINUM");
+    }
+
+    @Test
+    void 원본이_모두_저장된_매치는_수집하지_않고_false를_돌려준다() {
+        when(rawMatchService.findExistingMatchIds(Set.of("KR_1"))).thenReturn(Set.of("KR_1"));
+        when(rawMatchTimelineService.findExistingMatchIds(Set.of("KR_1"))).thenReturn(Set.of("KR_1"));
+
+        boolean collected = riotMatchSyncService.syncMatch("KR_1", "PLATINUM");
+
+        assertThat(collected).isFalse();
+        verify(rawMatchService, never()).collectRawMatch("KR_1");
+        verify(rawMatchTimelineService, never()).collectRawMatchTimeline("KR_1", "PLATINUM");
     }
 
     @Test

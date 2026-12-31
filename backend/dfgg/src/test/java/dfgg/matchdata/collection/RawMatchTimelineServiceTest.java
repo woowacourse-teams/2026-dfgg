@@ -27,6 +27,9 @@ class RawMatchTimelineServiceTest {
     @Mock
     private RawMatchTimelineRepository rawMatchTimelineRepository;
 
+    @Mock
+    private MatchCollectedPublisher matchCollectedPublisher;
+
     @InjectMocks
     private RawMatchTimelineService rawMatchTimelineService;
 
