@@ -179,6 +179,27 @@ class NextItemRecommendationV4PipelineTest {
     }
 
     @Test
+    @DisplayName("상대가 나나 아군과 같은 챔피언이어도 끝까지 추천한다")
+    void recommendV4_WhenSameChampionOnBothTeams_Recommend() {
+        // given
+        NextItemRecommendationV4Request request = requestWith(List.of(KRAKEN, INFINITY_EDGE)).withTeams(
+                List.of(new ChampionDto("징크스", "BOTTOM"), new ChampionDto("쓰레쉬", "SUPPORT"),
+                        new ChampionDto("리신", "JUNGLE"), new ChampionDto("오른", "TOP")),
+                List.of(new ChampionDto("람머스", "TOP"), new ChampionDto("야스오", "MID"),
+                        new ChampionDto("징크스", "BOTTOM"), new ChampionDto("레오나", "SUPPORT"),
+                        new ChampionDto("엘리스", "JUNGLE")));
+
+        // when
+        NextItemRecommendationV4Response response = given().contentType(ContentType.JSON).body(request)
+                .when().post("/api/recommendations/v4")
+                .then().statusCode(200)
+                .extract().as(NextItemRecommendationV4Response.class);
+
+        // then
+        assertThat(itemIdsOf(response)).contains(DOMINIK);
+    }
+
+    @Test
     @DisplayName("Top-5를 넘지 않는다")
     void recommendV4_WhenManyCandidates_ReturnsAtMostFive() {
         // when

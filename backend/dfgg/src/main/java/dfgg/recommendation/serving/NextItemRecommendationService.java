@@ -324,20 +324,23 @@ public class NextItemRecommendationService {
     }
 
     /**
-     * 한 게임에 같은 챔피언은 둘일 수 없다 — 나·아군·적 10명 모두 달라야 한다.
+     * 한 팀에 같은 챔피언은 둘일 수 없다. 신속 대전처럼 양 팀이 같은 챔피언을 고르는 큐가 있어 팀끼리는 겹쳐도 된다.
      * <p>
      * 이름이 아니라 해석된 ID로 비교한다. "Yasuo"와 "야스오"는 같은 챔피언이다.
-     * {@link RecommendationQuery}도 내 챔피언의 중복은 검사하지만 그건 불변식이라 500이 된다.
+     * {@link RecommendationQuery}도 아군과 내 챔피언의 중복은 검사하지만 그건 불변식이라 500이 된다.
      * 요청의 모순은 여기서 입력 오류로 걸러낸다.
      */
     private void rejectDuplicateChampions(Champion myChampion, List<Champion> allies, List<Champion> enemies) {
-        List<Champion> everyone = new ArrayList<>();
-        everyone.add(myChampion);
-        everyone.addAll(allies);
-        everyone.addAll(enemies);
+        List<Champion> myTeam = new ArrayList<>();
+        myTeam.add(myChampion);
+        myTeam.addAll(allies);
+        rejectDuplicateChampions(myTeam);
+        rejectDuplicateChampions(enemies);
+    }
 
+    private void rejectDuplicateChampions(List<Champion> team) {
         Set<Long> seen = new HashSet<>();
-        for (Champion champion : everyone) {
+        for (Champion champion : team) {
             if (!seen.add(champion.getChampionId())) {
                 throw new InvalidRecommendationRequestException(
                         "같은 챔피언이 두 번 이상 들어 있습니다: " + champion.getName().get("ko-KR"));
