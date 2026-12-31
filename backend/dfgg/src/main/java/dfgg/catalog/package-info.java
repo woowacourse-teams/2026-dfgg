@@ -3,7 +3,10 @@
  * <p>
  * 거의 모든 도메인이 이 타입들을 직접 쓰므로 하위 패키지까지 열어 둔다.
  */
-@ApplicationModule(type = ApplicationModule.Type.OPEN)
+@ApplicationModule(
+        type = ApplicationModule.Type.OPEN,
+        allowedDependencies = "common"
+)
 package dfgg.catalog;
 
 import org.springframework.modulith.ApplicationModule;
