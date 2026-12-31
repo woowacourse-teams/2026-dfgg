@@ -1,7 +1,7 @@
 package dfgg.presentation;
 
-import dfgg.application.propick.ProPickCollectionResult;
-import dfgg.application.propick.ProPickCollectionService;
+import dfgg.propick.collection.ProPickCollectionResult;
+import dfgg.propick.collection.ProPickCollectionService;
 import dfgg.recommendation.training.embedding.TrainingConfig;
 import dfgg.recommendation.training.mining.EmbeddingTrainingResult;
 import dfgg.recommendation.training.mining.MiningTriggerService;
