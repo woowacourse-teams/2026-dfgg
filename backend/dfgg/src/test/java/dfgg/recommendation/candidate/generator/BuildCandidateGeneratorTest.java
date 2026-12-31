@@ -8,11 +8,12 @@ import dfgg.recommendation.candidate.CandidateSource;
 import dfgg.recommendation.candidate.GeneratorResult;
 import dfgg.recommendation.candidate.RecommendationQuery;
 import dfgg.recommendation.candidate.ScoredItem;
+import dfgg.recommendation.serving.config.BuildTransitionConfiguration;
+import dfgg.stats.RecentPatchReader;
+import dfgg.stats.TierScopeConfiguration;
 import dfgg.stats.item.ItemStatsAggregationQueries;
 import dfgg.stats.item.ItemStatsAggregationService;
 import java.util.List;
-import dfgg.recommendation.serving.config.BuildTransitionConfiguration;
-import dfgg.stats.TierScopeConfiguration;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +30,7 @@ import org.springframework.test.context.jdbc.Sql;
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({TierScopeConfiguration.class, BuildCandidateGenerator.class, BuildTransitionConfiguration.class,
-        RecentPatchWindowCache.class, ItemStatsAggregationService.class, ItemStatsAggregationQueries.class,
+        RecentPatchWindowCache.class, RecentPatchReader.class, ItemStatsAggregationService.class, ItemStatsAggregationQueries.class,
         ChampionPositionNormalizer.class, WilsonScoreCalculator.class})
 @Sql("/sql/build-generator-test-data.sql")
 // 생성기만 본다. 캐시를 거친 결과가 같은지는 CachedBuildCandidateGeneratorTest가 본다.

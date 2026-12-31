@@ -11,10 +11,6 @@ import org.springframework.data.repository.query.Param;
 public interface NormalizedMatchParticipantRuneRepository
         extends JpaRepository<NormalizedMatchParticipantRune, Long> {
 
-    /** 테이블 전체를 훑으므로 요청마다 부르지 않는다. 추천은 {@code RuneRecommendationPatch}를 거친다. */
-    @Query("SELECT DISTINCT rune.patch FROM NormalizedMatchParticipantRune rune")
-    List<String> findDistinctPatches();
-
     /**
      * {@code (champion_id, position, patch)} 인덱스로 한 챔피언·포지션의 한 패치 기록을 읽는다.
      * 포지션은 Riot 값(MIDDLE, UTILITY)으로 저장되므로 {@code ChampionPositionNormalizer.riotValuesOf(...)}로 넘긴다.

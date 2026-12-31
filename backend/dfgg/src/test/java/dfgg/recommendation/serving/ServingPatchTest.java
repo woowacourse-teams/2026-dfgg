@@ -45,7 +45,7 @@ class ServingPatchTest {
     }
 
     @Test
-    @DisplayName("한 번 정한 운영 패치는 재기동 전까지 바뀌지 않는다. 기동 때 받은 아이템 카탈로그와 어긋나지 않게 하기 위해서다")
+    @DisplayName("최근 패치가 바뀌어도 운영 패치는 스스로 바뀌지 않는다. 아이템 카탈로그와 함께 바꿔야 어긋나지 않기 때문이다")
     void current_WhenCalledAgain_KeepFirstValue() {
         // given
         when(window.current())

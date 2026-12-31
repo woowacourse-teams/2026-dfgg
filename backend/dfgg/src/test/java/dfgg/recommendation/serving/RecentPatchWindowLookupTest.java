@@ -2,7 +2,7 @@ package dfgg.recommendation.serving;
 
 import static io.restassured.RestAssured.given;
 import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import dfgg.catalog.champion.ChampionDto;
@@ -85,8 +85,8 @@ class RecentPatchWindowLookupTest {
     }
 
     @Test
-    @DisplayName("추천을 여러 번 받아도 최근 패치 목록은 DB에서 한 번만 계산한다")
-    void recommendV4_WhenRequestedRepeatedly_LoadRecentPatchesOnlyOnce() {
+    @DisplayName("추천을 여러 번 받아도 참가자 테이블에서 최근 패치 목록을 계산하지 않는다")
+    void recommendV4_WhenRequestedRepeatedly_NeverLoadRecentPatches() {
         // given: 집계도 최근 패치 목록을 읽는다. 추천 요청의 호출만 세도록 지운다
         clearInvocations(participantRepository);
         NextItemRecommendationV4Request request = yasuoMidRequest();
@@ -97,7 +97,7 @@ class RecentPatchWindowLookupTest {
         recommend(request);
 
         // then
-        verify(participantRepository, times(1)).findDistinctPatches();
+        verify(participantRepository, never()).findDistinctPatches();
     }
 
     private void recommend(NextItemRecommendationV4Request request) {

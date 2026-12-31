@@ -12,8 +12,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dfgg.catalog.item.trait.ItemTraitCatalog;
-import dfgg.catalog.language.Language;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.catalog.champion.Champion;
 import dfgg.catalog.champion.ChampionDto;
@@ -22,6 +20,8 @@ import dfgg.catalog.champion.ChampionRefDto;
 import dfgg.catalog.champion.ChampionService;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.image.ImageUrls;
+import dfgg.catalog.item.trait.ItemTraitCatalog;
+import dfgg.catalog.language.Language;
 import dfgg.common.exception.ChampionPositionNotFoundException;
 import dfgg.common.exception.ComponentRecommendationUnavailableException;
 import dfgg.common.exception.InvalidRecommendationRequestException;
@@ -46,11 +46,11 @@ import dfgg.recommendation.serving.dto.response.NextItemRecommendationResponse;
 import dfgg.stats.position.ChampionPositionReader;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.Map;
 import java.util.Optional;
-import org.junit.jupiter.api.DisplayName;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -135,6 +135,24 @@ class NextItemRecommendationV4ServiceTest {
         verify(core).recommendNextItem(new NextItemRecommendationRequest(request.myChampion(), List.of(3031L),
                 request.allies(), request.enemies(), "EMERALD", "16.18"), Language.KO_KR);
         verify(compositions).calculate(List.of(1L, 2L, 3L, 4L), List.of(5L, 6L, 7L, 8L, 9L));
+    }
+
+    @Test
+    void 요청_중에_카탈로그가_새_패치로_바뀌어도_처음_꺼낸_카탈로그로_끝까지_계산한다() {
+        prepareCore(List.of(coreItem(3133)));
+        ComponentRecommendationRuntime runtime = ComponentRecommendationRuntime.available(component, catalog);
+        when(core.recommendNextItem(any(), any())).thenAnswer(invocation -> {
+            runtime.replaceCatalog(new ItemResponse(null, "16.19.1", Map.of()));
+            return new NextItemRecommendationResponse(List.of(coreItem(3133)));
+        });
+        when(component.recommend(any(), any())).thenReturn(List.of(
+                new TargetRecommendation(3133, Status.NO_CANDIDATE, List.of(), null)));
+
+        service(runtime).recommendNextItem(request(null, List.of()), Language.KO_KR);
+
+        var query = ArgumentCaptor.forClass(ComponentRecommendationQuery.class);
+        verify(component).recommend(query.capture(), eq(catalog));
+        assertThat(query.getValue().patch()).isEqualTo("16.18");
     }
 
     @ParameterizedTest
@@ -528,7 +546,7 @@ class NextItemRecommendationV4ServiceTest {
     private NextItemRecommendationV4Service service(ComponentRecommendationRuntime runtime,
             dfgg.recommendation.serving.situational.SituationalComponentRuntime situational) {
         return new NextItemRecommendationV4Service(core, runtime, champions, positions, compositions,
-                new ComponentPurchaseBundleMapper(images), ServingPatchFixture.fixed("16.18"),
+                new ComponentPurchaseBundleMapper(images),
                 situational, new dfgg.recommendation.serving.situational.SituationalItemMapper(images, new ItemTraitCatalog()),
                 meterRegistry);
     }

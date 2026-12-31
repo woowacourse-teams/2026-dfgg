@@ -21,6 +21,6 @@ final class ComponentRuntimeFixture {
                 """, ItemResponse.class);
         when(runtime.isAvailable()).thenReturn(true);
         when(runtime.catalog()).thenReturn(catalog);
-        when(runtime.recommend(any())).thenReturn(List.of());
+        when(runtime.recommend(any(), any())).thenReturn(List.of());
     }
 }

@@ -7,6 +7,7 @@ import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import dfgg.recommendation.candidate.RecommendationQuery;
 import dfgg.recommendation.candidate.generator.transition.DatabaseBuildTransitionReader;
+import dfgg.stats.RecentPatchReader;
 import dfgg.stats.item.ChampionItemStatsRepository;
 import java.util.List;
 import java.util.Set;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
@@ -36,6 +38,9 @@ class BuildGeneratorPatchWindowTest {
     private static final long INFINITY_EDGE = 3031L;
 
     @Autowired
+    private JdbcClient jdbcClient;
+
+    @Autowired
     private NormalizedMatchParticipantRepository participantRepository;
 
     @Autowired
@@ -44,7 +49,7 @@ class BuildGeneratorPatchWindowTest {
     private BuildCandidateGenerator generatorWithWindow(int recentPatchWindowSize) {
         DatabaseBuildTransitionReader transitionReader = new DatabaseBuildTransitionReader(
                 participantRepository, new ChampionPositionNormalizer(),
-                new RecentPatchWindowCache(participantRepository, recentPatchWindowSize)
+                new RecentPatchWindowCache(new RecentPatchReader(jdbcClient, participantRepository), recentPatchWindowSize)
         );
         return new BuildCandidateGenerator(transitionReader, championItemStatsRepository, new WilsonScoreCalculator());
     }

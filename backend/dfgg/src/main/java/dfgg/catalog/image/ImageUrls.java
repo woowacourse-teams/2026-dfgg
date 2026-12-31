@@ -1,30 +1,42 @@
 package dfgg.catalog.image;
 
+import java.util.function.Supplier;
+
 /**
  * S3에 올려 둔 챔피언·아이템 이미지의 공개 URL을 만든다.
  * <p>
  * 주소는 업로드와 같은 버킷·리전에서, 경로는 업로드와 같은 {@link ImageKeys}에서 나온다 — 둘이 어긋날 수 없다.
  */
-public record ImageUrls(
-        String bucket,
-        String region,
-        String version
-) {
-    public ImageUrls {
-        bucket = bucket.strip();
-        region = region.strip();
-        version = version.strip();
+public final class ImageUrls {
+
+    private final String bucket;
+    private final String region;
+    private final Supplier<String> version;
+
+    public ImageUrls(String bucket, String region, String version) {
+        this(bucket, region, () -> version);
+    }
+
+    /** @param version 부를 때마다 읽는다. 서빙 패치가 재기동 없이 바뀐다 */
+    public ImageUrls(String bucket, String region, Supplier<String> version) {
+        this.bucket = bucket.strip();
+        this.region = region.strip();
+        this.version = version;
+    }
+
+    public String version() {
+        return version.get().strip();
     }
 
     /**
      * 챔피언 이미지는 숫자 id가 아니라 영문 키(예: {@code MonkeyKing})로 올라가 있다.
      */
     public String championOf(String riotKey) {
-        return origin() + ImageKeys.champion(version, riotKey);
+        return origin() + ImageKeys.champion(version(), riotKey);
     }
 
     public String itemOf(long itemId) {
-        return origin() + ImageKeys.item(version, itemId);
+        return origin() + ImageKeys.item(version(), itemId);
     }
 
     /**
@@ -40,7 +52,7 @@ public record ImageUrls(
     }
 
     public String summonerSpellOf(String riotKey) {
-        return origin() + ImageKeys.summonerSpell(version, riotKey);
+        return origin() + ImageKeys.summonerSpell(version(), riotKey);
     }
 
     private String origin() {
