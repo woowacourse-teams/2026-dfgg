@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import dfgg.catalog.champion.ChampionPosition;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.stats.RecentPatchReader;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +19,7 @@ import org.springframework.test.context.jdbc.Sql;
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import(ChampionPositionAggregationService.class)
+@Import({ChampionPositionAggregationService.class, RecentPatchReader.class})
 @Sql("/sql/champion-position-test-data.sql")
 class ChampionPositionAggregationServiceTest {
 
@@ -148,5 +149,34 @@ class ChampionPositionAggregationServiceTest {
         assertThat(result.patch()).isNull();
         assertThat(result.savedRows()).isZero();
         assertThat(statsRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("새 패치 경기가 적어 최근 패치로 저장되지 않았으면 저장된 최신 패치를 집계한다")
+    void aggregate_WhenNewPatchNotSavedAsRecent_AggregateSavedPatch() {
+        // given: 16.10 경기가 있지만 정리 스크립트는 아직 16.9까지만 최근 패치로 정했다
+        jdbcTemplate.update("INSERT INTO recent_patches (patch) VALUES ('16.9'), ('16.8')");
+
+        // when
+        ChampionPositionAggregationResult result = aggregationService.aggregate();
+
+        // then
+        assertThat(result.patch()).isEqualTo("16.9");
+        assertThat(result.savedRows()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("집계한 패치보다 높은 패치의 행은 지운다. 읽는 쪽이 가장 높은 패치를 쓰기 때문이다")
+    void aggregate_WhenNewerPatchRowsExist_DeleteNewerPatchRows() {
+        // given
+        jdbcTemplate.update("INSERT INTO recent_patches (patch) VALUES ('16.9')");
+        jdbcTemplate.update(
+                "INSERT INTO champion_position_stats (patch, champion_id, position, games) VALUES ('16.10', 103, 'MID', 7), ('16.8', 103, 'MID', 5)");
+
+        // when
+        aggregationService.aggregate();
+
+        // then
+        assertThat(statsRepository.findDistinctPatches()).containsExactlyInAnyOrder("16.9", "16.8");
     }
 }

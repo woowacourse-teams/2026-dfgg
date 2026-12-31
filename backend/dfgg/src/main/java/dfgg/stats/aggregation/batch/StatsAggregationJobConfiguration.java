@@ -1,5 +1,6 @@
 package dfgg.stats.aggregation.batch;
 
+import dfgg.stats.RecentPatchReader;
 import dfgg.stats.item.AggregationScope;
 import dfgg.stats.item.AggregationStage;
 import dfgg.stats.item.ItemStatsAggregationQueries;
@@ -51,6 +52,7 @@ public class StatsAggregationJobConfiguration {
     private final ChampionPositionAggregationService championPositionAggregationService;
     private final ItemStatsAggregationQueries queries;
     private final AggregationStage stage;
+    private final RecentPatchReader recentPatches;
     private final int recentPatchWindowSize;
     private final int pairBuckets;
     private final SwapPolicy swapPolicy;
@@ -62,6 +64,7 @@ public class StatsAggregationJobConfiguration {
             ChampionPositionAggregationService championPositionAggregationService,
             ItemStatsAggregationQueries queries,
             AggregationStage stage,
+            RecentPatchReader recentPatches,
             @Value("${recommendation.recent-patch-window-size}") int recentPatchWindowSize,
             @Value("${recommendation.aggregation.pair-buckets:4}") int pairBuckets,
             @Value("${recommendation.aggregation.swap.lock-timeout:5s}") String swapLockTimeout,
@@ -74,6 +77,7 @@ public class StatsAggregationJobConfiguration {
         this.championPositionAggregationService = championPositionAggregationService;
         this.queries = queries;
         this.stage = stage;
+        this.recentPatches = recentPatches;
         this.recentPatchWindowSize = recentPatchWindowSize;
         this.pairBuckets = pairBuckets;
         this.swapPolicy = new SwapPolicy(swapLockTimeout, swapAttempts, swapRetryDelay);
@@ -120,7 +124,8 @@ public class StatsAggregationJobConfiguration {
             }
             ExecutionContext jobContext = current.getExecutionContext();
             if (!AggregationJobScope.isRemembered(jobContext)) {
-                AggregationJobScope.remember(jobContext, itemStatsAggregationService.servingScope(recentPatchWindowSize));
+                AggregationJobScope.remember(jobContext,
+                        itemStatsAggregationService.servingScope(recentPatches.read(recentPatchWindowSize)));
             }
             log.info("집계 범위: {}", AggregationJobScope.recall(jobContext));
             return RepeatStatus.FINISHED;
