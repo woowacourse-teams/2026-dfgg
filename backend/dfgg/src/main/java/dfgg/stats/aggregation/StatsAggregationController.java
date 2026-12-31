@@ -1,5 +1,6 @@
 package dfgg.stats.aggregation;
 
+import dfgg.stats.RecentPatchReader;
 import dfgg.stats.item.ItemStatsAggregationResult;
 import dfgg.stats.item.ItemStatsAggregationService;
 import dfgg.stats.position.ChampionPositionAggregationResult;
@@ -19,15 +20,18 @@ public class StatsAggregationController {
     private final ItemStatsAggregationService itemStatsAggregationService;
     private final ChampionPositionAggregationService championPositionAggregationService;
     private final StatsAggregationRunner statsAggregationRunner;
+    private final RecentPatchReader recentPatches;
 
     public StatsAggregationController(
             ItemStatsAggregationService itemStatsAggregationService,
             ChampionPositionAggregationService championPositionAggregationService,
-            StatsAggregationRunner statsAggregationRunner
+            StatsAggregationRunner statsAggregationRunner,
+            RecentPatchReader recentPatches
     ) {
         this.itemStatsAggregationService = itemStatsAggregationService;
         this.championPositionAggregationService = championPositionAggregationService;
         this.statsAggregationRunner = statsAggregationRunner;
+        this.recentPatches = recentPatches;
     }
 
     /**
@@ -42,13 +46,13 @@ public class StatsAggregationController {
     /**
      * 4개 generator가 읽을 통계 테이블을 원본 참가자 데이터에서 전량 재계산한다. 멱등하다.
      *
-     * <p>{@code recentPatchWindowSize}는 최신 몇 개 패치를 "최근"으로 볼지다. 기본 2(약 4주). 최근 2패치만 보관한다.
+     * <p>저장된 최근 패치 목록에서 고른다. {@code recentPatchWindowSize}는 최신 몇 개 패치를 "최근"으로 볼지다. 기본 2(약 4주). 최근 2패치만 보관한다.
      */
     @PostMapping("/item-stats")
     public ResponseEntity<ItemStatsAggregationResult> aggregateItemStats(
             @RequestParam(defaultValue = "2") @Min(1) @Max(20) int recentPatchWindowSize
     ) {
-        return ResponseEntity.ok(itemStatsAggregationService.aggregate(recentPatchWindowSize));
+        return ResponseEntity.ok(itemStatsAggregationService.aggregate(recentPatches.read(recentPatchWindowSize)));
     }
 
     /** 현재 패치의 챔피언별 라인 분포를 집계한다. 상대 픽 분석 응답의 라인 분포 %가 이 값을 쓴다. */

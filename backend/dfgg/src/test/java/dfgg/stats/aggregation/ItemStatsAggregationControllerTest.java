@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
@@ -41,6 +42,9 @@ class ItemStatsAggregationControllerTest {
     @Autowired
     private NormalizedMatchParticipantRepository participantRepository;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @BeforeEach
     void setUp() {
         RestAssured.port = port;
@@ -54,6 +58,7 @@ class ItemStatsAggregationControllerTest {
         championPairItemStatsRepository.deleteAllInBatch();
         itemMetaStatsRepository.deleteAllInBatch();
         participantRepository.deleteAllInBatch();
+        jdbcTemplate.update("DELETE FROM recent_patches");
     }
 
     @Test
@@ -74,6 +79,22 @@ class ItemStatsAggregationControllerTest {
         assertThat(result.itemMetaStatsCount()).isPositive();
         assertThat(championItemStatsRepository.count()).isEqualTo(result.championItemStatsCount());
         assertThat(championPairItemStatsRepository.count()).isEqualTo(result.championPairItemStatsCount());
+    }
+
+    @Test
+    @DisplayName("저장된 최근 패치가 있으면 경기가 있는 더 높은 패치가 아니라 저장된 패치를 최근으로 본다")
+    void aggregateItemStats_WhenRecentPatchesSaved_UsesSavedPatches() {
+        // given
+        jdbcTemplate.update("INSERT INTO recent_patches (patch) VALUES ('16.15')");
+
+        // when
+        ItemStatsAggregationResult result = given()
+                .when().post("/admin/mining/item-stats")
+                .then().statusCode(200)
+                .extract().as(ItemStatsAggregationResult.class);
+
+        // then
+        assertThat(result.recentPatches()).containsExactly("16.15");
     }
 
     @Test
