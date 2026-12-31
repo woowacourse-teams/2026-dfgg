@@ -3,7 +3,8 @@
 # 앱은 보통 pg_notify로 바로 알아챈다. 따라오지 않은 서버는 POST /admin/serving-patch/refresh로 다시 읽게 한다.
 #
 #   사용법: confirm-serving-patch.sh --expected <최근 패치. 높은 패치부터 쉼표 구분, 예: 16.24,16.23>
-#   결과: 모든 서버가 따라왔으면 0, 끝내 뒤처진 서버가 있으면 4. upstream 파일이 없으면 확인하지 않고 0.
+#   결과: 모든 서버가 따라왔으면 0, 끝내 뒤처진 서버가 있거나 파일에서 서버를 찾지 못하면 4.
+#         upstream 파일이 없으면 확인하지 않고 0.
 #
 #   앱의 recommendation.recent-patch-window-size는 prune-old-patches.sh의 KEEP_PATCHES와 같아야 한다. 다르면 늘 뒤처진 것으로 본다.
 #
@@ -36,10 +37,10 @@ if [[ ! -r "$upstream" ]]; then
   exit 0
 fi
 # 8080(Nginx)은 /admin을 막으므로 upstream에 적힌 앱 주소로 직접 부른다.
-mapfile -t servers < <(grep -oE '^[[:space:]]*server[[:space:]]+[^[:space:];]+' "$upstream" | awk '{ print $2 }')
+mapfile -t servers < <(sed 's/#.*//' "$upstream" | grep -oE '(^|[[:space:]{;])server[[:space:]]+[^[:space:];]+' | awk '{ print $NF }')
 if (( ${#servers[@]} == 0 )); then
-  log "serving patch: skip (no server in $upstream)"
-  exit 0
+  echo "warning: no server in $upstream; cannot confirm serving patches" >&2
+  exit 4
 fi
 
 # 응답 JSON에서 recentPatches만 꺼낸다. 응답이 없거나 2xx가 아니면 error.

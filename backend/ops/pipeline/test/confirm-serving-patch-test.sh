@@ -26,7 +26,7 @@ check() {
 # 가짜 앱: GET은 serving 파일의 최근 패치를 준다(missing이면 404). POST refresh는 on_refresh 값으로 바꾸고 호출을 기록한다.
 cat > "$work/app.py" <<'PY'
 import http.server, json, os, sys
-state_dir = sys.argv[1]; port = int(sys.argv[2])
+state_dir = sys.argv[1]
 def path(name): return os.path.join(state_dir, f"{port}.{name}")
 def read(name):
     try: return open(path(name)).read().strip()
@@ -46,17 +46,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
         write("refreshed", read("refreshed") + "x")
         if read("on_refresh"): write("serving", read("on_refresh"))
         self.reply(200, {})
-http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+port = server.server_port
+with open(sys.argv[2] + ".tmp", "w") as file: file.write(str(port))
+os.replace(sys.argv[2] + ".tmp", sys.argv[2])
+server.serve_forever()
 PY
 
-free_port() { python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'; }
-port_a=$(free_port); port_b=$(free_port)
-for port in "$port_a" "$port_b"; do
-  python3 "$work/app.py" "$work" "$port" & pids+=($!)
+# 서버가 빈 포트를 직접 잡고 파일로 알려 준다.
+for name in a b; do
+  python3 "$work/app.py" "$work" "$work/port-$name" & pids+=($!)
 done
-for port in "$port_a" "$port_b"; do
-  for _ in $(seq 1 50); do curl -s "http://127.0.0.1:$port/admin/serving-patch" > /dev/null && break; sleep 0.1; done
+for name in a b; do
+  for _ in $(seq 1 100); do [[ -s "$work/port-$name" ]] && break; sleep 0.1; done
 done
+port_a=$(cat "$work/port-a"); port_b=$(cat "$work/port-b")
 printf 'upstream dfgg_backend {\n    server 127.0.0.1:%s;\n    server 127.0.0.1:%s max_fails=1;\n    keepalive 16;\n}\n' \
   "$port_a" "$port_b" > "$work/upstream.conf"
 
@@ -65,7 +69,7 @@ state() { echo "$2" > "$work/$1.serving"; echo "${3:-}" > "$work/$1.on_refresh";
 refreshed() { cat "$work/$1.refreshed"; }
 confirm() {
   set +e
-  out=$(UPSTREAM_CONF="$work/upstream.conf" PATCH_CONFIRM_TIMEOUT=3 PATCH_REFRESH_AFTER=1 PATCH_POLL_INTERVAL=0.2 \
+  out=$(UPSTREAM_CONF="${1:-$work/upstream.conf}" PATCH_CONFIRM_TIMEOUT=3 PATCH_REFRESH_AFTER=1 PATCH_POLL_INTERVAL=0.2 \
     "$pipeline/confirm-serving-patch.sh" --expected 16.24,16.23 2>&1)
   code=$?
   set -e
@@ -90,6 +94,17 @@ check "뒤처진 서버를 알린다" has "still serving 16.23,16.22" "$out"
 state "$port_a" missing; state "$port_b" 16.24,16.23
 confirm
 check "확인 API가 없는 옛 앱은 뒤처진 것으로 본다" eq 4 "$code"
+
+# 배포 검사는 한 줄로 쓴 upstream도 받아들인다
+printf 'upstream dfgg_backend { server 127.0.0.1:%s; server 127.0.0.1:%s; keepalive 16; }\n' "$port_a" "$port_b" > "$work/oneline.conf"
+state "$port_a" 16.24,16.23; state "$port_b" 16.23,16.22
+confirm "$work/oneline.conf"
+check "한 줄로 쓴 upstream에서도 뒤처진 서버를 찾는다" has "127.0.0.1:$port_b still serving 16.23,16.22" "$out"
+check "한 줄로 쓴 upstream에서도 4로 끝난다" eq 4 "$code"
+
+printf 'upstream dfgg_backend {\n    # server 127.0.0.1:%s;\n}\n' "$port_a" > "$work/empty.conf"
+confirm "$work/empty.conf"
+check "upstream에 서버가 없으면 확인하지 못한 것으로 끝난다" eq 4 "$code"
 
 set +e
 out=$(UPSTREAM_CONF="$work/none.conf" "$pipeline/confirm-serving-patch.sh" --expected 16.24 2>&1); code=$?
