@@ -112,17 +112,18 @@ class NextItemRecommendationV4ErrorResponseTest {
     }
 
     @Test
-    @DisplayName("내 챔피언이 아군 목록에도 있으면 400이다")
-    void recommendV4_WhenMyChampionIsAlsoAnAlly_ReturnsBadRequest() {
-        // given
-        String alliesWithMyChampion = ALLIES.replace("징크스", "야스오");
-        String request = body("야스오", "[]", alliesWithMyChampion, ENEMIES);
+    @DisplayName("아군과 적의 챔피언을 모르거나 겹쳐도 거부하지 않는다")
+    void recommendV4_WhenTeamsHaveUnknownOrDuplicatedChampions_ReturnsOk() {
+        // given: 풀템이라 통계가 없어도 200이다. 상대에 나, 아군과 같은 챔피언과 와드 이름이 있다
+        String allies = ALLIES.replace("쓰레쉬", "야스오").replace("오른", "Blue_Minion_Wizard");
+        String enemies = ENEMIES.replace("아리", "야스오").replace("케이틀린", "징크스").replace("람머스", "Sight Ward");
+        String request = body("야스오", SIX_ITEMS, allies, enemies);
 
         // when & then
         given().contentType(ContentType.JSON).body(request)
                 .when().post("/api/recommendations/v4")
-                .then().statusCode(400)
-                .body("detail", containsString("야스오"));
+                .then().statusCode(200)
+                .body("recommendedItems", empty());
     }
 
     @Test
@@ -214,19 +215,5 @@ class NextItemRecommendationV4ErrorResponseTest {
                 .when().post("/api/recommendations/v4")
                 .then().statusCode(200)
                 .body("recommendedItems", empty());
-    }
-
-    @Test
-    @DisplayName("같은 챔피언이 아군과 적에 함께 있으면 400이다 — 한 게임에 같은 챔피언은 둘일 수 없다")
-    void recommendV4_WhenSameChampionOnBothTeams_ReturnsBadRequest() {
-        // given
-        String enemiesWithJinx = ENEMIES.replace("케이틀린", "징크스");
-        String request = body("야스오", "[]", ALLIES, enemiesWithJinx);
-
-        // when & then
-        given().contentType(ContentType.JSON).body(request)
-                .when().post("/api/recommendations/v4")
-                .then().statusCode(400)
-                .body("detail", containsString("징크스"));
     }
 }

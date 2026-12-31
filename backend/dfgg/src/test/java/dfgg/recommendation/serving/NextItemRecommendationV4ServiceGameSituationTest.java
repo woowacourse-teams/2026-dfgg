@@ -145,6 +145,25 @@ class NextItemRecommendationV4ServiceGameSituationTest {
     }
 
     @Test
+    @DisplayName("상태와 함께 부르면 명단이 겹쳐도 빼지 않는다 — 빼면 선수와 상태의 짝이 어긋난다")
+    void recommendNextItem_WhenStateGivenAndTeamRepeatsChampion_PassRosterAsIs() {
+        // given
+        List<ChampionDto> allies = Collections.nCopies(4, new ChampionDto("champion1", "TOP"));
+        NextItemRecommendationV4Request request = request().withTeams(allies, request().enemies());
+        ReportedGameState state = state();
+        givenCoreWithState(List.of());
+
+        // when
+        service.recommendNextItem(request, state, Language.KO_KR);
+
+        // then
+        verify(core).recommendNextItem(
+                new NextItemRecommendationRequest(request.myChampion(), List.of(3031L),
+                        allies, request.enemies(), "EMERALD", "16.18"),
+                state, Language.KO_KR);
+    }
+
+    @Test
     @DisplayName("상태와 함께 부르면 Core를 v3 서비스의 상황 길로 부르고, 응답은 v4와 같은 모양이다")
     void recommendNextItem_WhenStateGiven_CallsCoreWithStateAndKeepsV4ResponseShape() {
         // given

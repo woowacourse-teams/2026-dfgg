@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -88,7 +89,8 @@ public class NextItemRecommendationV4Service {
     public NextItemRecommendationV4Response recommendNextItem(NextItemRecommendationV4Request request, Language language) {
         Meters meters = new Meters(STAGE_METRIC, EMPTY_CORE_METRIC, Tags.empty());
         return meters.stage("total").record(
-                () -> recommend(request, language, meters, coreRecommendations::recommendNextItem));
+                () -> recommend(request, language, meters, this::withPlayableTeams,
+                        coreRecommendations::recommendNextItem));
     }
 
     /**
@@ -96,11 +98,13 @@ public class NextItemRecommendationV4Service {
      * <p>
      * 지표는 v4와 다른 이름으로 남긴다. v4의 지표는 부하 측정이 읽으므로 새 API의 호출이 섞이면 안 된다.
      * 어느 모델이 순위를 매겼는지는 응답에 드러나지 않아 꼬리표로 남긴다.
+     * <p>
+     * 상태가 명단 순서로 짝지어지므로 명단에서 챔피언을 빼지 않는다. 모르는 챔피언이 있으면 거부한다.
      */
     public NextItemRecommendationV4Response recommendNextItem(
             NextItemRecommendationV4Request request, ReportedGameState state, Language language) {
         Meters meters = new Meters(V5_STAGE_METRIC, V5_EMPTY_CORE_METRIC, Tags.of(MODEL_TAG, rankingModel()));
-        return meters.stage("total").record(() -> recommend(request, language, meters,
+        return meters.stage("total").record(() -> recommend(request, language, meters, UnaryOperator.identity(),
                 (coreRequest, coreLanguage) -> coreRecommendations.recommendNextItem(coreRequest, state, coreLanguage)));
     }
 
@@ -113,15 +117,17 @@ public class NextItemRecommendationV4Service {
 
     /** 부하 측정에서 어느 단계가 느린지 나누어 보도록 단계마다 이어지는 구간으로 시간을 잰다. */
     private NextItemRecommendationV4Response recommend(NextItemRecommendationV4Request requested, Language language,
-            Meters meters, CoreRecommendation coreRecommendation) {
+            Meters meters, UnaryOperator<NextItemRecommendationV4Request> roster,
+            CoreRecommendation coreRecommendation) {
         Timer.Sample prepare = Timer.start(meterRegistry);
         if (!components.isAvailable()) {
             throw new ComponentRecommendationUnavailableException();
         }
+        NextItemRecommendationV4Request positioned = withMyPosition(requested);
         ItemResponse catalog = components.catalog();
         String patch = operatingPatch(requested.patch(), catalog);
-        NextItemRecommendationV4Request request = withPlayableTeams(withMyPosition(requested));
-        ItemInventory inventory = inventory(request, catalog);
+        ItemInventory inventory = inventory(positioned, catalog);
+        NextItemRecommendationV4Request request = roster.apply(positioned);
         prepare.stop(meters.stage("prepare"));
         var coreRequest = new NextItemRecommendationRequest(request.myChampion(), request.purchasedItemIds(),
                 request.allies(), request.enemies(), request.tier(), patch);
@@ -155,25 +161,29 @@ public class NextItemRecommendationV4Service {
     }
 
     /**
-     * 훈련모드·사용자 설정 게임은 명단을 거부하지 않고 추천에 쓸 수 있는 챔피언만 남긴다.
-     * 빈 이름·모르는 이름, 나와 같은 챔피언, 이미 나온 챔피언을 뺀다. 적을 먼저 보아 겹치면 적 쪽이 남는다.
+     * 명단 때문에 추천을 거부하지 않고 쓸 수 있는 챔피언만 남긴다.
+     * 변신한 챔피언은 모르는 이름이나 같은 팀 챔피언의 이름으로 온다. 양 팀이 같은 챔피언을 고른 것은 그대로 둔다.
      */
     private NextItemRecommendationV4Request withPlayableTeams(NextItemRecommendationV4Request request) {
-        if (!request.gameQueue().hasFreeRoster()) {
-            return request;
+        Set<Long> myTeam = new HashSet<>();
+        myTeam.add(champions.findChampionByName(request.myChampion().name()).getChampionId());
+        List<String> excluded = new ArrayList<>();
+        List<ChampionDto> allies = playable(request.allies(), myTeam, excluded);
+        List<ChampionDto> enemies = playable(request.enemies(), new HashSet<>(), excluded);
+        // 훈련모드·사용자 설정 게임은 허수아비 등으로 늘 빠지므로 남기지 않는다.
+        if (!excluded.isEmpty() && !request.gameQueue().hasFreeRoster()) {
+            log.warn("v4 명단에서 쓸 수 없는 챔피언을 빼고 추천합니다: {}", excluded);
         }
-        Set<Long> seen = new HashSet<>();
-        seen.add(champions.findChampionByName(request.myChampion().name()).getChampionId());
-        List<ChampionDto> enemies = playable(request.enemies(), seen);
-        List<ChampionDto> allies = playable(request.allies(), seen);
         return request.withTeams(allies, enemies);
     }
 
-    private List<ChampionDto> playable(List<ChampionDto> team, Set<Long> seen) {
+    private List<ChampionDto> playable(List<ChampionDto> team, Set<Long> seen, List<String> excluded) {
         List<ChampionDto> playable = new ArrayList<>();
         for (ChampionDto champion : team) {
             if (isNewChampion(champion.name(), seen)) {
                 playable.add(champion);
+            } else {
+                excluded.add(champion.name());
             }
         }
         return playable;

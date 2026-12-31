@@ -54,9 +54,9 @@ public record RecommendationQuery(
         if (patch == null || patch.isBlank()) {
             throw new IllegalArgumentException("패치는 필수입니다.");
         }
-        if (enemyChampionIds.contains(myChampionId) || allyChampionIds.contains(myChampionId)) {
-            throw new IllegalArgumentException(
-                    "내 챔피언이 아군/적군 목록에도 들어있습니다: " + myChampionId);
+        // 상대와는 겹칠 수 있다. 신속 대전에서는 양 팀이 같은 챔피언을 고른다.
+        if (allyChampionIds.contains(myChampionId)) {
+            throw new IllegalArgumentException("내 챔피언이 아군 목록에도 들어있습니다: " + myChampionId);
         }
         purchasedItemIds = List.copyOf(purchasedItemIds);
         allyChampionIds = List.copyOf(allyChampionIds);

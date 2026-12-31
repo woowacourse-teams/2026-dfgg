@@ -298,13 +298,13 @@ class NextItemRecommendationServiceTest {
 
     @Test
     @DisplayName("다른 표기로 들어와도 같은 챔피언이면 입력 오류다 — 이름이 아니라 해석된 ID로 비교한다")
-    void recommendNextItem_WhenMyChampionIsAnEnemyUnderAnotherSpelling_ThrowsInvalidRequest() {
+    void recommendNextItem_WhenMyChampionIsAnAllyUnderAnotherSpelling_ThrowsInvalidRequest() {
         // given
         NextItemRecommendationRequest request = new NextItemRecommendationRequest(
                 new ChampionDto("야스오", "MID"), List.of(),
-                List.of(new ChampionDto("징크스", "BOTTOM"), new ChampionDto("쓰레쉬", "SUPPORT"),
+                List.of(new ChampionDto("Yasuo", "BOTTOM"), new ChampionDto("쓰레쉬", "SUPPORT"),
                         new ChampionDto("리신", "JUNGLE"), new ChampionDto("오른", "TOP")),
-                List.of(new ChampionDto("람머스", "TOP"), new ChampionDto("Yasuo", "MID"),
+                List.of(new ChampionDto("람머스", "TOP"), new ChampionDto("아리", "MID"),
                         new ChampionDto("케이틀린", "BOTTOM"), new ChampionDto("레오나", "SUPPORT"),
                         new ChampionDto("엘리스", "JUNGLE")),
                 "EMERALD", "16.17");
@@ -394,22 +394,48 @@ class NextItemRecommendationServiceTest {
     }
 
     @Test
-    @DisplayName("아군과 적에 같은 챔피언이 있으면 입력 오류다 — 한 게임에 같은 챔피언은 둘일 수 없다")
-    void recommendNextItem_WhenSameChampionOnBothTeams_ThrowsInvalidRequest() {
-        // given: 징크스가 아군에도 적에도 있다
+    @DisplayName("양 팀에 같은 챔피언이 있어도 그대로 추천한다 — 신속 대전에서는 실제로 가능한 명단이다")
+    void recommendNextItem_WhenSameChampionOnBothTeams_RecommendsWithBoth() {
+        // given: 상대에 내 챔피언(야스오)과 아군 챔피언(징크스)이 또 있다
+        givenCandidates(KRAKEN);
+        when(candidateRanker.rank(any(), any(), anyInt())).thenReturn(rankedOf(KRAKEN));
+        NextItemRecommendationRequest request = new NextItemRecommendationRequest(
+                new ChampionDto("야스오", "MID"), List.of(),
+                List.of(new ChampionDto("징크스", "BOTTOM"), new ChampionDto("쓰레쉬", "SUPPORT"),
+                        new ChampionDto("리신", "JUNGLE"), new ChampionDto("오른", "TOP")),
+                List.of(new ChampionDto("람머스", "TOP"), new ChampionDto("야스오", "MID"),
+                        new ChampionDto("징크스", "BOTTOM"), new ChampionDto("레오나", "SUPPORT"),
+                        new ChampionDto("엘리스", "JUNGLE")),
+                "EMERALD", "16.17");
+
+        // when
+        NextItemRecommendationResponse response = service.recommendNextItem(request, Language.KO_KR);
+
+        // then
+        assertThat(response.recommendedItems()).extracting(item -> item.id()).containsExactly(KRAKEN);
+        ArgumentCaptor<RecommendationQuery> query = ArgumentCaptor.forClass(RecommendationQuery.class);
+        verify(buildGenerator).generate(query.capture(), anyInt());
+        assertThat(query.getValue().allyChampionIds()).containsExactly(222L, 412L, 64L, 516L);
+        assertThat(query.getValue().enemyChampionIds()).containsExactly(33L, 157L, 222L, 89L, 60L);
+    }
+
+    @Test
+    @DisplayName("상대 안에서 같은 챔피언이 겹치면 입력 오류다")
+    void recommendNextItem_WhenEnemyRepeats_ThrowsInvalidRequest() {
+        // given
         NextItemRecommendationRequest request = new NextItemRecommendationRequest(
                 new ChampionDto("야스오", "MID"), List.of(),
                 List.of(new ChampionDto("징크스", "BOTTOM"), new ChampionDto("쓰레쉬", "SUPPORT"),
                         new ChampionDto("리신", "JUNGLE"), new ChampionDto("오른", "TOP")),
                 List.of(new ChampionDto("람머스", "TOP"), new ChampionDto("아리", "MID"),
-                        new ChampionDto("징크스", "BOTTOM"), new ChampionDto("레오나", "SUPPORT"),
+                        new ChampionDto("아리", "BOTTOM"), new ChampionDto("레오나", "SUPPORT"),
                         new ChampionDto("엘리스", "JUNGLE")),
                 "EMERALD", "16.17");
 
         // when & then
         assertThatThrownBy(() -> service.recommendNextItem(request, Language.KO_KR))
                 .isInstanceOf(InvalidRecommendationRequestException.class)
-                .hasMessageContaining("징크스");
+                .hasMessageContaining("아리");
     }
 
     @Test

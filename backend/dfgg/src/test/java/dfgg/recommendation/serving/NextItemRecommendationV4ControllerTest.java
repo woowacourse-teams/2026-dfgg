@@ -171,7 +171,7 @@ class NextItemRecommendationV4ControllerTest {
     }
 
     @Test
-    @DisplayName("훈련모드 요청은 인원이 넘치고 챔피언이 겹치거나 이름이 비어도 추천한다")
+    @DisplayName("훈련모드 요청은 인원이 넘치고 한 팀에서 챔피언이 겹치거나 이름이 비어도 추천한다")
     void recommendV4_WhenPracticeToolWithOverfullDuplicatedTeams_Recommend() throws Exception {
         // given
         String practice = """
@@ -189,7 +189,7 @@ class NextItemRecommendationV4ControllerTest {
         mvc.perform(post(ENDPOINT).contentType(MediaType.APPLICATION_JSON).content(practice))
                 .andExpect(status().isOk());
         verify(core).recommendNextItem(argThat(request -> request.allies().stream().map(ChampionDto::name).toList()
-                        .equals(List.of("champion2", "champion3", "champion4"))
+                        .equals(List.of("champion1", "champion2", "champion3", "champion4"))
                 && request.enemies().stream().map(ChampionDto::name).toList()
                         .equals(List.of("champion1", "champion5", "champion6", "champion7", "champion8"))), any());
     }
