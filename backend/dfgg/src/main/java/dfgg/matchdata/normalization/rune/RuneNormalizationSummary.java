@@ -12,8 +12,12 @@ class RuneNormalizationSummary {
     private final List<String> failures = new ArrayList<>();
     private int savedRunes;
 
-    void succeed(int savedRunesForMatch) {
-        savedRunes += savedRunesForMatch;
+    /** 참가자 일부만 저장했으면 저장한 룬을 더하고 실패한 경기로도 남긴다. */
+    void record(String matchId, RuneNormalizationResult result) {
+        savedRunes += result.savedRunes();
+        if (result.hasFailures()) {
+            fail(matchId, String.join(", ", result.failures()));
+        }
     }
 
     void fail(String matchId, String reason) {

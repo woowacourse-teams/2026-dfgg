@@ -40,7 +40,7 @@ public class ParticipantRuneNormalizationBatchService {
 
     private void normalizeMatch(String matchId, RuneNormalizationSummary summary) {
         try {
-            summary.succeed(normalizationService.normalize(matchId));
+            summary.record(matchId, normalizationService.normalize(matchId));
         } catch (RuntimeException exception) {
             summary.fail(matchId, String.valueOf(exception.getMessage()));
             log.warn("룬 정규화 실패: {}: {}", matchId, exception.getMessage(), exception);

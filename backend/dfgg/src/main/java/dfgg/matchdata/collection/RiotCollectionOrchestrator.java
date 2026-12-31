@@ -5,6 +5,7 @@ import dfgg.matchdata.normalization.MatchNormalizationService;
 import dfgg.matchdata.normalization.NormalizedMatch;
 import dfgg.matchdata.normalization.purchase.StoredParticipantItemPurchaseNormalizationService;
 import dfgg.matchdata.normalization.rune.ParticipantRuneNormalizationService;
+import dfgg.matchdata.normalization.rune.RuneNormalizationResult;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
@@ -341,7 +342,12 @@ public class RiotCollectionOrchestrator {
     /** 실패하면 패치별 룬 정규화 관리자 API로 복구한다. */
     private void normalizeRunes(NormalizedMatch normalized, CollectionRunSummary summary) {
         try {
-            runeNormalizationService.normalize(normalized.matchId());
+            RuneNormalizationResult result = runeNormalizationService.normalize(normalized.matchId());
+            if (result.hasFailures()) {
+                log.warn("룬 정규화 일부 실패: matchId={}, patch={}, savedRunes={}, failures={}",
+                        normalized.matchId(), normalized.patch(), result.savedRunes(), result.failures());
+                summary.recordRuneFailure();
+            }
         } catch (RuntimeException exception) {
             log.warn("룬 정규화 실패: matchId={}, patch={}, reason={}",
                     normalized.matchId(), normalized.patch(), exception.getMessage(), exception);

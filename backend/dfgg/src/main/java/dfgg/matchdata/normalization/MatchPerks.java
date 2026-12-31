@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dfgg.catalog.rune.StatShards;
 import dfgg.matchdata.normalization.rune.RunePage;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.ToIntFunction;
 
 /** Match-v5 참가자의 perks. 주 계열과 보조 계열은 배열 순서가 아니라 description으로 구분한다. */
@@ -56,9 +57,13 @@ public record MatchPerks(List<Style> styles, StatPerks statPerks) {
             if (selections == null) {
                 throw new IllegalArgumentException(description + " 계열의 룬 선택이 없습니다.");
             }
-            return selections.stream()
+            List<Integer> perkIds = selections.stream()
                     .map(Selection::perk)
                     .toList();
+            if (perkIds.stream().anyMatch(Objects::isNull)) {
+                throw new IllegalArgumentException(description + " 계열에 ID가 없는 룬이 있습니다.");
+            }
+            return perkIds;
         }
     }
 

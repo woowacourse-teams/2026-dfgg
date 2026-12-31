@@ -20,6 +20,7 @@ import dfgg.matchdata.normalization.MatchNormalizationService;
 import dfgg.matchdata.normalization.NormalizedMatch;
 import dfgg.matchdata.normalization.purchase.StoredParticipantItemPurchaseNormalizationService;
 import dfgg.matchdata.normalization.rune.ParticipantRuneNormalizationService;
+import dfgg.matchdata.normalization.rune.RuneNormalizationResult;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
@@ -70,6 +71,8 @@ class RiotCollectionOrchestratorTest {
                 .thenReturn(new RiotPlayerSyncService.SyncResult(0, List.of()));
         when(matchSyncService.findMatchIdsSince(anyString(), anyInt(), any()))
                 .thenReturn(List.of());
+        when(runeNormalizationService.normalize(anyString()))
+                .thenReturn(new RuneNormalizationResult(10, List.of()));
 
         orchestrator = new RiotCollectionOrchestrator(
                 properties,
@@ -135,6 +138,19 @@ class RiotCollectionOrchestratorTest {
         verify(purchaseNormalizationService).normalizeMatch("KR_1");
         verify(runeNormalizationService).normalize("KR_2");
         verify(purchaseNormalizationService).normalizeMatch("KR_2");
+    }
+
+    @Test
+    void 룬을_일부_참가자만_저장하면_룬_실패로_남긴다(CapturedOutput output) {
+        collectSingleMatch("KR_1");
+        when(runeNormalizationService.normalize("KR_1"))
+                .thenReturn(new RuneNormalizationResult(9, List.of("participantId=6: 보조 계열을 정할 수 없습니다.")));
+
+        orchestrator.runOnce();
+
+        assertThat(normalizationFailures("rune")).isEqualTo(1);
+        assertThat(output).contains("KR_1", "participantId=6: 보조 계열을 정할 수 없습니다.");
+        verify(purchaseNormalizationService).normalizeMatch("KR_1");
     }
 
     @Test
