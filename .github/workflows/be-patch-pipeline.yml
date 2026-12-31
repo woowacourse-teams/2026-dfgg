@@ -1,6 +1,6 @@
 name: BE Patch Pipeline (nightly)
 
-# 매일 03:00 KST: main 집계·칼바람 동기화 → (새 패치면) 아이콘 동기화 → 덤프 → prod 교체 검사(dry-run) → prod 교체 → (바뀌면) prod 재기동 승인 요청.
+# 매일 03:00 KST: main 집계·칼바람 동기화 → (새 패치면) 아이콘 동기화 → 덤프 → prod 교체 검사(dry-run) → prod 교체 → (앱이 새 패치로 바꾸지 못했으면) prod 재기동 승인 요청.
 # 화·토에는 재학습 여부를 판단한다.
 # 재사용 워크플로다. GitHub 예약 실행은 기본 브랜치(dev)의 파일만 돌기 때문에, dev에 둔 트리거
 # (be-patch-pipeline-trigger.yml)가 매일 이 파일을 BE/dev 기준으로 부른다. 파이프라인 수정은 BE/dev에서만 한다.
@@ -37,7 +37,7 @@ jobs:
           ref: ${{ env.SOURCE_REF }}
       # 집계는 실측 3시간 20분이다. 스크립트 기본 대기(1시간)로는 끊기므로 잡 제한(5시간)보다 조금 짧게 기다린다.
       # AGGREGATE_MODE=batch면 Spring Batch Job을 일회성 컨테이너로 돌린다(#326). 저장소 변수로 바꾸고, 검증 전 기본값은 http다.
-      # 서빙이 최근 2패치만 보므로 그보다 오래된 원본 경기를 먼저 지운다. 집계가 읽을 행도 줄어든다.
+      # 최근 패치를 정해 recent_patches에 저장하고, 그보다 오래된 원본 경기를 먼저 지운다. 집계가 읽을 행도 줄어든다.
       - name: Prune matches older than the recent patches
         run: backend/ops/pipeline/prune-old-patches.sh
       - name: Aggregate main statistics
@@ -55,7 +55,7 @@ jobs:
           [[ "$code" =~ ^2 ]] || { echo "::warning::ARAM Mayhem sync returned $code: $(head -c 300 /tmp/aram-sync.json)"; exit 1; }
           echo "ARAM Mayhem sync: $code"
       # Data Dragon에 새 패치가 나왔는데 S3에 그 패치 아이콘이 없으면 카탈로그를 동기화해 만든다.
-      # 실패해도 앱이 기동 때 이전 패치 폴더로 물러나므로 복제는 계속하고, 다음 날 다시 시도한다.
+      # 실패해도 앱이 이전 패치 폴더로 물러나므로 복제는 계속하고, 다음 날 다시 시도한다.
       - name: Sync icons for a new patch
         continue-on-error: true
         run: backend/ops/pipeline/sync-icons.sh || { echo "::warning::icon sync failed; serving falls back to the previous patch icons"; exit 1; }
@@ -106,6 +106,7 @@ jobs:
         id: load
         run: backend/ops/pipeline/load-target.sh --target prod --dump "${{ needs.dump.outputs.name }}"
 
+  # 앱은 복제 알림으로 새 패치를 스스로 반영한다. 끝내 바꾸지 못한 서버가 있을 때만 재기동을 요청한다.
   # prod 재기동은 승인이 필요하다. 새벽에는 실행만 걸어 두고, 사람이 아침에 승인한다.
   restart-prod:
     needs: load-prod
@@ -132,7 +133,7 @@ jobs:
         env:
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
           LEVEL: notice
-          MESSAGE: "prod 통계를 교체했고 최근 패치 창이 바뀌었습니다. prod 재기동 승인이 필요합니다: ${{ steps.dispatch.outputs.url }}"
+          MESSAGE: "prod 통계를 교체했지만 새 패치로 바꾸지 못한 서버가 있습니다. prod 재기동 승인이 필요합니다: ${{ steps.dispatch.outputs.url }}"
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: .github/scripts/notify-pipeline.sh
 
