@@ -4,11 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dfgg.catalog.rune.Rune;
+import dfgg.catalog.rune.RuneKind;
+import dfgg.catalog.rune.RuneRepository;
 import dfgg.catalog.rune.StatShards;
 import dfgg.matchdata.collection.RawMatch;
 import dfgg.matchdata.collection.RawMatchRepository;
 import jakarta.persistence.EntityManager;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,13 +37,17 @@ class ParticipantRuneNormalizationServiceTest {
     private NormalizedMatchParticipantRuneRepository runeRepository;
 
     @Autowired
+    private RuneRepository runeCatalog;
+
+    @Autowired
     private EntityManager entityManager;
 
     private ParticipantRuneNormalizationService service;
 
     @BeforeEach
     void setUp() {
-        service = new ParticipantRuneNormalizationService(rawMatchRepository, runeRepository, new ObjectMapper());
+        service = new ParticipantRuneNormalizationService(rawMatchRepository, runeRepository,
+                new RuneStyleFinder(runeCatalog), new ObjectMapper());
     }
 
     @Test
@@ -49,12 +57,12 @@ class ParticipantRuneNormalizationServiceTest {
         rawMatchRepository.save(new RawMatch(MATCH_ID, rawMatch()));
 
         // when
-        int saved = service.normalize(MATCH_ID);
+        RuneNormalizationResult result = service.normalize(MATCH_ID);
         entityManager.flush();
         entityManager.clear();
 
         // then
-        assertThat(saved).isEqualTo(2);
+        assertThat(result).isEqualTo(new RuneNormalizationResult(2, List.of()));
         assertThat(runeRepository.findAll())
                 .extracting(NormalizedMatchParticipantRune::runePage)
                 .containsExactlyInAnyOrder(JAYCE_PAGE, JAX_PAGE);
@@ -80,11 +88,93 @@ class ParticipantRuneNormalizationServiceTest {
     }
 
     @Test
+    @DisplayName("보조 계열 ID가 0인 참가자는 고른 룬이 속한 계열로 채워 경기의 모든 룬을 저장한다")
+    void normalize_WhenSubStyleIsZero_FillsStyleFromSelectedRunes() {
+        // given
+        runeCatalog.saveAll(List.of(perk(8444, 8400), perk(8242, 8400)));
+        rawMatchRepository.save(new RawMatch(MATCH_ID, rawMatchWithoutJaxSubStyle()));
+
+        // when
+        service.normalize(MATCH_ID);
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        assertThat(runeRepository.findAll())
+                .extracting(NormalizedMatchParticipantRune::runePage)
+                .containsExactlyInAnyOrder(JAYCE_PAGE, JAX_PAGE);
+    }
+
+    @Test
+    @DisplayName("보조 계열 ID가 0인데 두 룬의 계열이 다르면 그 참가자만 빼고 저장한다")
+    void normalize_WhenSubRunesBelongToDifferentStyles_SkipsOnlyThatParticipant() {
+        // given
+        runeCatalog.saveAll(List.of(perk(8444, 8400), perk(8242, 8100)));
+        rawMatchRepository.save(new RawMatch(MATCH_ID, rawMatchWithoutJaxSubStyle()));
+
+        // when
+        RuneNormalizationResult result = service.normalize(MATCH_ID);
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        assertThat(result.savedRunes()).isEqualTo(1);
+        assertThat(result.failures()).singleElement().asString().contains("participantId=6", "보조 계열");
+        assertThat(runeRepository.findAll())
+                .extracting(NormalizedMatchParticipantRune::runePage)
+                .containsExactly(JAYCE_PAGE);
+    }
+
+    @Test
+    @DisplayName("보조 계열 ID가 0인데 고른 룬이 카탈로그에 없으면 그 참가자만 빼고 저장한다")
+    void normalize_WhenSubRuneIsNotInCatalog_SkipsOnlyThatParticipant() {
+        // given
+        runeCatalog.deleteAllInBatch();
+        runeCatalog.save(perk(8444, 8400));
+        rawMatchRepository.save(new RawMatch(MATCH_ID, rawMatchWithoutJaxSubStyle()));
+
+        // when
+        RuneNormalizationResult result = service.normalize(MATCH_ID);
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        assertThat(result.savedRunes()).isEqualTo(1);
+        assertThat(result.failures()).singleElement().asString().contains("participantId=6", "보조 계열");
+        assertThat(runeRepository.findAll())
+                .extracting(NormalizedMatchParticipantRune::runePage)
+                .containsExactly(JAYCE_PAGE);
+    }
+
+    @Test
+    @DisplayName("룬 ID가 비어 있는 참가자만 빼고 저장한다")
+    void normalize_WhenPerkIdIsMissing_SkipsOnlyThatParticipant() {
+        // given
+        rawMatchRepository.save(new RawMatch(MATCH_ID, rawMatch().replace("{ \"perk\": 8242 }", "{ }")));
+
+        // when
+        RuneNormalizationResult result = service.normalize(MATCH_ID);
+
+        // then
+        assertThat(result.savedRunes()).isEqualTo(1);
+        assertThat(result.failures()).singleElement().asString().contains("participantId=6");
+    }
+
+    @Test
     @DisplayName("저장된 Raw Match가 없으면 정규화하지 않는다")
     void normalize_WhenRawMatchIsMissing_Throws() {
         assertThatThrownBy(() -> service.normalize("KR_MISSING"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Raw Match");
+    }
+
+    private Rune perk(int runeId, int treeId) {
+        return new Rune(runeId, RuneKind.PERK, Map.of("ko", "룬 " + runeId), treeId);
+    }
+
+    private String rawMatchWithoutJaxSubStyle() {
+        return rawMatch().replace("\"description\": \"subStyle\", \"style\": 8400",
+                "\"description\": \"subStyle\", \"style\": 0");
     }
 
     private String rawMatch() {

@@ -28,9 +28,9 @@ class ParticipantRuneNormalizationBatchServiceTest {
         // given
         when(rawMatchRepository.findMatchIdsForPatchAfter(eq("KR_0"), eq("16.19"), any(Pageable.class)))
                 .thenReturn(List.of("KR_1", "KR_2", "KR_3"));
-        when(normalizationService.normalize("KR_1")).thenReturn(10);
+        when(normalizationService.normalize("KR_1")).thenReturn(new RuneNormalizationResult(10, List.of()));
         when(normalizationService.normalize("KR_2")).thenThrow(new IllegalArgumentException("룬 계열이 없습니다."));
-        when(normalizationService.normalize("KR_3")).thenReturn(10);
+        when(normalizationService.normalize("KR_3")).thenReturn(new RuneNormalizationResult(10, List.of()));
 
         // when
         RuneNormalizationBatchResult result = batchService.normalizePatch("16.19", "KR_0", 3);
@@ -42,12 +42,29 @@ class ParticipantRuneNormalizationBatchServiceTest {
     }
 
     @Test
+    @DisplayName("참가자 일부만 저장한 경기는 저장한 룬을 세고 실패한 경기로도 기록한다")
+    void normalizePatch_WhenSomeParticipantsFail_CountsSavedRunesAndFailure() {
+        // given
+        when(rawMatchRepository.findMatchIdsForPatchAfter(eq(""), eq("16.19"), any(Pageable.class)))
+                .thenReturn(List.of("KR_1"));
+        when(normalizationService.normalize("KR_1"))
+                .thenReturn(new RuneNormalizationResult(9, List.of("participantId=6: 룬 계열이 없습니다.")));
+
+        // when
+        RuneNormalizationBatchResult result = batchService.normalizePatch("16.19", "", 100);
+
+        // then
+        assertThat(result).isEqualTo(new RuneNormalizationBatchResult(1, 0, 1, 9, "KR_1", false,
+                List.of("KR_1: participantId=6: 룬 계열이 없습니다.")));
+    }
+
+    @Test
     @DisplayName("배치가 limit보다 적게 차면 남은 경기가 없다고 알린다")
     void normalizePatch_WhenFewerThanLimit_HasNoMore() {
         // given
         when(rawMatchRepository.findMatchIdsForPatchAfter(eq(""), eq("16.19"), any(Pageable.class)))
                 .thenReturn(List.of("KR_1"));
-        when(normalizationService.normalize("KR_1")).thenReturn(10);
+        when(normalizationService.normalize("KR_1")).thenReturn(new RuneNormalizationResult(10, List.of()));
 
         // when
         RuneNormalizationBatchResult result = batchService.normalizePatch("16.19", "", 100);

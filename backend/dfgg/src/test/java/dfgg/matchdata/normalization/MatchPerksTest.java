@@ -45,7 +45,7 @@ class MatchPerksTest {
                 """);
 
         // when
-        RunePage runePage = perks.toRunePage();
+        RunePage runePage = perks.toRunePage(perkIds -> 0);
 
         // then
         assertThat(runePage).isEqualTo(new RunePage(8400, List.of(8437, 8446, 8473, 8451),
@@ -69,8 +69,8 @@ class MatchPerksTest {
                 """);
 
         // when & then
-        assertThat(perks.toRunePage().keystoneId()).isEqualTo(8437);
-        assertThat(perks.toRunePage().subStyleId()).isEqualTo(8300);
+        assertThat(perks.toRunePage(perkIds -> 0).keystoneId()).isEqualTo(8437);
+        assertThat(perks.toRunePage(perkIds -> 0).subStyleId()).isEqualTo(8300);
     }
 
     @Test
@@ -88,7 +88,7 @@ class MatchPerksTest {
                 """);
 
         // when & then
-        assertThatThrownBy(perks::toRunePage)
+        assertThatThrownBy(() -> perks.toRunePage(perkIds -> 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("primaryStyle");
     }
@@ -109,7 +109,7 @@ class MatchPerksTest {
                 """);
 
         // when & then
-        assertThatThrownBy(perks::toRunePage)
+        assertThatThrownBy(() -> perks.toRunePage(perkIds -> 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("파편");
     }
