@@ -492,7 +492,7 @@ class NextItemRecommendationV4ServiceTest {
     @Test
     @DisplayName("일반 게임도 변신해서 모르는 이름이 되거나 같은 팀과 겹친 챔피언만 빼고 추천한다")
     void recommendNextItem_WhenRegularQueueHasTransformedChampions_RecommendWithoutThem() {
-        // given: 메가 나르와 미니언으로 변신한 니코, 아군 모습(나, champion2)으로 변신한 니코
+        // given: 와드와 미니언 이름으로 온 챔피언, 아군 모습(나, champion2)으로 변신한 니코
         prepareCore(List.of(coreItem(3133)));
         unknownChampion("Sight Ward");
         unknownChampion("Blue_Minion_Wizard");
