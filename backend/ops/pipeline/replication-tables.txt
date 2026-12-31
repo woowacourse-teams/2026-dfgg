@@ -13,6 +13,8 @@ replicate champion_build_prefix_stats
 replicate champion_build_next_item_stats
 # 카운터 API 라인 분포 (U5 집계 결과)
 replicate champion_position_stats
+# 집계와 추천이 함께 쓰는 최근 패치 (main에서 prune-old-patches.sh가 정한다)
+replicate recent_patches
 # 서빙 조회에 쓰는 참가자, 룬 추천
 replicate normalized_match_participants
 replicate normalized_match_participant_runes
