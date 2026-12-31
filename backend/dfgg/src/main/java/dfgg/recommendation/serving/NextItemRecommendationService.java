@@ -54,7 +54,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * v3 추천 파이프라인.
+ * Core 추천 파이프라인.
  *
  * <pre>
  * Game State → 4개 Generator → Candidate Union → Hard Validity Filter → Ranker → Top-5
@@ -174,8 +174,7 @@ public class NextItemRecommendationService {
 
         List<RankedCandidate> ranked = ranking.ranker().rank(valid, query, TOP_N);
         if (ranked.isEmpty()) {
-            // 기존 v3와 같은 404 계약을 유지한다. 파이프라인을 갈아끼운 것이지
-            // "추천할 게 없다"를 표현하는 방식까지 바꿀 이유는 없다.
+            // 추천할 게 없으면 404로 알린다.
             throw new NextItemRecommendationNotFoundException(
                     request.myChampion().name(), query.position().name());
         }
@@ -220,7 +219,7 @@ public class NextItemRecommendationService {
         }
         GroupedContributions contributions = GroupedContributions.of(
                 ranking.contributions().contributions(candidate.features().values()));
-        log.debug("v3 ranking model={} itemId={} score={} sources={} baseValue={} contributions=[{}]",
+        log.debug("Core ranking model={} itemId={} score={} sources={} baseValue={} contributions=[{}]",
                 ranking.ranker().modelVersion(), candidate.itemId(), candidate.modelScore(),
                 new TreeSet<>(evidence.sources()), contributions.baseValue(), contributions.describe());
     }
@@ -242,7 +241,7 @@ public class NextItemRecommendationService {
      * 팀이 정한 표시명을 낸다. enum 이름({@code CC_CLEANSE})은 코드의 식별자라 화면에 쓸 말이 아니다.
      * 정렬은 매 요청 같은 순서를 내기 위한 것이다.
      * <p>
-     * 표시명이 없는 특성({@code ENGAGE} 등)은 v2 판정용 범주다. 화면에 낼 말이 없어 뺀다.
+     * 표시명이 없는 특성({@code ENGAGE} 등)은 내부 판정용 범주다. 화면에 낼 말이 없어 뺀다.
      */
     private List<String> traitNamesOf(Item item, Language language) {
         return itemTraitCatalog.traitsOf(item).stream()

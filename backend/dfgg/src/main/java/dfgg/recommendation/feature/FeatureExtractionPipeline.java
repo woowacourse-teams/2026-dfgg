@@ -70,7 +70,7 @@ public class FeatureExtractionPipeline {
 
     /**
      * 상황 맞춤 값에 쓸 후보 아이템. 요청당 한 번만 읽는다.
-     * 상황을 모르면(v3·v4) 맞춤 값을 낼 수 없으므로 읽지 않는다 — 빈 묶음이면 맞춤 칸이 비어 있게 된다.
+     * 상황을 모르면(v4) 맞춤 값을 낼 수 없으므로 읽지 않는다 — 빈 묶음이면 맞춤 칸이 비어 있게 된다.
      */
     private Map<Long, Item> candidateItemsFor(CandidateUnion union, RecommendationQuery query) {
         if (query.situation().isUnknown()) {

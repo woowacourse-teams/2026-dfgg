@@ -1,14 +1,11 @@
 package dfgg.recommendation.serving;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.catalog.champion.ChampionRepository;
-import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemRepository;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import dfgg.recommendation.serving.component.ComponentRecommendationRuntime;
@@ -33,7 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * 새 추천 API를 Core 추천까지 실제로 돌려 보는 테스트의 공통 준비.
  *
- * <p>Core 파이프라인(후보 생성, 필터, feature, 랭커)은 바꿔 끼우지 않는다. 테스트 DB에 기존 v3 파이프라인 테스트의 표본을 넣고 집계한다.
+ * <p>Core 파이프라인(후보 생성, 필터, feature, 랭커)은 바꿔 끼우지 않는다. 테스트 DB에 기존 파이프라인 테스트의 표본을 넣고 집계한다.
  * 조합 추천만 바꿔 끼운다. 테스트 환경에는 조합 모델이 없어 그대로 두면 v4·v5가 503이다.
  *
  * <p>요청은 야스오(MID)가 몰락한 왕의 검과 무한의 대검을 산 뒤다. 표본에서 그다음은 도미닉 경의 인사(3판)와 광전사의 군화(2판)다.
@@ -44,7 +41,6 @@ import org.springframework.test.web.servlet.MockMvc;
 @Sql("/sql/v3-recommendation-test-data.sql")
 abstract class RecommendationV5PipelineSupport {
 
-    protected static final String V3 = "/api/recommendations/v3";
     protected static final String V4 = "/api/recommendations/v4";
     protected static final String V5 = "/api/recommendations/v5";
     protected static final ObjectMapper JSON = new ObjectMapper();
@@ -79,12 +75,7 @@ abstract class RecommendationV5PipelineSupport {
     @BeforeEach
     void prepareStatsAndComponents() throws Exception {
         aggregationService.aggregate(3);
-        ItemResponse catalog = JSON.readValue("""
-                {"version":"99.1","dataVersion":"99.1.1","data":{}}
-                """, ItemResponse.class);
-        when(components.isAvailable()).thenReturn(true);
-        when(components.catalog()).thenReturn(catalog);
-        when(components.recommend(any())).thenReturn(List.of());
+        ComponentRuntimeFixture.makeAvailable(components);
     }
 
     /** {@code @SpringBootTest}는 롤백하지 않는다. 넣은 표본과 집계 결과를 지워 다른 테스트에 남기지 않는다. */
@@ -97,13 +88,6 @@ abstract class RecommendationV5PipelineSupport {
         participantRepository.deleteAllInBatch();
         championRepository.deleteAllInBatch();
         itemRepository.deleteAllInBatch();
-    }
-
-    protected String v3Body() {
-        return """
-                {"myChampion":{"name":"야스오","position":"MID"},"purchasedItemIds":[6673,3031],
-                 "allies":[%s],"enemies":[%s],"tier":"EMERALD","patch":"16.17"}
-                """.formatted(champions(ALLIES), champions(ENEMIES));
     }
 
     protected String v4Body() {

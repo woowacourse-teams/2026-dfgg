@@ -24,13 +24,20 @@ previous_patch AS (
     ORDER BY p.major DESC, p.minor DESC
     LIMIT 1
 ),
+-- 현재 패치에서 경기 번호가 가장 작은 100경기. 번호는 생성 순서대로 커지므로 첫 경기가 이 안에 있다.
+-- 원본을 전부 읽으면 수십 초가 걸려 후보를 줄인다.
+first_matches AS (
+    SELECT match_id
+    FROM (SELECT DISTINCT match_id FROM normalized_match_participants
+          WHERE patch = (SELECT patch FROM current_patch)) played
+    ORDER BY split_part(match_id, '_', 2)::bigint
+    LIMIT 100
+),
 started AS (
-    SELECT (min(c.completed_at) AT TIME ZONE 'Asia/Seoul')::date AS day
-    FROM stats_aggregation_completions c
-    WHERE c.match_id IN (
-        SELECT match_id FROM normalized_match_participants
-        WHERE patch = (SELECT patch FROM current_patch)
-    )
+    SELECT (to_timestamp(min(substring(raw.raw_data FROM '"gameCreation"\s*:\s*([0-9]+)')::bigint) / 1000.0)
+            AT TIME ZONE 'Asia/Seoul')::date AS day
+    FROM raw_matches raw
+    WHERE raw.match_id IN (SELECT match_id FROM first_matches)
 ),
 builds AS (
     SELECT champion_id,

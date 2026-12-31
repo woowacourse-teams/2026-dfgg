@@ -22,8 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 실제 사례: {@code CoreItemPurchaseOrderCalculator}가 서포터 퀘스트 아이템을 처리하지 못해
  * 서포터의 90%가 버려지고 있었고, 계산기를 고쳐도 기존 86,108매치는 그대로였다.
  * <p>
- * 재정규화에 더해 참가자별 통계 기여 제거·재집계·완료 표시까지 수행하는데 필요한 두 단계
- * (정규화 → 저장)만 남겼다. 통계까지 다시 만들어야 하면 기존 replay 엔드포인트를 쓰면 된다.
+ * 정규화와 저장만 한다. 통계는 야간 집계가 다시 만든다.
  * <p>
  * Riot API를 호출하지 않는다 — 티어 표본 경로는 참가자별 실제 티어를 조회하지 않는다.
  */

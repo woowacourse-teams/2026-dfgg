@@ -1,19 +1,10 @@
 package dfgg.recommendation.serving;
 
 import dfgg.catalog.language.Language;
-import dfgg.recommendation.serving.build.MultiBuildRecommendationService;
-import dfgg.recommendation.serving.build.RecommendationService;
-import dfgg.recommendation.serving.dto.request.NextItemRecommendationRequest;
 import dfgg.recommendation.serving.dto.request.NextItemRecommendationV4Request;
 import dfgg.recommendation.serving.dto.request.NextItemRecommendationV5Request;
-import dfgg.recommendation.serving.dto.request.RecommendationRequest;
-import dfgg.recommendation.serving.dto.response.MultiBuildRecommendationResponse;
-import dfgg.recommendation.serving.dto.response.NextItemRecommendationResponse;
 import dfgg.recommendation.serving.dto.response.NextItemRecommendationV4Response;
-import dfgg.recommendation.serving.dto.response.RecommendationResponse;
 import jakarta.validation.Valid;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,58 +17,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/recommendations")
 public class RecommendationController {
 
-    private static final Logger log = LoggerFactory.getLogger(RecommendationController.class);
-
-    private final RecommendationService recommendationService;
-    private final MultiBuildRecommendationService multiBuildRecommendationService;
-    private final NextItemRecommendationService nextItemRecommendationService;
     private final NextItemRecommendationV4Service nextItemRecommendationV4Service;
 
-    public RecommendationController(
-            RecommendationService recommendationService,
-            MultiBuildRecommendationService multiBuildRecommendationService,
-            NextItemRecommendationService nextItemRecommendationService,
-            NextItemRecommendationV4Service nextItemRecommendationV4Service
-    ) {
-        this.recommendationService = recommendationService;
-        this.multiBuildRecommendationService = multiBuildRecommendationService;
-        this.nextItemRecommendationService = nextItemRecommendationService;
+    public RecommendationController(NextItemRecommendationV4Service nextItemRecommendationV4Service) {
         this.nextItemRecommendationV4Service = nextItemRecommendationV4Service;
-    }
-
-    @PostMapping("/v1")
-    public ResponseEntity<RecommendationResponse> recommendV1(
-            @Valid @RequestBody RecommendationRequest request
-    ) {
-        RecommendationResponse response = recommendationService.recommend(request);
-        return ResponseEntity.ok(response);
-    }
-
-    @PostMapping("/v2")
-    public ResponseEntity<MultiBuildRecommendationResponse> recommendV2(
-            @Valid @RequestBody RecommendationRequest request
-    ) {
-        MultiBuildRecommendationResponse response =
-                multiBuildRecommendationService.recommend(request);
-        return ResponseEntity.ok(response);
-    }
-
-    @PostMapping("/v3")
-    public ResponseEntity<NextItemRecommendationResponse> recommendV3(
-            @Valid @RequestBody NextItemRecommendationRequest request,
-            @RequestHeader(value = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage
-    ) {
-        NextItemRecommendationResponse response = nextItemRecommendationService.recommendNextItem(
-                request, Language.fromAcceptLanguage(acceptLanguage));
-
-        // temp log
-        log.info("v3 recommendation champion={} position={} purchased={} recommended={}",
-                request.myChampion().name(),
-                request.myChampion().position(),
-                request.purchasedItemIds(),
-                response.recommendedItems().stream().map(item -> item.id() + ":" + item.name()).toList());
-
-        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/v4")

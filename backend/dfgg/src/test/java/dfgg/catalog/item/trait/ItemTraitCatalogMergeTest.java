@@ -23,9 +23,9 @@ class ItemTraitCatalogMergeTest {
     @Test
     @DisplayName("서포터 파일의 고유 trait가 합친 뒤에도 그대로 나온다")
     void traitsOf_PreservesSupportTraitsAfterMerge() {
-        assertThat(catalog.hasTrait(new Item(3504L, Map.of("ko-KR", "불타는 향로")), ItemTrait.ARDENT_CENSER)).isTrue();
-        assertThat(catalog.hasTrait(new Item(3222L, Map.of("ko-KR", "미카엘의 축복")), ItemTrait.MIKAEL_BLESSING)).isTrue();
-        assertThat(catalog.hasTrait(new Item(6617L, Map.of("ko-KR", "월석 재생기")), ItemTrait.MOONSTONE_RENEWER)).isTrue();
+        assertThat(catalog.traitsOf(new Item(3504L, Map.of("ko-KR", "불타는 향로")))).contains(ItemTrait.ARDENT_CENSER);
+        assertThat(catalog.traitsOf(new Item(3222L, Map.of("ko-KR", "미카엘의 축복")))).contains(ItemTrait.MIKAEL_BLESSING);
+        assertThat(catalog.traitsOf(new Item(6617L, Map.of("ko-KR", "월석 재생기")))).contains(ItemTrait.MOONSTONE_RENEWER);
     }
 
     @Test

@@ -10,7 +10,8 @@
         "traits": [
           "Attack Speed"
         ]
-      }
+      },
+      "purchaseBundle": null
     },
     {
       "id": 3036,
@@ -22,7 +23,8 @@
         "traits": [
           "Armor Penetration vs Tanks"
         ]
-      }
+      },
+      "purchaseBundle": null
     },
     {
       "id": 3047,
@@ -34,7 +36,8 @@
         "traits": [
           "Basic Attack Damage Reduction"
         ]
-      }
+      },
+      "purchaseBundle": null
     },
     {
       "id": 3072,
@@ -46,7 +49,9 @@
         "traits": [
           "Life Steal & Shield"
         ]
-      }
+      },
+      "purchaseBundle": null
     }
-  ]
+  ],
+  "situationalItems": []
 }

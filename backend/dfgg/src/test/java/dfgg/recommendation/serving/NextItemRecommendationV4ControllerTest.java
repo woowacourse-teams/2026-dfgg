@@ -231,7 +231,7 @@ class NextItemRecommendationV4ControllerTest {
     }
 
     @Test
-    void Component가_준비되지_않았으면_503이고_v3는_계속_응답한다() throws Exception {
+    void Component가_준비되지_않았으면_503이다() throws Exception {
         when(runtime.isAvailable()).thenReturn(false);
         mvc.perform(post(ENDPOINT).contentType(MediaType.APPLICATION_JSON).content(body()))
                 .andExpect(status().isServiceUnavailable())
@@ -240,10 +240,6 @@ class NextItemRecommendationV4ControllerTest {
                 .andExpect(jsonPath("$.detail").value("현재 Component 추천을 사용할 수 없습니다."))
                 .andExpect(jsonPath("$", not(hasKey("stackTrace"))));
         verifyNoInteractions(core);
-        mvc.perform(post("/api/recommendations/v3").contentType(MediaType.APPLICATION_JSON).content(body()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.recommendedItems[0].id").value(3133))
-                .andExpect(jsonPath("$.recommendedItems[0]", not(hasKey("purchaseBundle"))));
     }
 
     @ParameterizedTest

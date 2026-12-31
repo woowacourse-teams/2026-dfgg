@@ -74,28 +74,21 @@ public class DataDragonClientTest {
     }
 
     @Test
-    void 최신_버전을_통계_패치_형식으로_반환한다() {
-        // given
-        server.expect(requestTo(BASE_URL + "/api/versions.json"))
-                .andRespond(withSuccess("""
-                        ["16.15.1", "16.14.1"]
-                        """, MediaType.APPLICATION_JSON));
-        // when
-        String lastVersion = client.getLatestVersion();
-
-        // then
-        assertThat(lastVersion).isEqualTo("16.15");
-        server.verify();
-    }
-
-    @Test
     void 유효하지_않은_버전이면_예외가_발생한다() {
         // given
         server.expect(requestTo(BASE_URL + "/api/versions.json"))
                 .andRespond(withSuccess("[\"invalid\"]", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE_URL + "/cdn/invalid/data/ko_KR/champion.json"))
+                .andRespond(withSuccess("""
+                        {"data":{"Aatrox":{"key":"266","name":"아트록스","tags":["Fighter"]}}}
+                        """, MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE_URL + "/cdn/invalid/data/en_US/champion.json"))
+                .andRespond(withSuccess("""
+                        {"data":{"Aatrox":{"name":"Aatrox"}}}
+                        """, MediaType.APPLICATION_JSON));
 
         // when & then
-        assertThatThrownBy(client::getLatestVersion)
+        assertThatThrownBy(client::getChampions)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("[Error] Data Dragon version is invalid: invalid");
         server.verify();
@@ -108,7 +101,7 @@ public class DataDragonClientTest {
                 .andRespond(withServerError());
 
         // when & then
-        assertThatThrownBy(client::getLatestVersion)
+        assertThatThrownBy(() -> client.resolveItemDataVersionForPatch("16.15"))
                 .isInstanceOf(HttpServerErrorException.class);
 
         server.verify();
@@ -121,7 +114,7 @@ public class DataDragonClientTest {
                 .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
 
         // when & then
-        assertThatThrownBy(client::getLatestVersion)
+        assertThatThrownBy(() -> client.resolveItemDataVersionForPatch("16.15"))
                 .isInstanceOf(IllegalStateException.class);
 
         server.verify();

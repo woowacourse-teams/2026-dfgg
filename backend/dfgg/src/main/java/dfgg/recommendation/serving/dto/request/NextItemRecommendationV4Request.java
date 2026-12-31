@@ -77,14 +77,14 @@ public record NextItemRecommendationV4Request(
                 inventoryItems, availableGold, gameTimeMs, queueId);
     }
 
-    public NextItemRecommendationRequest toCoreRequest() {
-        return new NextItemRecommendationRequest(myChampion, purchasedItemIds, allies, enemies, tier, patch);
-    }
-
     @JsonIgnore
     @AssertTrue(message = "구매한 Core 아이템은 BOTTOM 7개, 그 외 포지션 6개까지입니다")
     public boolean isPurchasedItemCountWithinLimit() {
-        return toCoreRequest().isPurchasedItemCountWithinLimit();
+        // 필수값 누락과 틀린 포지션은 각 필드의 검증이 따로 알린다.
+        if (myChampion == null || purchasedItemIds == null || !ChampionPosition.isName(myChampion.position())) {
+            return true;
+        }
+        return ChampionPosition.valueOf(myChampion.position()).allowsPurchasedItemCount(purchasedItemIds.size());
     }
 
     @JsonIgnore

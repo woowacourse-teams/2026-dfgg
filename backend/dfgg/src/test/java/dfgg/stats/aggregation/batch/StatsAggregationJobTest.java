@@ -93,6 +93,9 @@ class StatsAggregationJobTest {
         jdbcTemplate.execute("DROP SCHEMA IF EXISTS " + EXPECTED + " CASCADE");
         jdbcTemplate.execute("DROP SCHEMA IF EXISTS aggregation_stage CASCADE");
         clearBatchMetadata();
+        // @SpringBootTest는 롤백하지 않는다. 경기가 남으면 다음 컨텍스트가 그 패치를 서빙 패치로 읽는다.
+        clearServingStats();
+        jdbcTemplate.execute("DELETE FROM normalized_match_participants");
     }
 
     @Test

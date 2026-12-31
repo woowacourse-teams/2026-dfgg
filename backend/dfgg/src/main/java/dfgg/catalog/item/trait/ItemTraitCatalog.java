@@ -104,9 +104,4 @@ public final class ItemTraitCatalog {
         Objects.requireNonNull(item, "아이템은 null일 수 없습니다.");
         return synergyByItemId.getOrDefault(item.getItemId(), Synergy.SELF);
     }
-
-    public boolean hasTrait(Item item, ItemTrait trait) {
-        Objects.requireNonNull(trait, "아이템 trait는 null일 수 없습니다.");
-        return traitsOf(item).contains(trait);
-    }
 }

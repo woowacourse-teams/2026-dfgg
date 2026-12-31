@@ -35,10 +35,6 @@ public class DataDragonClient {
         return components[0] + "." + components[1];
     }
 
-    public String getLatestVersion() {
-        return normalizePatch(getLatestDataVersion());
-    }
-
     private String getLatestDataVersion() {
         return getDataVersions()[0];
     }

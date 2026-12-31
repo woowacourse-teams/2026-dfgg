@@ -9,12 +9,14 @@ import dfgg.catalog.champion.ChampionDto;
 import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
 import dfgg.catalog.image.ImageUrls;
 import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.language.Language;
 import dfgg.recommendation.component.BuildPathResolver;
+import dfgg.recommendation.serving.NextItemRecommendationService;
 import dfgg.recommendation.serving.component.ComponentRecommendationRuntime;
 import dfgg.recommendation.serving.dto.RecommendedItemDto;
 import dfgg.recommendation.serving.dto.request.InventoryItemRequest;
+import dfgg.recommendation.serving.dto.request.NextItemRecommendationRequest;
 import dfgg.recommendation.serving.dto.request.NextItemRecommendationV4Request;
-import dfgg.recommendation.serving.dto.response.NextItemRecommendationResponse;
 import dfgg.recommendation.serving.dto.response.NextItemRecommendationV4Response;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -51,6 +53,7 @@ class ComponentV4DatabaseServingTest {
     private static final List<Integer> ENEMIES = List.of(266, 104, 238, 51, 412);
 
     @Autowired MockMvc mvc;
+    @Autowired NextItemRecommendationService core;
     @Autowired ComponentRecommendationRuntime runtime;
     @Autowired ImageUrls images;
     @Autowired JdbcTemplate jdbc;
@@ -58,18 +61,20 @@ class ComponentV4DatabaseServingTest {
     @Autowired ResourceLoader resources;
 
     @Test
-    void real_core_and_component_models_preserve_v3_and_serve_executable_bundles() throws Exception {
+    void real_core_and_component_models_preserve_core_and_serve_executable_bundles() throws Exception {
         assertThat(jdbc.queryForObject("show transaction_read_only", String.class)).isEqualTo("on");
         assertThat(runtime.isAvailable()).as("모델·조회표·실제 Data Dragon 카탈로그 준비").isTrue();
         Map<String, Object> provenance = provenance();
         var cases = new ArrayList<Map<String, Object>>();
         for (Scenario scenario : scenarios()) {
             var request = request(scenario);
-            var before = call("v3", request.toCoreRequest(), NextItemRecommendationResponse.class);
+            var coreRequest = new NextItemRecommendationRequest(request.myChampion(), request.purchasedItemIds(),
+                    request.allies(), request.enemies(), request.tier(), request.patch());
+            var before = core.recommendNextItem(coreRequest, Language.EN_US);
             var response = call("v4", request, NextItemRecommendationV4Response.class);
-            var after = call("v3", request.toCoreRequest(), NextItemRecommendationResponse.class);
+            var after = core.recommendNextItem(coreRequest, Language.EN_US);
             assertThat(before.recommendedItems()).as(scenario.name()).isNotEmpty().hasSizeLessThanOrEqualTo(5);
-            assertThat(after).as("v4 호출 후에도 v3 결과 유지").isEqualTo(before);
+            assertThat(after).as("v4 호출 후에도 Core 결과 유지").isEqualTo(before);
             assertThat(response.recommendedItems().stream().map(item ->
                     new RecommendedItemDto(item.id(), item.name(), item.imageUrl(), item.description())).toList())
                     .as("Core 순서·이름·이미지·설명 유지: " + scenario.name())
@@ -81,7 +86,7 @@ class ComponentV4DatabaseServingTest {
                 assertThat(bundles).as("실제 Component 구매 묶음: " + scenario.name()).isPositive();
             }
             cases.add(Map.of("scenario", scenario.name(), "request", request,
-                    "response", response, "bundleCount", bundles, "v3Unchanged", true));
+                    "response", response, "bundleCount", bundles, "coreUnchanged", true));
         }
         assertThat(provenance()).as("실행 중 모델·조회표·카탈로그·통계 불변").isEqualTo(provenance);
         Path output = Path.of("build/component-v4-database-serving/report.json");
@@ -175,7 +180,7 @@ class ComponentV4DatabaseServingTest {
         result.put("dataVersion", runtime.catalog().dataVersion());
         result.put("catalogSha256", hash(JSON.writeValueAsBytes(runtime.catalog())));
         result.put("statisticsSnapshot", jdbc.queryForList(
-                "select count(*) as samples, count(distinct match_id) as matches, max(id) as max_id from composition_stats_samples"));
+                "select count(*) as samples, count(distinct match_id) as matches, max(id) as max_id from normalized_match_participants where core_item_purchase_order_complete"));
         return result;
     }
 

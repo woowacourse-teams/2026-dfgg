@@ -107,7 +107,7 @@ class ComponentEvaluationFrameworkTest {
         result.put("replayInputSha256", hash(Files.readAllBytes(output.resolve("replay-input.jsonl"))));
         result.put("inputPolicy", "RESTORED_INVENTORY_AND_GOLD_LOWER; PAST_OWNED_CORE_OR_BOOTS; ALL_REPLAYABLE_STAGES");
         result.put("coreScore", "NOT_EXPOSED_BY_SERVING_RESPONSE");
-        result.put("statisticsSnapshot", jdbc.queryForList("select count(*) as samples, count(distinct match_id) as matches, max(id) as max_id from composition_stats_samples"));
+        result.put("statisticsSnapshot", jdbc.queryForList("select count(*) as samples, count(distinct match_id) as matches, max(id) as max_id from normalized_match_participants where core_item_purchase_order_complete"));
         return result;
     }
 
@@ -226,7 +226,7 @@ class ComponentEvaluationFrameworkTest {
             }
         }
         Set<String> events = new HashSet<>(jdbc.queryForList("select distinct match_id from normalized_match_participant_item_events", String.class));
-        Set<String> inStats = new HashSet<>(jdbc.queryForList("select distinct match_id from composition_stats_samples", String.class));
+        Set<String> inStats = new HashSet<>(jdbc.queryForList("select distinct match_id from normalized_match_participants where core_item_purchase_order_complete", String.class));
         int done = 0;
         try (var writer = Files.newBufferedWriter(output.resolve("replay-results.jsonl"))) {
             for (var entry : byMatch.entrySet()) {

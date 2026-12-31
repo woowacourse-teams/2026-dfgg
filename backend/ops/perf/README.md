@@ -1,11 +1,11 @@
 # 부하 테스트
 
-v3 추천(`POST /api/recommendations/v3`)에 동시 부하를 걸어 병목을 찾고, 개선 전후를 **같은 조건**으로 비교한다.
+v4 추천(`POST /api/recommendations/v4`)에 동시 부하를 걸어 병목을 찾고, 개선 전후를 **같은 조건**으로 비교한다.
 
 | 파일 | 하는 일 |
 |---|---|
-| `k6/v3-load.js` | k6 시나리오. v3·v4 겸용(`ENDPOINT`). `smoke` / `target` / `ramp` / `validate` |
-| `k6/make-v4-requests.py` | v3 요청 파일을 행 수·순서 그대로 v4 요청 파일(`k6/data/requests-v4.json`)로 늘린다 |
+| `k6/recommendation-load.js` | k6 시나리오. `smoke` / `target` / `ramp` / `validate` |
+| `k6/make-v4-requests.py` | 기본 요청 파일(`requests.json`)을 행 수·순서 그대로 v4 요청 파일(`k6/data/requests-v4.json`)로 늘린다 |
 | `run.sh` | 측정 1회 = pg_stat_statements 초기화 → k6 → 결과 수집. 결과는 `results/<UTC>-<tag>/` |
 | `prom-window.sh` | 측정 1회의 앱 지표(Hikari, v4 단계별 시간, CPU·힙)를 Prometheus에서 측정 구간만 잘라 `prometheus.txt`로 남긴다 |
 | `results/` | 측정 원자료. **커밋한다** — 서버 홈에만 두었다가 원자료를 잃은 적이 있다 |
@@ -508,22 +508,20 @@ sudo ./backend/ops/monitoring/apply.sh
 
 ### 8. 요청 파일 [로컬]
 
-만들어둔 /ops/perf/k6/data/requests.json 을 사용한다.
-
-v4 요청 파일은 v3 파일에서 만든다. 저장소 루트에서:
+만들어둔 `k6/data/requests-v4.json`을 사용한다. 다시 만들 때는 `k6/data/requests.json`에서 만든다. 저장소 루트에서:
 
 ```bash
 python3 backend/ops/perf/k6/make-v4-requests.py
 ```
 
-기대: `rows=1000`. 행 수·순서와 v3 키는 v3 파일과 같고, 보유 아이템(구매 아이템 × 수량 1)·게임 시간(구매 k개 → (5 + 4k)분)·골드(고정 시드 난수 0~3,000)가 더해진다.
+기대: `rows=1000`. 행 수·순서와 원래 키는 `requests.json`과 같고, 보유 아이템(구매 아이템 × 수량 1)·게임 시간(구매 k개 → (5 + 4k)분)·골드(고정 시드 난수 0~3,000)가 더해진다.
 v4가 운영 카탈로그에 없는 보유 아이템을 400으로 거절하면, `validate` 회차(아래 "측정 1회의 순서")의 로그에서 id를 뽑아 스크립트의 `EXCLUDED_ITEM_IDS`에 넣고 다시 만든다:
 
 ```bash
 grep -o '확인할 수 없습니다: [0-9]\+' backend/ops/perf/results/<UTC>-v4-validate/k6.log | awk '{print $NF}' | sort -un
 ```
 
-뺀 id는 `inventoryItems`에서만 빠지고 `purchasedItemIds`는 v3와 같다(Core 입력이 같아야 비교된다). 다시 만들면 `requests_sha256`이 바뀌므로 그 전에 잰 v4 결과는 비교에서 뺀다.
+뺀 id는 `inventoryItems`에서만 빠지고 `purchasedItemIds`는 그대로다(Core 입력이 같아야 비교된다). 다시 만들면 `requests_sha256`이 바뀌므로 그 전에 잰 v4 결과는 비교에서 뺀다.
 
 ### 9. 원격 smoke — [모니터링]
 
@@ -650,17 +648,17 @@ smoke는 에러 0건이어야 다음으로 간다. target과 ramp는 회차마�
 ./backend/ops/perf/prom-window.sh backend/ops/perf/results/<UTC>-before-1 2m
 ```
 
-**v4** — 같은 순서로 재되 명령마다 앞에 `ENDPOINT=v4`를 붙인다(`-e`로 넘기면 `run.sh`가 멈춘다. export하면 뒤의 v3 회차까지 v4로 간다). smoke 전에 요청 파일을 전수 검증한다:
+smoke 전에 요청 파일을 전수 검증한다:
 
 ```bash
-ENDPOINT=v4 ./backend/ops/perf/run.sh v4-validate -e SCENARIO=validate
+./backend/ops/perf/run.sh v4-validate -e SCENARIO=validate
 ```
 
-400이 0건이어야 다음으로 간다(아니면 "8. 요청 파일"의 제외 절차). v4 smoke는 에러 0건에 더해 `v4_core_nonempty`·`v4_situational_nonempty`가 0보다 커야 한다 — 200이어도 Core·Situational이 비어 있으면 v4가 단계를 건너뛴 것이다.
-v3·v4 ramp는 같은 인자로 잰다:
+400이 0건이어야 다음으로 간다(아니면 "8. 요청 파일"의 제외 절차). smoke는 에러 0건에 더해 `v4_core_nonempty`·`v4_situational_nonempty`가 0보다 커야 한다 — 200이어도 Core·Situational이 비어 있으면 v4가 단계를 건너뛴 것이다.
+지난 결과와 비교할 ramp는 같은 인자로 잰다:
 
 ```bash
-ENDPOINT=v4 ./backend/ops/perf/run.sh v4-ramp -e SCENARIO=ramp -e WARMUP=1m -e RAMP_MAX_RPS=30 -e RAMP_STEPS=15 -e RAMP_STEP=1m
+./backend/ops/perf/run.sh v4-ramp -e SCENARIO=ramp -e WARMUP=1m -e RAMP_MAX_RPS=30 -e RAMP_STEPS=15 -e RAMP_STEP=1m
 ```
 
 ## 개선 후 앱 배포 — [perf]
@@ -694,8 +692,7 @@ cp build/libs/dfgg-0.0.1-SNAPSHOT.jar /opt/dfgg/blue/dfgg-blue.jar && sha256sum 
 
 | 변수 | 기본값 | 의미 |
 |---|---|---|
-| `ENDPOINT` | `v3` | `v3` / `v4`. `run.sh`에는 `-e`가 아니라 환경 변수로 넘긴다(meta와 같은 값이 k6에 간다) |
-| `REQUESTS` | v3 `data/requests.json`, v4 `data/requests-v4.json` | 요청 파일. `run.sh`에는 환경 변수로 넘긴다 |
+| `REQUESTS` | `data/requests-v4.json` | 요청 파일. `run.sh`에는 `-e`가 아니라 환경 변수로 넘긴다(meta와 같은 값이 k6에 간다) |
 | `SCENARIO` | `smoke` | `smoke`(1 RPS × 1m) / `target` / `ramp` / `validate`(요청 파일 전 행을 한 번씩, 0.1초 간격) |
 | `TARGET_RPS` | `10` | target의 초당 요청 수 |
 | `WARMUP` | `2m` | target 측정 전 같은 RPS로 데우는 시간. ramp에서는 2 RPS로 데운 뒤 ramp를 시작한다(단계 번호는 ramp 시작 기준). 판정에서 뺀다. 끌 때는 `0s` |
@@ -703,8 +700,8 @@ cp build/libs/dfgg-0.0.1-SNAPSHOT.jar /opt/dfgg/blue/dfgg-blue.jar && sha256sum 
 | `RAMP_MAX_RPS` | `TARGET_RPS × 3` | ramp가 올라갈 최대 RPS |
 | `RAMP_STEPS` | `6` | ramp 단계 수. 단계별 p95가 요약에 따로 나온다 |
 | `RAMP_STEP` | `1m` | 단계마다 유지하는 시간(앞에 5초 상승 구간이 붙는다) |
-| `V3_RATIO` | `1.0` | `ENDPOINT` 요청 비율(이름은 기존 결과와 맞추려 그대로). 나머지는 `GET /api/champions`. validate에서는 무시 |
-| `P95_MS` | `1000` | 목표 `ENDPOINT` p95(ms) |
+| `RECOMMENDATION_RATIO` | `1.0` | 추천 요청 비율. 나머지는 `GET /api/champions`. validate에서는 무시 |
+| `P95_MS` | `1000` | 목표 추천 p95(ms) |
 | `P99_MS` | 없음 | 줄 때만 p99(ms)도 판정한다 |
 | `SUCCESS_LATENCY` | `false` | `true`면 p95·p99를 성공 응답(`expected_response:true`, 기본 200~399)만으로 잰다. 실패·타임아웃은 에러율로 본다 |
 | `MIN_SUCCESS_RPS` | 없음 | target 측정 구간의 성공 처리량 하한(초당). `성공 건수 >= MIN_SUCCESS_RPS × DURATION`으로 판정한다. k6 Counter의 `rate`는 워밍업까지 포함한 전체 시간으로 나누어 쓰지 않는다. target에서만 쓴다 |
@@ -712,19 +709,19 @@ cp build/libs/dfgg-0.0.1-SNAPSHOT.jar /opt/dfgg/blue/dfgg-blue.jar && sha256sum 
 | `ERROR_RATE` | `0.01` | 허용 에러율 |
 | `MAX_VUS` | `200` | VU 상한. `dropped_iterations`가 생기면 올린다 |
 
-판정은 측정 구간(`phase:measure`)만 본다: `ENDPOINT` p95, 에러율, `dropped_iterations == 0`. 새 변수(`P99_MS`, `SUCCESS_LATENCY`, `MIN_SUCCESS_RPS`)를 주면 그 판정이 더해지고, 주지 않으면 이전 회차와 판정이 같다. v4 smoke는 `v4_core_nonempty`·`v4_situational_nonempty` > 0도 본다. validate는 에러율 0만 본다.
+판정은 측정 구간(`phase:measure`)만 본다: 추천 p95, 에러율, `dropped_iterations == 0`. 새 변수(`P99_MS`, `SUCCESS_LATENCY`, `MIN_SUCCESS_RPS`)를 주면 그 판정이 더해지고, 주지 않으면 이전 회차와 판정이 같다. smoke는 `v4_core_nonempty`·`v4_situational_nonempty` > 0도 본다. validate는 에러율 0만 본다.
 
 #277(동시 게임 1,000명 = 30 RPS) target 판정은 다음 인자로 한다. 성공 응답이 하나도 없으면 성공 응답 p95·p99는 표본이 없어 통과로 찍히지만, 에러율과 성공 건수가 실패를 잡는다.
 
 ```bash
-ENDPOINT=v4 ./backend/ops/perf/run.sh before-1 -e SCENARIO=target -e TARGET_RPS=30 -e WARMUP=2m -e DURATION=10m -e P95_MS=500 -e P99_MS=1000 -e ERROR_RATE=0.01 -e SUCCESS_LATENCY=true -e MIN_SUCCESS_RPS=29.7 -e REQ_TIMEOUT=2s
+./backend/ops/perf/run.sh before-1 -e SCENARIO=target -e TARGET_RPS=30 -e WARMUP=2m -e DURATION=10m -e P95_MS=500 -e P99_MS=1000 -e ERROR_RATE=0.01 -e SUCCESS_LATENCY=true -e MIN_SUCCESS_RPS=29.7 -e REQ_TIMEOUT=2s
 ```
 
 ## 같은 조건 체크리스트
 
 전후 비교 전에 두 쪽 `meta.txt`를 대조한다. 다른 항목은 비교표에 표시한다.
 
-- [ ] `requests_sha256`이 같다(v3·v4끼리는 `endpoint`별로 같다)
+- [ ] `requests_sha256`이 같다
 - [ ] `app_commit`·`app_jar_sha256`·`java_opts`·`league_version`이 같다
 - [ ] `repo_dirty=0`이다(스크립트·요청 파일을 커밋하지 않고 고쳐서 재지 않았다)
 - [ ] `perf_data`(고정 덤프)가 같다. 다시 실었다면 행 수가 `<덤프>.counts.txt`와 같다

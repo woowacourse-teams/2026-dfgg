@@ -139,8 +139,9 @@ groups:
           dashboard: Grafana → dfgg 폴더 → dfgg — 서비스 건강
         noDataState: OK
         execErrState: Error
+      # uid를 바꾸면 Grafana에 예전 규칙이 따로 남아 이름만 v3인 채로 둔다.
       - uid: dfgg-v3-p95
-        title: 추천 v3 p95 1초 초과
+        title: 추천 v4 p95 1초 초과
         condition: B
         data:
           - refId: A
@@ -150,7 +151,7 @@ groups:
             datasourceUid: dfgg-prometheus
             model:
               refId: A
-              expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{job=~"dfgg-app.*", uri="/api/recommendations/v3"}[5m])) by (le, env))
+              expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{job=~"dfgg-app.*", uri="/api/recommendations/v4"}[5m])) by (le, env))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200

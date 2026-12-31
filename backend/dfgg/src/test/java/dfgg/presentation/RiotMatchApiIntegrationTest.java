@@ -23,9 +23,6 @@ import dfgg.matchdata.collection.player.Player;
 import dfgg.matchdata.collection.player.PlayerRepository;
 import dfgg.matchdata.collection.riot.RiotClient;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
-import dfgg.stats.build.ChampionBuildStatsRepository;
-import dfgg.stats.build.CompositionStatsSampleRepository;
-import dfgg.stats.build.StatsAggregationCompletionRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -75,15 +72,6 @@ class RiotMatchApiIntegrationTest {
     private NormalizedMatchParticipantRepository normalizedRepository;
 
     @Autowired
-    private ChampionBuildStatsRepository statsRepository;
-
-    @Autowired
-    private CompositionStatsSampleRepository sampleRepository;
-
-    @Autowired
-    private StatsAggregationCompletionRepository completionRepository;
-
-    @Autowired
     private RiotMatchSyncService riotMatchSyncService;
 
     @Autowired
@@ -92,9 +80,6 @@ class RiotMatchApiIntegrationTest {
     @BeforeEach
     @AfterEach
     void cleanUp() {
-        completionRepository.deleteAllInBatch();
-        sampleRepository.deleteAllInBatch();
-        statsRepository.deleteAll();
         normalizedRepository.deleteAllInBatch();
         rawMatchTimelineRepository.deleteAllInBatch();
         rawMatchRepository.deleteAllInBatch();
@@ -190,14 +175,13 @@ class RiotMatchApiIntegrationTest {
     }
 
     @Test
-    void 저장된_Raw와_Player로_통계를_재집계할_때_Riot_API를_호출하지_않는다() throws Exception {
+    void 저장된_Raw와_Player로_정규화할_때_Riot_API를_호출하지_않는다() throws Exception {
         championRepository.save(new Champion(
                 1L,
                 "Aatrox",
                 Map.of("ko-KR", "아트록스"),
                 List.of(ChampionTag.FIGHTER)
         ));
-        // Core 집계 대상이 되도록 실제처럼 조합식을 둔다.
         itemRepository.save(new Item(3071L, Map.of("ko-KR", "칠흑의 양날 도끼"), null,
                 List.of("3044", "3133"), List.of(), List.of()));
         playerRepository.save(new Player(
@@ -222,7 +206,7 @@ class RiotMatchApiIntegrationTest {
                 """));
         assertThat(normalizedRepository.count()).isZero();
 
-        mockMvc.perform(post("/admin/riot/matches/stats")
+        mockMvc.perform(post("/admin/riot/matches/normalize")
                         .param("tier", "PLATINUM"))
                 .andExpect(status().isNoContent());
 
@@ -232,11 +216,5 @@ class RiotMatchApiIntegrationTest {
                     assertThat(participant.getPuuid()).isEqualTo("puuid-1");
                     assertThat(participant.getTier()).isEqualTo("PLATINUM");
                 });
-        assertThat(sampleRepository.count()).isEqualTo(1);
-        assertThat(completionRepository.count()).isEqualTo(1);
-        assertThat(statsRepository.findAll()).singleElement().satisfies(stats -> {
-            assertThat(stats.getTier()).isEqualTo("PLATINUM");
-            assertThat(stats.getGameCount()).isEqualTo(1);
-        });
     }
 }

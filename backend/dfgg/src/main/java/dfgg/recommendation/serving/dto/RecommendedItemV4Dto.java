@@ -1,6 +1,6 @@
 package dfgg.recommendation.serving.dto;
 
-/** v3 응답 계약은 유지하고 v4에서만 구매 묶음을 제공한다. */
+/** Core 추천 아이템에 구매 묶음을 더한 v4, v5 응답의 아이템 하나. */
 public record RecommendedItemV4Dto(
         Long id,
         String name,
