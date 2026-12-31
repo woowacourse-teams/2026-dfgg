@@ -18,13 +18,16 @@ public class ParticipantRuneNormalizationService {
 
     private final RawMatchRepository rawMatchRepository;
     private final NormalizedMatchParticipantRuneRepository runeRepository;
+    private final RuneStyleFinder runeStyleFinder;
     private final ObjectMapper objectMapper;
 
     public ParticipantRuneNormalizationService(RawMatchRepository rawMatchRepository,
                                                NormalizedMatchParticipantRuneRepository runeRepository,
+                                               RuneStyleFinder runeStyleFinder,
                                                ObjectMapper objectMapper) {
         this.rawMatchRepository = rawMatchRepository;
         this.runeRepository = runeRepository;
+        this.runeStyleFinder = runeStyleFinder;
         this.objectMapper = objectMapper;
     }
 
@@ -63,6 +66,6 @@ public class ParticipantRuneNormalizationService {
         }
         return new NormalizedMatchParticipantRune(matchId, participant.participantId(), patch,
                 participant.championId(), participant.teamId(), participant.teamPosition(), participant.win(),
-                participant.perks().toRunePage());
+                participant.perks().toRunePage(runeStyleFinder::commonStyleOf));
     }
 }
