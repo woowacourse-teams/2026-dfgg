@@ -264,7 +264,7 @@ v4에서는 코어 아이템 순서를 유지하면서, 현재 보유 상태와 
 │   │   │   └── test/           #   가짜 LCU·Live 서버, 통합·E2E 테스트
 │   │   ├── web/                # 랜딩·다운로드 페이지
 │   │   └── admin/              # 사용 지표 관리자 대시보드
-│   └── packages/shared/        # 공용 API 클라이언트·타입
+│   └── packages/shared/        # 공용 Data Dragon 조회 코드
 │
 └── backend/
     ├── dfgg/                   # Spring Boot API
