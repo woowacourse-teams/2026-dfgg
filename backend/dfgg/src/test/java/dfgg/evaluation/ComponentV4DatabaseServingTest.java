@@ -180,7 +180,7 @@ class ComponentV4DatabaseServingTest {
         result.put("dataVersion", runtime.catalog().dataVersion());
         result.put("catalogSha256", hash(JSON.writeValueAsBytes(runtime.catalog())));
         result.put("statisticsSnapshot", jdbc.queryForList(
-                "select count(*) as samples, count(distinct match_id) as matches, max(id) as max_id from composition_stats_samples"));
+                "select count(*) as samples, count(distinct match_id) as matches, max(id) as max_id from normalized_match_participants where core_item_purchase_order_complete"));
         return result;
     }
 

@@ -100,7 +100,7 @@ class ComponentCoreBridgeReplayTest {
         Set<String> available = new HashSet<>(jdbc.queryForList(
                 "select match_id from normalized_match_participants group by match_id having count(*)=10", String.class));
         Set<String> inStats = new HashSet<>(jdbc.queryForList(
-                "select distinct match_id from composition_stats_samples", String.class));
+                "select distinct match_id from normalized_match_participants where core_item_purchase_order_complete", String.class));
         var states = new ArrayList<ReplayPoint>();
         int matchesPrepared = 0;
         for (var entry : byMatch.entrySet()) {
