@@ -5,8 +5,8 @@
 #   사용법: prune-old-patches.sh [--dry-run]
 #   --dry-run  남길 패치와 지울 경기 수만 보여 준다
 #
-#   지우는 표: raw_matches, raw_match_timelines, normalized_match_participants와 그 이벤트, 룬, 구매 표,
-#             stats_aggregation_completions. 패치별 집계 표는 건드리지 않는다.
+#   지우는 표: raw_matches, raw_match_timelines, normalized_match_participants와 그 이벤트, 룬, 구매 표.
+#             패치별 집계 표는 건드리지 않는다.
 #   경기의 패치: 정규화된 경기는 normalized_match_participants.patch, 아직 정규화 전이면 raw_data의 gameVersion.
 #             패치를 읽지 못한 경기는 지우지 않는다.
 #
@@ -89,7 +89,7 @@ fi
 # 자식 표부터 지운다. 정규화 표 일부는 배포 시점에 따라 없을 수 있어 있는 표만 고른다.
 tables=()
 for table in normalized_match_participant_item_events normalized_match_participant_item_purchases \
-             normalized_match_participant_runes stats_aggregation_completions normalized_match_participants \
+             normalized_match_participant_runes normalized_match_participants \
              raw_match_timelines raw_matches; do
   [[ "$(db -c "SELECT to_regclass('public.$table') IS NOT NULL")" == t ]] && tables+=("$table")
 done

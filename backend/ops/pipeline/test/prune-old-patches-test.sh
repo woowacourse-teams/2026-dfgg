@@ -37,7 +37,6 @@ sql "CREATE TABLE raw_matches (match_id varchar(32) PRIMARY KEY, raw_data text);
      CREATE TABLE normalized_match_participants (match_id varchar(32), patch varchar(16));
      CREATE TABLE normalized_match_participant_item_events (match_id varchar(32), patch varchar(16));
      CREATE TABLE normalized_match_participant_runes (match_id varchar(32), patch varchar(16));
-     CREATE TABLE stats_aggregation_completions (match_id varchar(32));
      CREATE TABLE champion_item_stats (patch varchar(16));
      INSERT INTO champion_item_stats VALUES ('16.8')"
 
@@ -45,8 +44,7 @@ sql "CREATE TABLE raw_matches (match_id varchar(32) PRIMARY KEY, raw_data text);
 add() {
   local id=$1 patch=$2 normalized=$3
   sql "INSERT INTO raw_matches VALUES ('$id', '{\"info\":{\"gameVersion\":\"$patch.123.4567\"}}');
-       INSERT INTO raw_match_timelines VALUES ('$id', '{}');
-       INSERT INTO stats_aggregation_completions VALUES ('$id')"
+       INSERT INTO raw_match_timelines VALUES ('$id', '{}')"
   if [[ "$normalized" == yes ]]; then
     sql "INSERT INTO normalized_match_participants VALUES ('$id', '$patch'), ('$id', '$patch');
          INSERT INTO normalized_match_participant_item_events VALUES ('$id', '$patch');
@@ -69,7 +67,6 @@ while IFS= read -r line; do echo "     | $line"; done <<< "$out"
 check "가장 오래된 패치의 원본 경기를 지운다" eq "$(sql "SELECT count(*) FROM raw_matches WHERE match_id LIKE 'KR_8%'")" 0
 check "타임라인도 지운다" eq "$(sql "SELECT count(*) FROM raw_match_timelines WHERE match_id LIKE 'KR_8%'")" 0
 check "정규화 표와 이벤트, 룬도 지운다" eq "$(sql "SELECT (SELECT count(*) FROM normalized_match_participants WHERE patch = '16.8') + (SELECT count(*) FROM normalized_match_participant_item_events WHERE patch = '16.8') + (SELECT count(*) FROM normalized_match_participant_runes WHERE patch = '16.8')")" 0
-check "집계 완료 표시도 지운다" eq "$(sql "SELECT count(*) FROM stats_aggregation_completions WHERE match_id LIKE 'KR_8%'")" 0
 check "정규화 전 경기도 raw_data의 패치로 남긴다" eq "$(sql "SELECT count(*) FROM raw_matches WHERE match_id LIKE 'KR_9%'")" 3
 check "경기가 적은 새 패치는 남긴다" eq "$(sql "SELECT count(*) FROM raw_matches WHERE match_id = 'KR_111'")" 1
 check "패치를 못 읽은 경기는 남긴다" eq "$(sql "SELECT count(*) FROM raw_matches WHERE match_id = 'KR_X'")" 1
