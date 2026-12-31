@@ -17,12 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class RiotMatchCollectionController {
 
     private final RiotMatchSyncService riotMatchSyncService;
-    private final RiotCollectionOrchestrator collectionOrchestrator;
+    private final MatchCollectedPublisher matchCollectedPublisher;
 
     public RiotMatchCollectionController(RiotMatchSyncService riotMatchSyncService,
-                                         RiotCollectionOrchestrator collectionOrchestrator) {
+                                         MatchCollectedPublisher matchCollectedPublisher) {
         this.riotMatchSyncService = riotMatchSyncService;
-        this.collectionOrchestrator = collectionOrchestrator;
+        this.matchCollectedPublisher = matchCollectedPublisher;
     }
 
     @PostMapping("/riot/matches")
@@ -41,14 +41,17 @@ public class RiotMatchCollectionController {
         return ResponseEntity.noContent().build();
     }
 
-    /** 원본은 있지만 아직 정규화하지 않은 매치를 모두 정규화한다. 수집 중 정규화에 실패한 매치를 복구할 때 쓴다. */
+    /**
+     * 원본은 있지만 아직 정규화하지 않은 매치의 정규화를 시작한다. 티어를 모르고 수집한 매치를 처리할 때 쓴다.
+     * 정규화는 응답한 뒤 이벤트로 실행되므로 204는 시작했다는 뜻이다. 실패는 지표와 로그로 확인한다.
+     */
     @PostMapping("/riot/matches/normalize")
     public ResponseEntity<Void> normalizePendingMatches(
             @RequestParam
             @Pattern(regexp = "IRON|BRONZE|SILVER|GOLD|PLATINUM|EMERALD|DIAMOND|MASTER|GRANDMASTER|CHALLENGER")
             String tier
     ) {
-        collectionOrchestrator.normalizePendingMatches(tier);
+        matchCollectedPublisher.publishPendingMatches(tier);
         return ResponseEntity.noContent().build();
     }
 }

@@ -84,32 +84,38 @@ public interface RawMatchRepository extends JpaRepository<RawMatch, String> {
             Pageable pageable
     );
 
-    @Query("""
-            SELECT rawMatch.matchId
-            FROM RawMatch rawMatch
-            WHERE rawMatch.matchId > :cursor
+    /**
+     * 원본은 모두 있지만 참가자를 정규화하지 않은 경기를 커서 이후부터 고른다.
+     * 처리를 기다리거나 재시도할 이벤트가 남은 경기는 빼서, 수집할 때의 티어를 다른 티어로 덮어쓰지 않는다.
+     */
+    @Query(value = """
+            SELECT raw_match.match_id
+            FROM raw_matches raw_match
+            WHERE raw_match.match_id > :cursor
               AND EXISTS (
-                  SELECT timeline.matchId
-                  FROM RawMatchTimeline timeline
-                  WHERE timeline.matchId = rawMatch.matchId
+                  SELECT 1 FROM raw_match_timelines timeline WHERE timeline.match_id = raw_match.match_id
               )
               AND (
                   NOT EXISTS (
-                      SELECT participant.matchId
-                      FROM NormalizedMatchParticipant participant
-                      WHERE participant.matchId = rawMatch.matchId
+                      SELECT 1 FROM normalized_match_participants participant
+                      WHERE participant.match_id = raw_match.match_id
                   )
                   OR EXISTS (
-                      SELECT legacyParticipant.matchId
-                      FROM NormalizedMatchParticipant legacyParticipant
-                      WHERE legacyParticipant.matchId = rawMatch.matchId
-                        AND (legacyParticipant.tier IS NULL OR legacyParticipant.tier = '')
+                      SELECT 1 FROM normalized_match_participants legacy
+                      WHERE legacy.match_id = raw_match.match_id
+                        AND (legacy.tier IS NULL OR legacy.tier = '')
                   )
               )
-            ORDER BY rawMatch.matchId
-            """)
+              AND NOT EXISTS (
+                  SELECT 1 FROM event_publication publication
+                  WHERE publication.event_type = :eventType
+                    AND CAST(publication.serialized_event AS jsonb) ->> 'matchId' = raw_match.match_id
+              )
+            ORDER BY raw_match.match_id
+            """, nativeQuery = true)
     List<String> findMatchIdsReadyForNormalizationAfter(
             @Param("cursor") String cursor,
+            @Param("eventType") String eventType,
             Pageable pageable
     );
 

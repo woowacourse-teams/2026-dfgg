@@ -182,7 +182,7 @@ class RawMatchRepositoryTest {
         entityManager.clear();
 
         assertThat(rawMatchRepository.findMatchIdsReadyForNormalizationAfter(
-                "", PageRequest.of(0, 100)
+                "", MatchCollected.class.getName(), PageRequest.of(0, 100)
         )).containsExactly("KR_2");
     }
 
@@ -219,7 +219,7 @@ class RawMatchRepositoryTest {
         entityManager.clear();
 
         assertThat(rawMatchRepository.findMatchIdsReadyForNormalizationAfter(
-                "", PageRequest.of(0, 100)
+                "", MatchCollected.class.getName(), PageRequest.of(0, 100)
         )).containsExactly("KR_LEGACY");
     }
 }
