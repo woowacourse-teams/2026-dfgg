@@ -73,14 +73,28 @@ class RecommendationQueryTest {
     }
 
     @Test
-    @DisplayName("내 챔피언이 적군에 함께 들어있으면 거부한다 — 조합 데이터가 뒤섞인 것이다")
-    void construct_WhenMyChampionIsAlsoAnEnemy_ThrowsException() {
+    @DisplayName("내 챔피언이 아군에 함께 들어있으면 거부한다 — 조합 데이터가 뒤섞인 것이다")
+    void construct_WhenMyChampionIsAlsoAnAlly_ThrowsException() {
         // when & then
         assertThatThrownBy(() -> new RecommendationQuery(
                 157L, ChampionPosition.MID, List.of(),
-                List.of(222L, 412L, 64L, 516L), List.of(157L, 103L, 51L, 89L, 60L),
+                List.of(157L, 412L, 64L, 516L), List.of(33L, 103L, 51L, 89L, 60L),
                 "EMERALD", "16.17", Set.of(6673L, 3031L)
         )).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("상대가 내 챔피언과 같아도 받는다 — 신속 대전에서는 양 팀이 같은 챔피언을 고를 수 있다")
+    void construct_WhenMyChampionIsAlsoAnEnemy_KeepsEnemy() {
+        // when
+        RecommendationQuery query = new RecommendationQuery(
+                157L, ChampionPosition.MID, List.of(),
+                List.of(222L, 412L, 64L, 516L), List.of(157L, 103L, 51L, 89L, 60L),
+                "EMERALD", "16.17", Set.of(6673L, 3031L)
+        );
+
+        // then
+        assertThat(query.enemyChampionIds()).containsExactly(157L, 103L, 51L, 89L, 60L);
     }
 
     @Test

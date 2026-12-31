@@ -16,6 +16,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class ChampionNameIndex {
 
+    /** 게임 클라이언트는 변신한 챔피언을 라이엇 키와 다른 이름으로 알린다. 변신한 이름 → 라이엇 키(모두 소문자). */
+    private static final Map<String, String> RIOT_KEY_BY_TRANSFORMED_NAME = Map.of("gnar big", "gnar");
+
     private final ChampionRepository championRepository;
 
     private volatile Names loaded;
@@ -63,7 +66,7 @@ public class ChampionNameIndex {
         }
 
         Optional<Champion> find(String name) {
-            String key = key(name);
+            String key = RIOT_KEY_BY_TRANSFORMED_NAME.getOrDefault(key(name), key(name));
             return Optional.ofNullable(byRiotKey.get(key))
                     .or(() -> Optional.ofNullable(byLocalizedName.get(key)));
         }
