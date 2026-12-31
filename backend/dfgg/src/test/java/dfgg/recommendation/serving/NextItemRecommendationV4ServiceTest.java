@@ -494,14 +494,14 @@ class NextItemRecommendationV4ServiceTest {
     void recommendNextItem_WhenRegularQueueHasTransformedChampions_RecommendWithoutThem() {
         // given: 메가 나르와 미니언으로 변신한 니코, 아군 모습(나, champion2)으로 변신한 니코
         prepareCore(List.of(coreItem(3133)));
-        unknownChampion("Gnar Big");
+        unknownChampion("Sight Ward");
         unknownChampion("Blue_Minion_Wizard");
         when(component.recommend(any(), eq(catalog))).thenReturn(List.of(
                 new TargetRecommendation(3133, Status.NO_CANDIDATE, List.of(), null)));
         var request = regularRequest(
                 List.of(new ChampionDto("Garen", "MID"), new ChampionDto("champion2", "JUNGLE"),
                         new ChampionDto("champion2", "BOTTOM"), new ChampionDto("Blue_Minion_Wizard", "SUPPORT")),
-                List.of(new ChampionDto("Gnar Big", "TOP"), new ChampionDto("champion5", "JUNGLE"),
+                List.of(new ChampionDto("Sight Ward", "TOP"), new ChampionDto("champion5", "JUNGLE"),
                         new ChampionDto("champion6", "MID"), new ChampionDto("champion7", "BOTTOM"),
                         new ChampionDto("champion8", "SUPPORT")));
 
@@ -516,7 +516,7 @@ class NextItemRecommendationV4ServiceTest {
                 null, "16.18"), Language.KO_KR);
         verify(compositions).calculate(List.of(2L), List.of(5L, 6L, 7L, 8L));
         assertThat(warnings()).singleElement().asString()
-                .contains("[Garen, champion2, Blue_Minion_Wizard, Gnar Big]");
+                .contains("[Garen, champion2, Blue_Minion_Wizard, Sight Ward]");
     }
 
     @Test

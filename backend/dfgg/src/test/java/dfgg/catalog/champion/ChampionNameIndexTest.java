@@ -24,6 +24,9 @@ class ChampionNameIndexTest {
     private static final Champion AHRI = new Champion(
             103L, "Ahri", Map.of("ko-KR", "아리", "en-US", "Ahri"), List.of(ChampionTag.MAGE));
 
+    private static final Champion GNAR = new Champion(
+            150L, "Gnar", Map.of("ko-KR", "나르", "en-US", "Gnar"), List.of(ChampionTag.FIGHTER));
+
     @Mock
     private ChampionRepository championRepository;
 
@@ -39,6 +42,17 @@ class ChampionNameIndexTest {
 
         // when & then
         assertThat(championNameIndex.find(name)).containsSame(WUKONG);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Gnar Big", " gnar big "})
+    @DisplayName("변신한 나르의 이름으로도 나르를 찾는다")
+    void find_WhenNameIsMegaGnar_ReturnsGnar(String name) {
+        // given
+        when(championRepository.findAllWithTags()).thenReturn(List.of(WUKONG, GNAR));
+
+        // when & then
+        assertThat(championNameIndex.find(name)).containsSame(GNAR);
     }
 
     @Test

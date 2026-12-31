@@ -114,9 +114,9 @@ class NextItemRecommendationV4ErrorResponseTest {
     @Test
     @DisplayName("아군과 적의 챔피언을 모르거나 겹쳐도 거부하지 않는다")
     void recommendV4_WhenTeamsHaveUnknownOrDuplicatedChampions_ReturnsOk() {
-        // given: 풀템이라 통계가 없어도 200이다. 상대에 나, 아군과 같은 챔피언과 메가 나르가 있다
+        // given: 풀템이라 통계가 없어도 200이다. 상대에 나, 아군과 같은 챔피언과 와드 이름이 있다
         String allies = ALLIES.replace("쓰레쉬", "야스오").replace("오른", "Blue_Minion_Wizard");
-        String enemies = ENEMIES.replace("아리", "야스오").replace("케이틀린", "징크스").replace("람머스", "Gnar Big");
+        String enemies = ENEMIES.replace("아리", "야스오").replace("케이틀린", "징크스").replace("람머스", "Sight Ward");
         String request = body("야스오", SIX_ITEMS, allies, enemies);
 
         // when & then
