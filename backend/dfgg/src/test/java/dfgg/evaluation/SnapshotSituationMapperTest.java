@@ -2,14 +2,14 @@ package dfgg.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.recommend.v3.GameSituation;
-import dfgg.application.recommend.v3.MyState;
-import dfgg.application.recommend.v3.PlayerState;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.match.CoreItemChange;
-import dfgg.domain.match.MatchState;
-import dfgg.domain.match.MatchStateTimeline;
-import dfgg.domain.match.NormalizedMatchParticipant;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.purchase.CoreItemChange;
+import dfgg.matchdata.normalization.purchase.MatchState;
+import dfgg.matchdata.normalization.purchase.MatchStateTimeline;
+import dfgg.recommendation.candidate.GameSituation;
+import dfgg.recommendation.candidate.MyState;
+import dfgg.recommendation.candidate.PlayerState;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

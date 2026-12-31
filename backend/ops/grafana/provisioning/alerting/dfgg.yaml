@@ -139,8 +139,9 @@ groups:
           dashboard: Grafana → dfgg 폴더 → dfgg — 서비스 건강
         noDataState: OK
         execErrState: Error
+      # uid를 바꾸면 Grafana에 예전 규칙이 따로 남아 이름만 v3인 채로 둔다.
       - uid: dfgg-v3-p95
-        title: 추천 v3 p95 1초 초과
+        title: 추천 v4 p95 1초 초과
         condition: B
         data:
           - refId: A
@@ -150,7 +151,7 @@ groups:
             datasourceUid: dfgg-prometheus
             model:
               refId: A
-              expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{job=~"dfgg-app.*", uri="/api/recommendations/v3"}[5m])) by (le, env))
+              expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{job=~"dfgg-app.*", uri="/api/recommendations/v4"}[5m])) by (le, env))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -182,13 +183,13 @@ groups:
         data:
           - refId: A
             relativeTimeRange:
-              from: 900
+              from: 3600
               to: 0
             datasourceUid: dfgg-prometheus
             model:
               refId: A
-              # 조회가 초당 0.5건 넘을 때만 본다. 트래픽이 적으면 첫 조회(미스) 비중이 커서 히트율이 흔들린다.
-              expr: (sum(rate(cache_gets_total{job=~"dfgg-app.*", cache="build_transition", result="hit"}[10m])) by (env) / sum(rate(cache_gets_total{job=~"dfgg-app.*", cache="build_transition"}[10m])) by (env)) and on(env) (sum(rate(cache_gets_total{job=~"dfgg-app.*", cache="build_transition"}[10m])) by (env) > 0.5)
+              # 워밍업을 뺀 추천 요청만 본다. 1시간에 100건이 안 되면 첫 조회(미스) 비중이 커서 히트율이 흔들리므로 보지 않는다.
+              expr: (sum(rate(build_cache_requests_total{job=~"dfgg-app.*", result="hit"}[1h])) by (env) / sum(rate(build_cache_requests_total{job=~"dfgg-app.*"}[1h])) by (env)) and on(env) (sum(increase(build_cache_requests_total{job=~"dfgg-app.*"}[1h])) by (env) >= 100)
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -210,7 +211,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: '{{ $labels.env }} Build 전이 캐시 히트율이 15분째 90% 미만입니다(기대 98~99%). 대시보드 Build 전이 캐시에서 밀려남이 늘었으면 BUILD_CACHE_MAXIMUM_SIZE를 올리고, 세대가 계속 오르면 데이터 버전 계산을 확인합니다.'
+          summary: '{{ $labels.env }} 추천 요청의 Build 전이 캐시 히트율(최근 1시간)이 15분째 90% 미만입니다(평소 약 95%). 대시보드 Build 전이 캐시에서 밀려남이 늘었으면 BUILD_CACHE_MAXIMUM_SIZE를 올리고, 세대가 계속 오르면 데이터 버전 계산을 확인합니다.'
           dashboard: Grafana → dfgg 폴더 → dfgg — 서비스 건강
         noDataState: OK
         execErrState: Error
@@ -324,6 +325,179 @@ groups:
           severity: critical
         annotations:
           summary: 'dfgg-db-main(수집 DB)의 여유 디스크가 2GB 아래입니다. 이 DB는 여유가 10% 아래로 가면 RDS가 디스크를 자동으로 늘리므로(9/21·9/26·10/1에 10GiB씩), 이 알림은 자동 확장이 일어나지 않았다는 뜻입니다 — 상한 도달이나 6시간 대기 중 급증을 의심합니다.'
+          dashboard: Grafana → dfgg 폴더 → dfgg — 서비스 건강
+        noDataState: OK
+        execErrState: Error
+      - uid: dfgg-alb-unhealthy-target
+        title: ALB 대상 이탈 (prod)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: dfgg-cloudwatch
+            model:
+              refId: A
+              queryMode: Metrics
+              metricQueryType: 0
+              metricEditorMode: 0
+              namespace: AWS/ApplicationELB
+              metricName: UnHealthyHostCount
+              statistic: Maximum
+              dimensions:
+                LoadBalancer: app/dfgg-alb/2fe3449da14a7201
+                TargetGroup: targetgroup/dfgg-prod-tg/a36dea9c4192eece
+              period: '60'
+              region: ap-northeast-2
+              matchExact: true
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings:
+                mode: dropNN
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0
+        for: 2m
+        labels:
+          env: prod
+          severity: warning
+        annotations:
+          summary: 'dfgg-prod-tg에 unhealthy 대상이 있습니다. 남은 서버로 서비스는 되지만 이중화가 깨진 상태입니다. EC2 > 대상 그룹 > 대상 탭에서 어느 서버인지 보고, 그 서버의 /healthz와 readiness를 확인합니다.'
+          dashboard: Grafana → dfgg 폴더 → dfgg — 서비스 건강
+        noDataState: OK
+        execErrState: Error
+      - uid: dfgg-alb-no-healthy-target
+        title: ALB 정상 대상 없음 (prod)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: dfgg-cloudwatch
+            model:
+              refId: A
+              queryMode: Metrics
+              metricQueryType: 0
+              metricEditorMode: 0
+              namespace: AWS/ApplicationELB
+              metricName: HealthyHostCount
+              statistic: Minimum
+              dimensions:
+                LoadBalancer: app/dfgg-alb/2fe3449da14a7201
+                TargetGroup: targetgroup/dfgg-prod-tg/a36dea9c4192eece
+              period: '60'
+              region: ap-northeast-2
+              matchExact: true
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings:
+                mode: dropNN
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: lt
+                    params:
+                      - 1
+        for: 1m
+        labels:
+          env: prod
+          severity: critical
+        annotations:
+          summary: 'dfgg-prod-tg에 healthy 대상이 하나도 없습니다. ALB로 들어오는 요청이 모두 실패하거나 unhealthy 서버로 그대로 갑니다. DB 장애처럼 두 서버에 함께 걸린 원인을 먼저 의심합니다.'
+          dashboard: Grafana → dfgg 폴더 → dfgg — 서비스 건강
+        noDataState: OK
+        execErrState: Error
+      - uid: dfgg-alb-5xx
+        title: ALB 5xx 응답 발생 (prod)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 1800
+              to: 0
+            datasourceUid: dfgg-cloudwatch
+            model:
+              refId: A
+              queryMode: Metrics
+              metricQueryType: 0
+              metricEditorMode: 0
+              namespace: AWS/ApplicationELB
+              metricName: HTTPCode_ELB_5XX_Count
+              statistic: Sum
+              dimensions:
+                LoadBalancer: app/dfgg-alb/2fe3449da14a7201
+              period: '300'
+              region: ap-northeast-2
+              matchExact: true
+          - refId: B
+            relativeTimeRange:
+              from: 1800
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings:
+                mode: dropNN
+          - refId: C
+            relativeTimeRange:
+              from: 1800
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 10
+        for: 5m
+        labels:
+          env: prod
+          severity: warning
+        annotations:
+          summary: 'ALB가 직접 만든 5xx(502/503/504)가 5분에 10건을 넘었습니다. 서버까지 가지 못한 요청이라 Nginx 로그와 앱 지표에는 남지 않습니다. 대상 상태와 서버 응답 시간을 확인합니다.'
           dashboard: Grafana → dfgg 폴더 → dfgg — 서비스 건강
         noDataState: OK
         execErrState: Error

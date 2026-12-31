@@ -32,6 +32,40 @@ spring:
       ddl-auto: none
     open-in-view: false
 
+  # @ApplicationModule을 붙인 패키지만 모듈로 본다. 도메인을 하나씩 옮기는 동안 계층 패키지가 모듈로 잡히지 않게 한다.
+  modulith:
+    detection-strategy: explicitly-annotated
+    events:
+      # event_publication 테이블은 Flyway(V29)가 만든다.
+      jdbc:
+        schema-initialization:
+          enabled: false
+      # 끝난 이벤트는 지운다. 테이블에는 처리할 것과 실패한 것만 남는다.
+      completion-mode: DELETE
+      # 이 시간이 지나도 끝나지 않으면 앱이 종료된 것으로 보고 FAILED로 바꾼다. 스케줄링을 켠 서버에서만 확인한다.
+      # 세 값 모두 마지막으로 보낸 시각부터 센다. 실행기에서 차례를 기다리는 시간도 포함되므로 길게 둔다.
+      staleness:
+        published: 30m
+        processing: 30m
+        resubmitted: 30m
+        check-interval: 5m
+
+  # 경기 수집과 대회 픽 수집은 한 번에 몇 분씩 걸린다. 둘이 겹쳐도 이벤트 재시도와 지표 갱신이 돌게 한다.
+  task:
+    scheduling:
+      pool:
+        size: 3
+    # @Async 이벤트 리스너만 쓰는 실행기다. 정규화는 경기 원본 JSON을 통째로 읽으므로 메모리가 작은 수집 서버에 맞춰 고정한다.
+    execution:
+      pool:
+        core-size: 2
+        max-size: 2
+      thread-name-prefix: "event-"
+      # 종료할 때 처리 중인 이벤트를 기다린다. 못 끝낸 이벤트는 재시도가 이어서 처리한다.
+      shutdown:
+        await-termination: true
+        await-termination-period: 20s
+
   # Spring Batch 메타 테이블은 Flyway(V25)가 만든다.
   # 기동 시 Job 자동 실행은 끈다. 켜 두면 서빙 슬롯이 뜰 때마다 집계가 돈다. 집계는 일회성 실행에서만 켠다(#326).
   batch:
@@ -93,7 +127,7 @@ recommendation:
     lookup-path: "${SITUATIONAL_LOOKUP_PATH:}"
     min-lift: "${SITUATIONAL_MIN_LIFT:2.0}"
     min-base-rate: "${SITUATIONAL_MIN_BASE_RATE:0.01}"
-  recent-patch-window-size: "${RECOMMENDATION_RECENT_PATCH_WINDOW_SIZE:3}"
+  recent-patch-window-size: "${RECOMMENDATION_RECENT_PATCH_WINDOW_SIZE:2}"
   # Build 전이 쿼리 캐시. 용량은 피크 동시 게임 × 2로 잡는다(활성 키보다 작으면 히트율이 무너진다).
   # 워밍업은 readiness 전에 돌아 빈 캐시로 트래픽을 받지 않게 한다.
   # 시간 상한은 기동 시간과 합쳐 배포의 readiness 대기(90초, be-deploy-container.yml) 안에 들어와야 한다.
@@ -108,7 +142,7 @@ recommendation:
   rune:
     # 비우면 룬 기록의 최신 패치부터 patch-window개를 차례로 보고 추천이 나오는 패치를 쓴다. 값을 넣으면 그 패치로 고정한다. 통계와 룬 이미지가 함께 따른다.
     patch: "${RUNE_RECOMMENDATION_PATCH:}"
-    patch-window: "${RUNE_RECOMMENDATION_PATCH_WINDOW:3}"
+    patch-window: "${RUNE_RECOMMENDATION_PATCH_WINDOW:2}"
     # 챔피언·포지션 판 수가 minimum-games보다 적으면 추천하지 않고, (핵심 룬, 보조 계열) 묶음이 minimum-path-games보다 적으면 고르지 않는다.
     minimum-games: "${RUNE_RECOMMENDATION_MINIMUM_GAMES:100}"
     minimum-path-games: "${RUNE_RECOMMENDATION_MINIMUM_PATH_GAMES:5}"
@@ -137,8 +171,6 @@ recommendation:
     self-synergy: "${RECOMMENDATION_CANDIDATE_TOP_K_SELF_SYNERGY:10}"
     ally-synergy: "${RECOMMENDATION_CANDIDATE_TOP_K_ALLY_SYNERGY:10}"
     counter: "${RECOMMENDATION_CANDIDATE_TOP_K_COUNTER:10}"
-  v2-min-sample-count: "${RECOMMENDATION_V2_MIN_SAMPLE_COUNT:30}"
-  v2-tiers: "${RECOMMENDATION_V2_TIERS:PLATINUM,EMERALD,DIAMOND,MASTER,GRANDMASTER,CHALLENGER}"
   v3:
     # 집계·export·서빙이 공유하는 티어. 정책이 바뀌면 여기만 바꾸고 재집계·재학습한다.
     tiers: "${RECOMMENDATION_V3_TIERS:EMERALD,DIAMOND,MASTER,GRANDMASTER,CHALLENGER}"
@@ -147,7 +179,8 @@ collection:
   scheduler:
     enabled: "${COLLECTION_SCHEDULER_ENABLED:false}"
     # 이전 실행이 끝난 뒤 이만큼 쉬고 다음 실행을 시작한다. Riot 호출 간격은 RiotRateLimitExecutor가 지킨다.
-    fixed-delay: "${COLLECTION_SCHEDULER_FIXED_DELAY:10s}"
+    # 호출 간격(2분에 95번이면 1.264초)보다 길면 그만큼 호출 한도를 못 쓴다.
+    fixed-delay: "${COLLECTION_SCHEDULER_FIXED_DELAY:1s}"
     tiers: "${COLLECTION_SCHEDULER_TIERS:PLATINUM}"
     divisions: "${COLLECTION_SCHEDULER_DIVISIONS:I}"
     player-page-size: "${COLLECTION_SCHEDULER_PLAYER_PAGE_SIZE:100}"
@@ -156,6 +189,18 @@ collection:
     # 매치 ID를 이 기간 안의 경기로만 조회한다. 최근에 게임하지 않은 플레이어는 매치 ID 조회 1회로 끝난다.
     match-lookback: "${COLLECTION_SCHEDULER_MATCH_LOOKBACK:14d}"
     recover-missing-timelines: "${COLLECTION_SCHEDULER_RECOVER_MISSING_TIMELINES:false}"
+
+event-publication:
+  retry:
+    # 환경 변수를 직접 읽지 않는다. 야간 집계가 같은 환경 파일을 쓰면서 collection.scheduler.enabled만 인자로 끈다.
+    enabled: "${collection.scheduler.enabled}"
+    fixed-delay: 1m
+    # 한 번에 다시 보내는 이벤트 수
+    batch-size: 50
+    # 첫 실행을 포함한 횟수. 넘으면 FAILED로 남기고 다시 보내지 않는다.
+    max-attempts: 6
+    # 다음 시도까지 기다리는 시간. 시도할 때마다 두 배가 된다.
+    backoff: 5m
 
 server:
   shutdown: graceful
@@ -220,3 +265,6 @@ assets:
   s3:
     bucket: "${ASSETS_S3_BUCKET:}"
     region: "${ASSETS_S3_REGION:ap-northeast-2}"
+  # 서빙 패치 아이콘 폴더가 S3에 없으면 이전 패치 폴더로 물러난다(기동 때 한 번 확인).
+  icon-fallback:
+    enabled: "${ASSETS_ICON_FALLBACK_ENABLED:true}"

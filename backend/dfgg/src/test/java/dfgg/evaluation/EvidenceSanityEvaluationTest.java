@@ -2,20 +2,20 @@ package dfgg.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.item.ItemService;
-import dfgg.application.itemstats.ItemStatsAggregationService;
-import dfgg.domain.language.Language;
-import dfgg.application.recommend.NextItemRecommendationService;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.match.NormalizedMatchParticipant;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
-import dfgg.domain.match.TierScope;
-import dfgg.presentation.dto.ChampionDto;
-import dfgg.presentation.dto.ChampionRefDto;
-import dfgg.presentation.dto.RecommendedItemDto;
-import dfgg.presentation.dto.request.NextItemRecommendationRequest;
-import dfgg.presentation.dto.response.NextItemRecommendationResponse;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionRefDto;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.item.ItemService;
+import dfgg.catalog.language.Language;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.recommendation.serving.NextItemRecommendationService;
+import dfgg.recommendation.serving.dto.RecommendedItemDto;
+import dfgg.recommendation.serving.dto.request.NextItemRecommendationRequest;
+import dfgg.recommendation.serving.dto.response.NextItemRecommendationResponse;
+import dfgg.stats.TierScope;
+import dfgg.stats.item.ItemStatsAggregationService;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -148,8 +148,17 @@ class EvidenceSanityEvaluationTest {
     }
 
     private String names(List<ChampionRefDto> refs) {
-        return refs.isEmpty() ? "-" : refs.stream()
-                .map(ChampionRefDto::name).collect(Collectors.joining(", "));
+        if (refs.isEmpty()) {
+            return "-";
+        }
+        return refs.stream().map(ChampionRefDto::name).collect(Collectors.joining(", "));
+    }
+
+    private static double percent(int part, int whole) {
+        if (whole == 0) {
+            return 0.0;
+        }
+        return 100.0 * part / whole;
     }
 
     private String render(Map<String, Map<String, String>> samplesByPosition,
@@ -157,7 +166,7 @@ class EvidenceSanityEvaluationTest {
         StringBuilder out = new StringBuilder("# Checkpoint B — evidence 표본\n\n");
         out.append(String.format("추천 칸 %,d / evidence 있는 칸 %,d (%.1f%%) / "
                         + "evidence가 나온 챔피언 %d종%n%n",
-                slots, withEvidence, slots == 0 ? 0.0 : 100.0 * withEvidence / slots,
+                slots, withEvidence, percent(withEvidence, slots),
                 championsWithEvidence.size()));
         samplesByPosition.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
             out.append(String.format("## %s%n%n", entry.getKey()));

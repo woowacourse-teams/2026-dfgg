@@ -1,9 +1,9 @@
 package dfgg.evaluation;
 
-import static dfgg.application.recommend.v3.CandidateSource.ALLY_SYNERGY;
-import static dfgg.application.recommend.v3.CandidateSource.BUILD;
-import static dfgg.application.recommend.v3.CandidateSource.COUNTER;
-import static dfgg.application.recommend.v3.CandidateSource.SELF_SYNERGY;
+import static dfgg.recommendation.candidate.CandidateSource.ALLY_SYNERGY;
+import static dfgg.recommendation.candidate.CandidateSource.BUILD;
+import static dfgg.recommendation.candidate.CandidateSource.COUNTER;
+import static dfgg.recommendation.candidate.CandidateSource.SELF_SYNERGY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
@@ -186,19 +186,19 @@ class RecallTallyTest {
     void recallAtPosition_WhenPositionsDiffer_ReportsSeparately() {
         // given: 서포터에서는 Ally만 찾았고, 미드에서는 Build만 찾았다
         RecallTally tally = new RecallTally();
-        tally.record(dfgg.domain.champion.ChampionPosition.SUPPORT, 1,
+        tally.record(dfgg.catalog.champion.ChampionPosition.SUPPORT, 1,
                 Map.of(BUILD, List.of(6673L), ALLY_SYNERGY, List.of(GROUND_TRUTH)), GROUND_TRUTH);
-        tally.record(dfgg.domain.champion.ChampionPosition.MID, 1,
+        tally.record(dfgg.catalog.champion.ChampionPosition.MID, 1,
                 Map.of(BUILD, List.of(GROUND_TRUTH), ALLY_SYNERGY, List.of(6673L)), GROUND_TRUTH);
 
         // when & then
-        assertThat(tally.recallAtPosition(ALLY_SYNERGY, 10, dfgg.domain.champion.ChampionPosition.SUPPORT))
+        assertThat(tally.recallAtPosition(ALLY_SYNERGY, 10, dfgg.catalog.champion.ChampionPosition.SUPPORT))
                 .isEqualTo(1.0);
-        assertThat(tally.recallAtPosition(ALLY_SYNERGY, 10, dfgg.domain.champion.ChampionPosition.MID))
+        assertThat(tally.recallAtPosition(ALLY_SYNERGY, 10, dfgg.catalog.champion.ChampionPosition.MID))
                 .isZero();
         assertThat(tally.uniqueContributionAtPosition(
-                ALLY_SYNERGY, 10, dfgg.domain.champion.ChampionPosition.SUPPORT)).isEqualTo(1.0);
-        assertThat(tally.queryCountAtPosition(dfgg.domain.champion.ChampionPosition.SUPPORT)).isEqualTo(1);
+                ALLY_SYNERGY, 10, dfgg.catalog.champion.ChampionPosition.SUPPORT)).isEqualTo(1.0);
+        assertThat(tally.queryCountAtPosition(dfgg.catalog.champion.ChampionPosition.SUPPORT)).isEqualTo(1);
     }
 
     @Test

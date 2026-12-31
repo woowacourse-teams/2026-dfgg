@@ -1,12 +1,12 @@
 package dfgg.evaluation;
 
-import dfgg.application.ChampionPositionNormalizer;
-import dfgg.application.recommend.v3.GameSituation;
-import dfgg.application.recommend.v3.RecommendationQuery;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.match.CoreItemAcquisition;
-import dfgg.domain.match.MatchStateTimeline;
-import dfgg.domain.match.NormalizedMatchParticipant;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.purchase.CoreItemAcquisition;
+import dfgg.matchdata.normalization.purchase.MatchStateTimeline;
+import dfgg.recommendation.candidate.GameSituation;
+import dfgg.recommendation.candidate.RecommendationQuery;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;

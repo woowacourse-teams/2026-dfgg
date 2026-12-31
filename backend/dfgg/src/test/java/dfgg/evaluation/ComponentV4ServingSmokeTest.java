@@ -9,32 +9,29 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.champion.ChampionService;
-import dfgg.application.recommend.MultiBuildRecommendationService;
-import dfgg.application.recommend.NextItemRecommendationService;
-import dfgg.application.recommend.NextItemRecommendationV4Service;
-import dfgg.application.recommend.RecommendationService;
-import dfgg.application.recommend.component.ComponentPurchaseBundleMapper;
-import dfgg.application.recommend.component.ComponentRecommendationRuntime;
-import dfgg.application.recommend.context.CompositionFeatureCalculator;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.champion.ChampionService;
+import dfgg.catalog.champion.ChampionTag;
+import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
+import dfgg.catalog.image.ImageUrls;
+import dfgg.catalog.item.ItemInventory;
 import dfgg.common.handler.GlobalExceptionHandler;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.champion.ChampionTag;
-import dfgg.domain.image.ImageUrls;
-import dfgg.domain.match.BuildPathResolver;
-import dfgg.domain.match.ItemInventory;
-import dfgg.infrastructure.config.ComponentLtrConfiguration;
-import dfgg.infrastructure.config.ComponentRuntimeConfiguration;
-import dfgg.infrastructure.config.LeagueOfLegendsVersionProperties;
-import dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog;
-import dfgg.presentation.RecommendationController;
-import dfgg.presentation.dto.ChampionDto;
-import dfgg.presentation.dto.RecommendedItemDto;
-import dfgg.presentation.dto.request.InventoryItemRequest;
-import dfgg.presentation.dto.request.NextItemRecommendationV4Request;
-import dfgg.presentation.dto.response.NextItemRecommendationResponse;
-import dfgg.presentation.dto.response.NextItemRecommendationV4Response;
+import dfgg.recommendation.component.BuildPathResolver;
+import dfgg.recommendation.feature.CompositionFeatureCalculator;
+import dfgg.recommendation.serving.NextItemRecommendationService;
+import dfgg.recommendation.serving.NextItemRecommendationV4Service;
+import dfgg.recommendation.serving.RecommendationController;
+import dfgg.recommendation.serving.component.ComponentPurchaseBundleMapper;
+import dfgg.recommendation.serving.component.ComponentRecommendationRuntime;
+import dfgg.recommendation.serving.config.ComponentLtrConfiguration;
+import dfgg.recommendation.serving.config.ComponentRuntimeConfiguration;
+import dfgg.recommendation.serving.dto.RecommendedItemDto;
+import dfgg.recommendation.serving.dto.request.InventoryItemRequest;
+import dfgg.recommendation.serving.dto.request.NextItemRecommendationV4Request;
+import dfgg.recommendation.serving.dto.response.NextItemRecommendationResponse;
+import dfgg.recommendation.serving.dto.response.NextItemRecommendationV4Response;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -80,7 +77,7 @@ class ComponentV4ServingSmokeTest {
 
         new ApplicationContextRunner()
                 .withUserConfiguration(ComponentLtrConfiguration.class, ComponentRuntimeConfiguration.class)
-                .withBean(LeagueOfLegendsVersionProperties.class, () -> new LeagueOfLegendsVersionProperties(patch))
+                .withBean(dfgg.recommendation.serving.ServingPatch.class, () -> dfgg.recommendation.serving.ServingPatchFixture.fixed(patch))
                 .withBean(RestClient.Builder.class, RestClient::builder)
                 .withPropertyValues("recommendation.component-ltr.model-path=" + model.toUri(),
                         "recommendation.component-ltr.policy-lookup-path=" + lookup.toUri())
@@ -90,16 +87,15 @@ class ComponentV4ServingSmokeTest {
                     assertThat(runtime.isAvailable()).as("실제 모델·조회표·원격 카탈로그 준비").isTrue();
                     var catalog = runtime.catalog();
                     var service = new NextItemRecommendationV4Service(core, runtime, championService,
-                            org.mockito.Mockito.mock(dfgg.application.counter.ChampionPositionReader.class),
+                            org.mockito.Mockito.mock(dfgg.stats.position.ChampionPositionReader.class),
                             new CompositionFeatureCalculator(repository),
                             new ComponentPurchaseBundleMapper(new ImageUrls("smoke-test", "ap-northeast-2", patch)),
-                            new LeagueOfLegendsVersionProperties(patch),
-                            dfgg.application.recommend.situational.SituationalComponentRuntime.disabled(),
-                            new dfgg.application.recommend.situational.SituationalItemMapper(new ImageUrls("smoke-test", "ap-northeast-2", patch),
-                                    new dfgg.domain.item.trait.ItemTraitCatalog()),
+                            dfgg.recommendation.serving.ServingPatchFixture.fixed(patch),
+                            dfgg.recommendation.serving.situational.SituationalComponentRuntime.disabled(),
+                            new dfgg.recommendation.serving.situational.SituationalItemMapper(new ImageUrls("smoke-test", "ap-northeast-2", patch),
+                                    new dfgg.catalog.item.trait.ItemTraitCatalog()),
                             new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
-                    var mvc = MockMvcBuilders.standaloneSetup(new RecommendationController(
-                            mock(RecommendationService.class), mock(MultiBuildRecommendationService.class), core, service))
+                    var mvc = MockMvcBuilders.standaloneSetup(new RecommendationController(service))
                             .setControllerAdvice(new GlobalExceptionHandler()).build();
                     var cases = new ArrayList<Map<String, Object>>();
                     for (long gold : List.of(0L, 350L, 1000L, 1500L)) {

@@ -4,25 +4,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.ChampionPositionNormalizer;
-import dfgg.application.champion.ChampionService;
-import dfgg.application.match.ParticipantItemPurchaseBundle;
-import dfgg.application.match.ParticipantItemPurchaseSnapshot;
-import dfgg.application.match.ParticipantItemPurchaseSnapshotService;
-import dfgg.application.match.PurchaseInventoryReconstructor;
-import dfgg.application.recommend.component.ComponentRecommendationService;
-import dfgg.application.recommend.component.CoreComponentRecommendationService;
-import dfgg.application.recommend.component.ScoredPurchase;
-import dfgg.application.recommend.context.CompositionFeatureCalculator;
-import dfgg.domain.match.ItemInventory;
-import dfgg.domain.match.ItemPurchaseType;
-import dfgg.domain.match.NormalizedMatchParticipant;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
-import dfgg.domain.match.ComponentPolicyLookup;
-import dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog;
-import dfgg.infrastructure.external.dto.ItemResponse;
-import dfgg.presentation.dto.ChampionDto;
-import dfgg.presentation.dto.request.NextItemRecommendationRequest;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionPositionNormalizer;
+import dfgg.catalog.champion.ChampionService;
+import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.ItemInventory;
+import dfgg.catalog.item.ItemPurchaseType;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseBundle;
+import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseSnapshot;
+import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseSnapshotService;
+import dfgg.matchdata.normalization.purchase.PurchaseInventoryReconstructor;
+import dfgg.recommendation.component.ComponentPolicyLookup;
+import dfgg.recommendation.feature.CompositionFeatureCalculator;
+import dfgg.recommendation.serving.component.ComponentRecommendationService;
+import dfgg.recommendation.serving.component.CoreComponentRecommendationService;
+import dfgg.recommendation.serving.component.ScoredPurchase;
+import dfgg.recommendation.serving.dto.request.NextItemRecommendationRequest;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -76,7 +76,7 @@ class ComponentEvaluationFrameworkTest {
         output = Path.of(required("evaluation.framework.output"));
         assertThat(Files.exists(output.resolve("replay-results.jsonl"))).as("기존 평가 보존").isFalse();
         response = mapper.readValue(Path.of(required("evaluation.framework.catalog")).toFile(), ItemResponse.class);
-        String version = response.dataVersion() == null ? response.version() : response.dataVersion();
+        String version = response.catalogVersion();
         patch = version.substring(0, version.lastIndexOf('.'));
         catalog = new DataDragonPurchaseItemCatalog(response.data());
         assertThat(lookup.enabled()).as("Preparation 경로를 반드시 실행한다").isTrue();
@@ -107,7 +107,7 @@ class ComponentEvaluationFrameworkTest {
         result.put("replayInputSha256", hash(Files.readAllBytes(output.resolve("replay-input.jsonl"))));
         result.put("inputPolicy", "RESTORED_INVENTORY_AND_GOLD_LOWER; PAST_OWNED_CORE_OR_BOOTS; ALL_REPLAYABLE_STAGES");
         result.put("coreScore", "NOT_EXPOSED_BY_SERVING_RESPONSE");
-        result.put("statisticsSnapshot", jdbc.queryForList("select count(*) as samples, count(distinct match_id) as matches, max(id) as max_id from composition_stats_samples"));
+        result.put("statisticsSnapshot", jdbc.queryForList("select count(*) as samples, count(distinct match_id) as matches, max(id) as max_id from normalized_match_participants where core_item_purchase_order_complete"));
         return result;
     }
 
@@ -149,12 +149,12 @@ class ComponentEvaluationFrameworkTest {
                     assertThat(purchase.candidate().features().subList(46, 55)).isEqualTo(composition.values());
                     assertThat(purchase.candidate().features().get(4)).isLessThanOrEqualTo(6.0);
                     purchase.candidate().itemQuantities().keySet().forEach(id -> assertThat(catalog.find(id)).isPresent());
-                    if (purchase.candidateSource() != dfgg.domain.match.ComponentCandidateGenerator.Source.TARGET_PATH) {
+                    if (purchase.candidateSource() != dfgg.recommendation.component.ComponentCandidateGenerator.Source.TARGET_PATH) {
                         policyCandidates++;
                         int id = purchase.policyItemId();
                         assertThat(purchase.candidate().itemQuantities()).containsKey(id);
                         assertThat(inventory.quantityOf(id)).isZero();
-                        assertThat(policies).extracting(dfgg.domain.match.ComponentPolicyEvidence::itemId).contains(id);
+                        assertThat(policies).extracting(dfgg.recommendation.component.ComponentPolicyEvidence::itemId).contains(id);
                     }
                 }
                 branches.add(branchRow(prediction));
@@ -174,14 +174,14 @@ class ComponentEvaluationFrameworkTest {
 
     /** 후보의 구매 순서를 다시 실행해 남은 레시피, 비용, 실제 보유 상태를 검증한다. */
     private void verifyPurchase(int target, ItemInventory before, ScoredPurchase purchase) {
-        var matcher = new dfgg.domain.match.PurchaseRecipeMatcher(catalog);
-        var resolver = new dfgg.domain.match.BuildPathResolver(catalog);
+        var matcher = new dfgg.matchdata.normalization.purchase.PurchaseRecipeMatcher(catalog);
+        var resolver = new dfgg.recommendation.component.BuildPathResolver(catalog);
         ItemInventory after = before;
         long cost = 0;
         for (int id : purchase.candidate().purchaseOrder()) {
-            if (purchase.candidateSource() == dfgg.domain.match.ComponentCandidateGenerator.Source.TARGET_PATH) {
+            if (purchase.candidateSource() == dfgg.recommendation.component.ComponentCandidateGenerator.Source.TARGET_PATH) {
                 assertThat(matcher.remainingPath(catalog.find(target).orElseThrow(), after).stream()
-                        .map(dfgg.domain.match.PurchaseCatalogItem::id)).as("이미 채워진 레시피 위치를 중복 구매하지 않는다").contains(id);
+                        .map(dfgg.catalog.item.PurchaseCatalogItem::id)).as("이미 채워진 레시피 위치를 중복 구매하지 않는다").contains(id);
             }
             var step = resolver.singlePurchase(id, after, Long.MAX_VALUE);
             assertThat(step).isNotNull();
@@ -202,7 +202,7 @@ class ComponentEvaluationFrameworkTest {
         row.put("status", branch.status().name());
         row.put("reason", branch.reason());
         row.put("candidateCount", branch.rankedPurchases().size());
-        row.put("policyCandidateCount", branch.rankedPurchases().stream().filter(p -> p.candidateSource() != dfgg.domain.match.ComponentCandidateGenerator.Source.TARGET_PATH).count());
+        row.put("policyCandidateCount", branch.rankedPurchases().stream().filter(p -> p.candidateSource() != dfgg.recommendation.component.ComponentCandidateGenerator.Source.TARGET_PATH).count());
         row.put("top3", branch.rankedPurchases().stream().limit(3).map(p -> Map.of(
                 "rank", p.rankWithinTarget(), "items", namedItems(p.candidate().itemQuantities()), "itemQuantities", p.candidate().itemQuantities(),
                 "source", p.candidateSource().name(), "score", p.score(), "cost", p.additionalCost(), "features", p.candidate().features())).toList());
@@ -226,13 +226,20 @@ class ComponentEvaluationFrameworkTest {
             }
         }
         Set<String> events = new HashSet<>(jdbc.queryForList("select distinct match_id from normalized_match_participant_item_events", String.class));
-        Set<String> inStats = new HashSet<>(jdbc.queryForList("select distinct match_id from composition_stats_samples", String.class));
+        Set<String> inStats = new HashSet<>(jdbc.queryForList("select distinct match_id from normalized_match_participants where core_item_purchase_order_complete", String.class));
         int done = 0;
         try (var writer = Files.newBufferedWriter(output.resolve("replay-results.jsonl"))) {
             for (var entry : byMatch.entrySet()) {
-                List<NormalizedMatchParticipant> team = events.contains(entry.getKey()) ? participants.findByMatchId(entry.getKey()) : List.of();
-                var bundles = team.size() == 10 ? snapshots.bundlesForMatch(entry.getKey()) : List.<ParticipantItemPurchaseBundle>of();
-                var purchases = team.size() == 10 ? snapshots.snapshotsForMatch(entry.getKey()) : List.<ParticipantItemPurchaseSnapshot>of();
+                List<NormalizedMatchParticipant> team = List.of();
+                if (events.contains(entry.getKey())) {
+                    team = participants.findByMatchId(entry.getKey());
+                }
+                List<ParticipantItemPurchaseBundle> bundles = List.of();
+                List<ParticipantItemPurchaseSnapshot> purchases = List.of();
+                if (team.size() == 10) {
+                    bundles = snapshots.bundlesForMatch(entry.getKey());
+                    purchases = snapshots.snapshotsForMatch(entry.getKey());
+                }
                 for (var label : entry.getValue()) {
                     var result = identity(label);
                     result.put("statisticsContainsMatch", inStats.contains(entry.getKey()));
@@ -281,12 +288,12 @@ class ComponentEvaluationFrameworkTest {
                 row.put("observedCoreRank", prediction.coreRank());
                 row.put("branchStatus", prediction.component().status().name());
                 row.put("candidateCount", prediction.component().rankedPurchases().size());
-                row.put("reason", prediction.component().status() == ComponentRecommendationService.Status.OK ? "CANDIDATE_MISS" : prediction.component().status().name());
+                row.put("reason", missReason(prediction.component().status()));
                 for (var purchase : prediction.component().rankedPurchases()) {
                     if (!purchase.candidate().itemQuantities().equals(observed)) continue;
                     row.put("observedComponentRank", purchase.rankWithinTarget());
                     row.put("positiveSource", purchase.candidateSource().name());
-                    row.put("reason", purchase.rankWithinTarget() == 1 ? "SUCCESS" : "COMPONENT_RANK_MISS");
+                    row.put("reason", rankReason(purchase.rankWithinTarget()));
                 }
             }
         } catch (RuntimeException exception) {
@@ -327,6 +334,21 @@ class ComponentEvaluationFrameworkTest {
         if (name == null) throw new IllegalArgumentException("Champion catalog missing: " + id);
         assertThat(champions.findChampionByName(name).getChampionId()).isEqualTo((long) id);
         return new ChampionDto(name, role);
+    }
+
+    /** 후보 생성이 성공했는데 관측 구매가 없으면 후보 누락이다. */
+    private static String missReason(ComponentRecommendationService.Status status) {
+        if (status == ComponentRecommendationService.Status.OK) {
+            return "CANDIDATE_MISS";
+        }
+        return status.name();
+    }
+
+    private static String rankReason(int rankWithinTarget) {
+        if (rankWithinTarget == 1) {
+            return "SUCCESS";
+        }
+        return "COMPONENT_RANK_MISS";
     }
 
     private Map<String, Object> identity(JsonNode label) {

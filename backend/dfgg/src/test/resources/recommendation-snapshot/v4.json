@@ -1,0 +1,57 @@
+{
+  "recommendedItems": [
+    {
+      "id": 3006,
+      "name": "Berserker's Greaves",
+      "imageUrl": "https://test-bucket.s3.ap-northeast-2.amazonaws.com/dfgg/images/99.1/items/3006.png",
+      "description": {
+        "counter": [],
+        "ally": [],
+        "traits": [
+          "Attack Speed"
+        ]
+      },
+      "purchaseBundle": null
+    },
+    {
+      "id": 3036,
+      "name": "Lord Dominik's Regards",
+      "imageUrl": "https://test-bucket.s3.ap-northeast-2.amazonaws.com/dfgg/images/99.1/items/3036.png",
+      "description": {
+        "counter": [],
+        "ally": [],
+        "traits": [
+          "Armor Penetration vs Tanks"
+        ]
+      },
+      "purchaseBundle": null
+    },
+    {
+      "id": 3047,
+      "name": "Plated Steelcaps",
+      "imageUrl": "https://test-bucket.s3.ap-northeast-2.amazonaws.com/dfgg/images/99.1/items/3047.png",
+      "description": {
+        "counter": [],
+        "ally": [],
+        "traits": [
+          "Basic Attack Damage Reduction"
+        ]
+      },
+      "purchaseBundle": null
+    },
+    {
+      "id": 3072,
+      "name": "Bloodthirster",
+      "imageUrl": "https://test-bucket.s3.ap-northeast-2.amazonaws.com/dfgg/images/99.1/items/3072.png",
+      "description": {
+        "counter": [],
+        "ally": [],
+        "traits": [
+          "Life Steal & Shield"
+        ]
+      },
+      "purchaseBundle": null
+    }
+  ],
+  "situationalItems": []
+}

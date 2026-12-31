@@ -43,3 +43,6 @@ recommendation:
 assets:
   s3:
     bucket: "evaluation-not-used"
+  # 기동 때 S3에 아이콘 폴더가 있는지 확인하지 않는다.
+  icon-fallback:
+    enabled: false

@@ -8,11 +8,11 @@
 #   --game-situation은 게임 상황까지 읽는 Core 모델(v5)이다. 주면 game-situation/model.json으로 담는다.
 #   이름의 날짜는 묶음에 담은 모델 중 가장 최근에 학습한 모델의 날짜를 쓴다.
 #
-#   MODEL_S3_PREFIX  올릴 위치 (기본값 s3://techcourse-project-2026/dfgg/ltr)
+#   MODEL_S3_PREFIX  올릴 위치 (기본값 s3://dfgg-prod/dfgg/ltr)
 
 set -Eeuo pipefail
 
-prefix=${MODEL_S3_PREFIX:-s3://techcourse-project-2026/dfgg/ltr}
+prefix=${MODEL_S3_PREFIX:-s3://dfgg-prod/dfgg/ltr}
 component_files=(model.json component-policy-lookup.json situational-component-lookup.json)
 name_pattern='^ltr-[0-9]{6}(-[0-9]+)?$'
 
@@ -47,8 +47,8 @@ fi
 
 bundle="$out/$name"
 [[ ! -e "$bundle" ]] || fail "already exists: $bundle"
-mkdir -p "$bundle/component"
-cp "$core" "$bundle/model.json"
+mkdir -p "$bundle/core" "$bundle/component"
+cp "$core" "$bundle/core/model.json"
 for file in "${component_files[@]}"; do
   cp "$component/$file" "$bundle/component/$file"
 done

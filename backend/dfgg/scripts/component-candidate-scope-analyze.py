@@ -120,11 +120,11 @@ def analyze(args):
             sources.append(Path(export[field]))
     project = Path(__file__).resolve().parents[1]
     sources += [project / path for path in (
-        'src/main/java/dfgg/domain/match/TargetRecipePath.java',
-        'src/main/java/dfgg/domain/match/PurchaseRecipeMatcher.java',
-        'src/main/java/dfgg/application/match/ComponentCandidateScopeDiagnostics.java',
-        'src/main/java/dfgg/application/match/ComponentTrainingDataService.java',
-        'src/test/java/dfgg/application/match/ComponentDatasetExportTest.java')]
+        'src/main/java/dfgg/recommendation/training/TargetRecipePath.java',
+        'src/main/java/dfgg/matchdata/normalization/purchase/PurchaseRecipeMatcher.java',
+        'src/main/java/dfgg/recommendation/training/ComponentCandidateScopeDiagnostics.java',
+        'src/main/java/dfgg/recommendation/training/ComponentTrainingDataService.java',
+        'src/test/java/dfgg/recommendation/training/ComponentDatasetExportTest.java')]
     write_json(args.out_dir / 'analysis-plan.json', {
         'sources': [{'path': str(path.resolve()), 'sha256': sha256(path)} for path in sources],
         'patternKey': ['championId', 'role', 'targetItemId', 'outsideItemId'],

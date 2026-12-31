@@ -5,18 +5,18 @@
 #   사용법: fetch-model.sh [--name ltr-YYMMDD[-N]] [--dry-run]
 #   --name 없으면 current.json이 가리키는 묶음을 받는다.
 #
-#   MODEL_S3_PREFIX  묶음 위치 (기본값 s3://techcourse-project-2026/dfgg/ltr)
+#   MODEL_S3_PREFIX  묶음 위치 (기본값 s3://dfgg-prod/dfgg/ltr)
 #   MODEL_ROOT       설치 위치 (기본값 /opt/dfgg/models)
 #   SLOT_ROOT        슬롯 위치. <슬롯>/model이 가리키는 묶음은 지우지 않는다 (기본값 /opt/dfgg)
 #   MODEL_KEEP       남길 묶음 수. 사용 중인 묶음은 따로 남는다 (기본값 3)
 
 set -Eeuo pipefail
 
-prefix=${MODEL_S3_PREFIX:-s3://techcourse-project-2026/dfgg/ltr}
+prefix=${MODEL_S3_PREFIX:-s3://dfgg-prod/dfgg/ltr}
 root=${MODEL_ROOT:-/opt/dfgg/models}
 slots=${SLOT_ROOT:-/opt/dfgg}
 keep=${MODEL_KEEP:-3}
-required=(model.json component/model.json component/component-policy-lookup.json
+required=(core/model.json component/model.json component/component-policy-lookup.json
   component/situational-component-lookup.json)
 name_pattern='^ltr-[0-9]{6}(-[0-9]+)?$'
 

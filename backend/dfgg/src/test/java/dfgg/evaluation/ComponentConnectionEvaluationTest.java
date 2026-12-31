@@ -3,25 +3,25 @@ package dfgg.evaluation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.item.ItemPurchaseTypeClassifier;
-import dfgg.application.item.ItemService;
-import dfgg.application.match.ParticipantItemPurchaseBundle;
-import dfgg.application.match.ParticipantItemPurchaseSnapshotService;
-import dfgg.application.match.PurchaseInventoryReconstructor;
-import dfgg.application.recommend.component.ComponentCandidateFeatures;
-import dfgg.application.recommend.v3.CandidateGenerator;
-import dfgg.application.recommend.v3.CandidateTopK;
-import dfgg.application.recommend.v3.CandidateUnion;
-import dfgg.application.recommend.v3.HardValidityFilter;
-import dfgg.application.recommend.v3.ranker.CandidateRanker;
-import dfgg.application.recommend.v3.ranker.GradientBoostedTrees;
-import dfgg.domain.item.Item;
-import dfgg.domain.item.ItemRepository;
-import dfgg.domain.match.BuildPathResolver;
-import dfgg.domain.match.ItemPurchaseType;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
-import dfgg.infrastructure.external.catalog.DataDragonPurchaseItemCatalog;
-import dfgg.infrastructure.external.dto.ItemResponse;
+import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
+import dfgg.catalog.datadragon.ItemResponse;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemPurchaseType;
+import dfgg.catalog.item.ItemPurchaseTypeClassifier;
+import dfgg.catalog.item.ItemRepository;
+import dfgg.catalog.item.ItemService;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseBundle;
+import dfgg.matchdata.normalization.purchase.ParticipantItemPurchaseSnapshotService;
+import dfgg.matchdata.normalization.purchase.PurchaseInventoryReconstructor;
+import dfgg.recommendation.candidate.CandidateGenerator;
+import dfgg.recommendation.candidate.CandidateTopK;
+import dfgg.recommendation.candidate.CandidateUnion;
+import dfgg.recommendation.candidate.HardValidityFilter;
+import dfgg.recommendation.component.BuildPathResolver;
+import dfgg.recommendation.feature.ComponentCandidateFeatures;
+import dfgg.recommendation.ranker.CandidateRanker;
+import dfgg.recommendation.ranker.GradientBoostedTrees;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -65,7 +65,7 @@ class ComponentConnectionEvaluationTest {
     @Autowired PurchaseInventoryReconstructor inventoryReconstructor;
     @Autowired NormalizedMatchParticipantRepository participants;
     @Autowired ItemRepository items;
-    @Autowired dfgg.application.recommend.context.CompositionFeatureCalculator compositions;
+    @Autowired dfgg.recommendation.feature.CompositionFeatureCalculator compositions;
     @Autowired List<CandidateGenerator> generators;
     @Autowired CandidateTopK retrievalLimits;
     @Autowired HardValidityFilter validity;
@@ -78,7 +78,7 @@ class ComponentConnectionEvaluationTest {
     void connect() throws Exception {
         var mapper = new ObjectMapper();
         String corePath = environment.getRequiredProperty("recommendation.ltr.model-path");
-        var coreResource = resources.getResource(corePath.contains(":") ? corePath : "classpath:" + corePath);
+        var coreResource = resources.getResource(resourceLocation(corePath));
         byte[] coreBytes;
         try (var input = coreResource.getInputStream()) { coreBytes = input.readAllBytes(); }
         assertThat(mapper.readTree(coreBytes).path("objective").asText())
@@ -96,7 +96,7 @@ class ComponentConnectionEvaluationTest {
         int topK = Integer.getInteger("evaluation.component.core-top-k", 5);
         if (topK < 1) throw new IllegalArgumentException("Core Top-K는 양수여야 합니다.");
         var response = mapper.readValue(Path.of(required("evaluation.component.catalog")).toFile(), ItemResponse.class);
-        String version = response.dataVersion() == null ? response.version() : response.dataVersion();
+        String version = response.catalogVersion();
         assertThat(version).matches("\\d+\\.\\d+\\.\\d+");
         String patch = version.substring(0, version.lastIndexOf('.'));
         ParticipantItemPurchaseBundle bundle = snapshots.bundlesForMatch(matchId).stream()
@@ -130,7 +130,7 @@ class ComponentConnectionEvaluationTest {
 
         var catalog = new DataDragonPurchaseItemCatalog(response.data());
         var purchaseTypes = new ItemPurchaseTypeClassifier().classify(response.data());
-        var componentRecommendations = new dfgg.application.recommend.component.ComponentRecommendationService(componentModel);
+        var componentRecommendations = new dfgg.recommendation.serving.component.ComponentRecommendationService(componentModel);
         var targetIds = topCores.stream().map(c -> Math.toIntExact(c.itemId())).toList();
         var branches = componentRecommendations.recommend(targetIds, bundle.inventoryBefore(), bundle.goldLower(),
                 bundle.purchases().getFirst().sourceEvent().gameTimeMs(), query.position().name(), patch, response, compositions.calculate(query.allyChampionIds(), query.enemyChampionIds()));
@@ -173,5 +173,13 @@ class ComponentConnectionEvaluationTest {
 
     private static String sha256(byte[] bytes) throws Exception {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    }
+
+    /** 접두사가 없는 경로는 classpath에서 찾는다. */
+    private static String resourceLocation(String path) {
+        if (path.contains(":")) {
+            return path;
+        }
+        return "classpath:" + path;
     }
 }

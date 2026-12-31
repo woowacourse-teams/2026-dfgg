@@ -2,23 +2,23 @@ package dfgg.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.item.ItemService;
-import dfgg.application.itemstats.ItemStatsAggregationService;
-import dfgg.application.recommend.v3.CandidateGenerator;
-import dfgg.application.recommend.v3.CandidateSource;
-import dfgg.application.recommend.v3.ScoredItem;
-import dfgg.application.recommend.v3.generator.ChampionBaselineReader;
-import dfgg.application.recommend.v3.generator.AllySynergyCandidateGenerator;
-import dfgg.application.recommend.v3.generator.PairLiftCalculator;
-import dfgg.application.recommend.v3.generator.PairSynergyRetriever;
-import dfgg.application.utils.WilsonScoreCalculator;
-import dfgg.domain.itemstats.ChampionItemRollupRepository;
-import dfgg.domain.itemstats.ChampionPairItemStatsRepository;
-import dfgg.domain.itemstats.ChampionItemStats;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.match.NormalizedMatchParticipant;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
-import dfgg.domain.match.TierScope;
+import dfgg.catalog.item.ItemService;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.recommendation.candidate.CandidateGenerator;
+import dfgg.recommendation.candidate.CandidateSource;
+import dfgg.recommendation.candidate.ScoredItem;
+import dfgg.recommendation.candidate.generator.AllySynergyCandidateGenerator;
+import dfgg.recommendation.candidate.generator.ChampionBaselineReader;
+import dfgg.recommendation.candidate.generator.PairLiftCalculator;
+import dfgg.recommendation.candidate.generator.PairSynergyRetriever;
+import dfgg.recommendation.candidate.generator.WilsonScoreCalculator;
+import dfgg.stats.TierScope;
+import dfgg.stats.item.ChampionItemRollupRepository;
+import dfgg.stats.item.ChampionItemStats;
+import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ChampionPairItemStatsRepository;
+import dfgg.stats.item.ItemStatsAggregationService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -120,7 +120,7 @@ class AllyLiftQualityProbeTest {
                 slots++;
                 lifts.add(item.score());
                 ChampionItemStats stats = statsByItem.get(item.itemId());
-                rates.add(stats == null ? 0.0 : (double) stats.getPurchaseCountAll() / games);
+                rates.add(purchaseRate(stats, games));
                 if (buildItems.contains(item.itemId())) {
                     overlapping++;
                 }
@@ -189,5 +189,12 @@ class AllyLiftQualityProbeTest {
             }
         }
         return snapshots;
+    }
+
+    private static double purchaseRate(ChampionItemStats stats, int games) {
+        if (stats == null) {
+            return 0.0;
+        }
+        return (double) stats.getPurchaseCountAll() / games;
     }
 }

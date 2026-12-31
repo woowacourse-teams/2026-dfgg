@@ -3,29 +3,29 @@ package dfgg.evaluation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.itemstats.ItemStatsAggregationResult;
-import dfgg.application.itemstats.ItemStatsAggregationService;
-import dfgg.application.item.ItemService;
-import dfgg.application.match.CoreItemPurchaseOrderCalculator;
-import dfgg.application.match.MatchStateTimelineReader;
-import dfgg.application.recommend.v3.CandidateGenerator;
-import dfgg.application.recommend.v3.CandidateTopK;
-import dfgg.application.recommend.v3.CandidateUnion;
-import dfgg.application.recommend.v3.GeneratorResult;
-import dfgg.application.recommend.v3.HardValidityFilter;
-import dfgg.application.recommend.v3.feature.CandidateFeatures;
-import dfgg.application.recommend.v3.feature.FeatureExtractionPipeline;
-import dfgg.domain.champion.ChampionPosition;
-import dfgg.domain.item.Item;
-import dfgg.domain.itemstats.ChampionItemStats;
-import dfgg.domain.itemstats.ChampionItemStatsRepository;
-import dfgg.domain.match.CoreItemAcquisition;
-import dfgg.domain.match.NormalizedMatchParticipant;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
-import dfgg.domain.match.RawMatchTimeline;
-import dfgg.domain.match.RawMatchTimelineRepository;
-import dfgg.domain.match.TierScope;
-import dfgg.domain.match.PatchVersion;
+import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemService;
+import dfgg.catalog.patch.PatchVersion;
+import dfgg.matchdata.collection.RawMatchTimeline;
+import dfgg.matchdata.collection.RawMatchTimelineRepository;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.matchdata.normalization.purchase.CoreItemAcquisition;
+import dfgg.matchdata.normalization.purchase.CoreItemPurchaseOrderCalculator;
+import dfgg.matchdata.normalization.purchase.MatchStateTimelineReader;
+import dfgg.recommendation.candidate.CandidateGenerator;
+import dfgg.recommendation.candidate.CandidateTopK;
+import dfgg.recommendation.candidate.CandidateUnion;
+import dfgg.recommendation.candidate.GeneratorResult;
+import dfgg.recommendation.candidate.HardValidityFilter;
+import dfgg.recommendation.feature.CandidateFeatures;
+import dfgg.recommendation.feature.FeatureExtractionPipeline;
+import dfgg.stats.TierScope;
+import dfgg.stats.item.ChampionItemStats;
+import dfgg.stats.item.ChampionItemStatsRepository;
+import dfgg.stats.item.ItemStatsAggregationResult;
+import dfgg.stats.item.ItemStatsAggregationService;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.file.Files;
@@ -293,8 +293,8 @@ class TrainingSetExportTest {
                 snapshot.groundTruthItemId(), laterPurchases, baseRates);
 
         String qid = snapshot.matchId() + "#" + snapshot.query().myChampionId() + "#" + snapshot.purchaseStep();
-        String splitGame = gameSplit.isTrain(snapshot.matchId()) ? "train" : "test";
-        String splitPatch = snapshot.query().patch().equals(latestPatch) ? "test" : "train";
+        String splitGame = splitOf(!gameSplit.isTrain(snapshot.matchId()));
+        String splitPatch = splitOf(snapshot.query().patch().equals(latestPatch));
 
         for (CandidateFeatures features : featurePipeline.extract(valid, snapshot.query())) {
             int label = labeler.label(features.itemId(), context);
@@ -317,7 +317,7 @@ class TrainingSetExportTest {
     }
 
     private Map<Long, Double> baseRatesOf(NormalizedMatchParticipant participant) {
-        ChampionPosition position = new dfgg.application.ChampionPositionNormalizer()
+        ChampionPosition position = new dfgg.catalog.champion.ChampionPositionNormalizer()
                 .normalize(participant.getPosition()).orElseThrow();
         List<ChampionItemStats> stats = championItemStatsRepository
                 .findByChampionIdAndPosition(participant.getChampionId(), position);
@@ -426,7 +426,7 @@ class TrainingSetExportTest {
             championCounts.merge(championId, 1L, Long::sum);
             patchCounts.merge(patch, 1L, Long::sum);
             // 티어 필터가 실제로 걸렸는지 리포트에서 눈으로 확인할 수 있어야 한다.
-            tierCounts.merge(tier == null ? "(없음)" : tier, 1L, Long::sum);
+            tierCounts.merge(tierLabel(tier), 1L, Long::sum);
         }
 
         private String render(Path outputPath, long durationMillis, String latestPatch,
@@ -517,5 +517,19 @@ class TrainingSetExportTest {
                     .append(latestPatchQueries).append("건** — patch split의 test 세트\n");
             return report.toString();
         }
+    }
+
+    private static String splitOf(boolean test) {
+        if (test) {
+            return "test";
+        }
+        return "train";
+    }
+
+    private static String tierLabel(String tier) {
+        if (tier == null) {
+            return "(없음)";
+        }
+        return tier;
     }
 }

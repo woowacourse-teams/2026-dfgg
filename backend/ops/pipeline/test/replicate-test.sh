@@ -21,15 +21,11 @@ trap 'rm -rf "$work"' EXIT
 
 sql() { psql -X -q -A -t -v ON_ERROR_STOP=1 -d "$1" -c "$2"; }
 
-# 서비스 이름으로 접속한다(실서버의 ~/.pg_service.conf와 같은 방식). dev와 prod는 같은 시험 DB를 가리킨다.
+# 서비스 이름으로 접속한다(실서버의 ~/.pg_service.conf와 같은 방식). prod는 대상 역할의 시험 DB를 가리킨다.
 cat > "$work/pg_service.conf" <<EOF
 [main]
 host=$PGHOST
 dbname=repl_main
-user=$PGUSER
-[dev]
-host=$PGHOST
-dbname=repl_target
 user=$PGUSER
 [prod]
 host=$PGHOST
@@ -142,21 +138,22 @@ indexes_before=$(indexes)
 # 1. 덤프
 dump="$work/dump-1"
 out=$(replicate dump --out "$dump" 2>&1)
-check "덤프가 끝난다" has "dumped 21 tables" "$out"
+check "덤프가 끝난다" has "dumped 23 tables" "$out"
 check "덤프에 main의 Flyway 버전과 행 수가 남는다" has "normalized_match_participants 3000" "$(cat "$dump/manifest")"
 
 # 2. dry-run은 대상을 바꾸지 않는다
-out=$(replicate load --target dev --dump "$dump" --dry-run 2>&1)
+out=$(replicate load --target prod --dump "$dump" --dry-run 2>&1)
 check "dry-run은 검사만 하고 끝난다" has "dry-run: checks passed" "$out"
 check "dry-run 뒤 대상은 그대로다" eq "$(target 'SELECT count(*) FROM normalized_match_participants')" 5
 
-# 3. prod는 같은 덤프의 dev 복제가 먼저 성공해야 한다
-check "dev 복제 전에는 prod 복제를 거부한다" bash -c "! '$pipeline/replicate.sh' load --target prod --dump '$dump' > /dev/null 2>&1"
+# 3. 대상은 prod만 받는다
+check "dev 대상은 거부한다" has "usage:" "$("$pipeline/replicate.sh" load --target dev --dump "$dump" 2>&1 || true)"
 
-# 4. dev 복제
-out=$(replicate load --target dev --dump "$dump" 2>&1)
+# 4. prod 복제
+out=$(replicate load --target prod --dump "$dump" 2>&1)
 while IFS= read -r line; do echo "     | $line"; done <<< "$out"
-check "dev 복제가 성공한다" has "load done: dev" "$out"
+check "prod 복제가 성공한다" has "load done: prod" "$out"
+check "교체하면 서빙 데이터 버전이 1 오른다" eq "$(target "SELECT version FROM data_version WHERE name = 'serving_stats'")" 1
 check "대회 픽이 main 값으로 바뀐다" eq "$(target 'SELECT count(*) FROM pro_picks')" 40
 check "대회 픽 아이템도 함께 바뀐다" eq "$(target 'SELECT count(*) FROM pro_pick_items')" 50
 check "예전 대회는 사라진다" eq "$(target "SELECT count(*) FROM pro_tournaments WHERE league = 'OLD'")" 0
@@ -185,13 +182,14 @@ check "조회 대상 행이 있다 (Heap Fetches 0이 빈 결과 때문이 아�
 check "전이 쿼리가 Index Only Scan이다" has "Index Only Scan using idx_nmp_build_transition" "$plan"
 check "VACUUM이 끝나 Heap Fetches가 0이다" has "Heap Fetches: 0" "$plan"
 
-# 5. 같은 덤프의 prod 복제
-check "dev가 성공한 덤프는 prod 복제가 된다" has "load done: prod" "$(replicate load --target prod --dump "$dump" 2>&1)"
+# 5. 같은 덤프를 다시 넣기
+check "같은 덤프를 다시 넣을 수 있다" has "load done: prod" "$(replicate load --target prod --dump "$dump" 2>&1)"
+check "다시 교체하면 버전이 또 오른다" eq "$(target "SELECT version FROM data_version WHERE name = 'serving_stats'")" 2
 
 # 6. Flyway 버전이 다르면 대기
 target "INSERT INTO flyway_schema_history VALUES (999, '999', true)"
 set +e
-out=$(replicate load --target dev --dump "$dump" 2>&1)
+out=$(replicate load --target prod --dump "$dump" 2>&1)
 code=$?
 set -e
 check "Flyway 버전이 다르면 교체하지 않고 대기(종료 코드 3)로 끝난다" eq "$code" 3
@@ -203,22 +201,31 @@ sql repl_main "INSERT INTO champion_position_stats (patch, champion_id, position
 broken="$work/dump-2"
 replicate dump --out "$broken" > /dev/null 2>&1
 printf 'not gzip' > "$broken/normalized_match_participants.copy.gz"
-check "덤프가 깨지면 복제가 실패한다" bash -c "! '$pipeline/replicate.sh' load --target dev --dump '$broken' > /dev/null 2>&1"
+check "덤프가 깨지면 복제가 실패한다" bash -c "! '$pipeline/replicate.sh' load --target prod --dump '$broken' > /dev/null 2>&1"
 check "실패해도 기존 참가자가 남는다" eq "$(target 'SELECT count(*) FROM normalized_match_participants')" 3000
 check "실패해도 다른 테이블도 바뀌지 않는다 (한꺼번에 교체)" eq "$(target 'SELECT count(*) FROM champion_position_stats')" 10
+check "실패하면 버전이 오르지 않는다" eq "$(target "SELECT version FROM data_version WHERE name = 'serving_stats'")" 2
 check "실패 뒤 작업용 스키마가 남지 않는다" eq "$(target "SELECT count(*) FROM pg_namespace WHERE nspname IN ('replica_stage','replica_old')")" 0
 
 # 7-1. 원본이 비었는데 대상에 값이 있으면 지우지 않는다 (main 칼바람 동기화가 아직 안 된 경우 등)
 sql repl_main "DELETE FROM aram_mayhem_augments"
 empty="$work/dump-empty"
 replicate dump --out "$empty" > /dev/null 2>&1
-out=$(replicate load --target dev --dump "$empty" 2>&1 || true)
+out=$(replicate load --target prod --dump "$empty" 2>&1 || true)
 check "원본이 빈 테이블로 대상을 비우지 않는다" has "empty in the dump" "$out"
 check "그 경우 대상 칼바람 값이 남는다" eq "$(target 'SELECT count(*) FROM aram_mayhem_augments')" 1
 sql repl_main "INSERT INTO aram_mayhem_augments (patch, augment_id, name, rarity) VALUES ('16.22', 1, '{\"ko-KR\":\"증강\"}', 'GOLD')"
 sql repl_main "INSERT INTO aram_mayhem_champion_augments (patch, champion_id, augment_id, games, pick_rate) VALUES ('16.22', 1, 1, 100, 12.5)"
 
-# 8. load-target.sh: S3에서 받아 넣고, 최근 패치 창이 바뀌면 재기동을 알린다 (가짜 aws가 로컬 폴더를 버킷처럼 쓴다)
+# 7-2. 버전 행이 없으면 교체 전에 멈춘다 (교체해도 버전이 안 올라 앱 캐시가 조용히 멈추므로)
+sql repl_target "DELETE FROM data_version WHERE name = 'serving_stats'"
+sql repl_target "DELETE FROM champion_position_stats WHERE id = (SELECT max(id) FROM champion_position_stats)"
+out=$(replicate load --target prod --dump "$dump" 2>&1 || true)
+check "버전 행이 없으면 복제가 실패한다" has "data_version row 'serving_stats' is missing" "$out"
+check "그 경우 테이블을 바꾸지 않는다" eq "$(target 'SELECT count(*) FROM champion_position_stats')" 9
+sql repl_target "INSERT INTO data_version (name, version) VALUES ('serving_stats', 2)"
+
+# 8. load-target.sh: S3에서 받아 dry-run 뒤 넣고, 최근 패치 창이 바뀌면 재기동을 알린다 (가짜 aws가 로컬 폴더를 버킷처럼 쓴다)
 bucket="$work/bucket"
 mkdir -p "$bucket" "$work/bin"
 cat > "$work/bin/aws" <<EOF
@@ -239,15 +246,16 @@ load_target() {
 }
 sql repl_main "UPDATE normalized_match_participants SET patch = '16.22' WHERE id % 10 = 0"
 replicate dump --out "$bucket/nightly-1" > /dev/null 2>&1
-out=$(load_target --target dev --dump nightly-1)
-check "load-target이 dev에 넣는다" has "status=done" "$out"
+out=$(load_target --target prod --dump nightly-1)
+check "load-target이 prod에 넣는다" has "status=done" "$out"
+check "load-target이 교체 전에 dry-run을 돈다" has "dry-run: checks passed" "$out"
+check "load-target이 앱 서버 확인 결과를 낸다 (upstream이 없으면 건너뜀)" has "cache=ok" "$out"
 check "새 패치가 생기면 재기동을 알린다" has "restart=yes" "$out"
-check "dev 성공 표시를 S3에 남긴다" test -f "$bucket/nightly-1/dev.ok"
-check "같은 덤프의 prod는 S3의 dev 성공 표시로 진행된다" has "status=done" "$(load_target --target prod --dump nightly-1)"
-out=$(load_target --target dev --dump nightly-1)
+check "load-target도 dev 대상은 거부한다" has "usage:" "$(load_target --target dev --dump nightly-1 || true)"
+out=$(load_target --target prod --dump nightly-1)
 check "패치 창이 그대로면 재기동하지 않는다" has "restart=no" "$out"
 target "INSERT INTO flyway_schema_history VALUES (999, '999', true)"
-out=$(load_target --target dev --dump nightly-1)
+out=$(load_target --target prod --dump nightly-1)
 check "버전이 다르면 대기로 끝나고 실패하지 않는다" has "status=wait" "$out"
 target "DELETE FROM flyway_schema_history WHERE installed_rank = 999"
 

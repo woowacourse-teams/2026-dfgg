@@ -8,7 +8,6 @@
 #   export PERF_DB_INSTANCE=dfgg-db-perf                                   # CloudWatch 지표용
 #   export APP_COMMIT=<git 커밋> PERF_DATA=serving-YYMMDD.dump              # meta에 남길 앱·데이터 식별자
 #   export APP_JAR_SHA256=... JAVA_OPTS='-Xms128m -Xmx384m' LEAGUE_VERSION=16.21   # 같은 조건 확인용(perf에서 읽은 값)
-#   export ENDPOINT=v4                                                     # v3(기본) | v4. -e가 아니라 환경 변수로 넘긴다
 #   ./backend/ops/perf/run.sh before-1 -e SCENARIO=target -e TARGET_RPS=10
 
 set -Eeuo pipefail
@@ -24,25 +23,19 @@ shift
 PERF_DB_INSTANCE="${PERF_DB_INSTANCE:-}"
 AWS_REGION="${AWS_REGION:-ap-northeast-2}"
 
-# 엔드포인트와 요청 파일은 meta에 남길 값과 k6에 넘길 값이 한 곳에서 나오도록 환경 변수로만 받는다.
+# 요청 파일은 meta에 남길 값과 k6에 넘길 값이 한 곳에서 나오도록 환경 변수로만 받는다.
 prev=""
 for arg in "$@"; do
-  if [[ ( "$prev" == -e || "$prev" == --env ) && ( "$arg" == ENDPOINT=* || "$arg" == REQUESTS=* ) ]] \
-     || [[ "$arg" == --env=ENDPOINT=* || "$arg" == --env=REQUESTS=* || "$arg" == -eENDPOINT=* || "$arg" == -eREQUESTS=* ]]; then
-    die "ENDPOINT·REQUESTS는 -e가 아니라 환경 변수로 넘긴다(meta와 어긋나지 않게): $arg"
+  if [[ ( "$prev" == -e || "$prev" == --env ) && "$arg" == REQUESTS=* ]] \
+     || [[ "$arg" == --env=REQUESTS=* || "$arg" == -eREQUESTS=* ]]; then
+    die "REQUESTS는 -e가 아니라 환경 변수로 넘긴다(meta와 어긋나지 않게): $arg"
   fi
   prev=$arg
 done
 
 PERF_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-ENDPOINT="${ENDPOINT:-v3}"
-[[ "$ENDPOINT" == v3 || "$ENDPOINT" == v4 ]] || die "ENDPOINT는 v3|v4 중 하나다: $ENDPOINT"
-if [[ "$ENDPOINT" == v4 ]]; then
-  REQUESTS="${REQUESTS:-$PERF_DIR/k6/data/requests-v4.json}"
-else
-  REQUESTS="${REQUESTS:-$PERF_DIR/k6/data/requests.json}"
-fi
-[[ -r "$REQUESTS" ]] || die "요청 파일이 없다: $REQUESTS (k6/make-requests.sql로 만든다, v4는 k6/make-v4-requests.py)"
+REQUESTS="${REQUESTS:-$PERF_DIR/k6/data/requests-v4.json}"
+[[ -r "$REQUESTS" ]] || die "요청 파일이 없다: $REQUESTS (k6/make-v4-requests.py로 만든다)"
 command -v k6 > /dev/null || die "k6가 없다"
 command -v psql > /dev/null || die "psql이 없다"
 
@@ -61,8 +54,8 @@ fi
 
 say "k6 실행 → $OUT"
 set +e
-k6 run -e BASE_URL="$BASE_URL" -e ENDPOINT="$ENDPOINT" -e REQUESTS="$REQUESTS" "$@" \
-  --summary-export="$OUT/k6-summary.json" "$PERF_DIR/k6/v3-load.js" 2>&1 | tee "$OUT/k6.log"
+k6 run -e BASE_URL="$BASE_URL" -e REQUESTS="$REQUESTS" "$@" \
+  --summary-export="$OUT/k6-summary.json" "$PERF_DIR/k6/recommendation-load.js" 2>&1 | tee "$OUT/k6.log"
 K6_EXIT=${PIPESTATUS[0]}
 set -e
 FINISHED_EPOCH=$(date -u +%s)
@@ -143,7 +136,7 @@ fi
   echo "k6_version=$(k6 version 2>/dev/null | head -1)"
   echo "base_url=$BASE_URL"
   echo "db_instance=${PERF_DB_INSTANCE:-unset}"
-  echo "endpoint=$ENDPOINT"
+  echo "endpoint=v4"
   echo "requests=${REQUESTS#"$PERF_DIR"/}"
   echo "requests_sha256=$( (sha256sum "$REQUESTS" 2>/dev/null || shasum -a 256 "$REQUESTS") | cut -d' ' -f1)"
   echo "repo_commit=$(git -C "$PERF_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"

@@ -1,7 +1,7 @@
 package dfgg.evaluation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.domain.item.Item;
+import dfgg.catalog.item.Item;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,7 +41,14 @@ public final class ItemCatalogExporter {
         row.put("name", item.getName());
         row.put("tags", item.getTags());
         // 가격을 모르면 비워 둔다. 0으로 적으면 공짜 아이템으로 읽힌다.
-        row.put("total_gold", item.totalGold().isPresent() ? item.totalGold().getAsInt() : null);
+        row.put("total_gold", totalGoldOrNull(item));
         return row;
+    }
+
+    private static Integer totalGoldOrNull(Item item) {
+        if (item.totalGold().isEmpty()) {
+            return null;
+        }
+        return item.totalGold().getAsInt();
     }
 }

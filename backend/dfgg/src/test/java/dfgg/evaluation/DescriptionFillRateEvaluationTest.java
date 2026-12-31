@@ -2,23 +2,23 @@ package dfgg.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dfgg.application.item.ItemService;
-import dfgg.application.itemstats.ItemStatsAggregationResult;
-import dfgg.domain.language.Language;
-import dfgg.application.itemstats.ItemStatsAggregationService;
-import dfgg.application.recommend.NextItemRecommendationService;
-import dfgg.domain.champion.Champion;
-import dfgg.domain.champion.ChampionRepository;
-import dfgg.domain.item.Item;
-import dfgg.domain.item.trait.ItemTraitCatalog;
-import dfgg.domain.item.trait.Synergy;
-import dfgg.domain.match.NormalizedMatchParticipant;
-import dfgg.domain.match.NormalizedMatchParticipantRepository;
-import dfgg.domain.match.TierScope;
-import dfgg.presentation.dto.ChampionDto;
-import dfgg.presentation.dto.RecommendedItemDto;
-import dfgg.presentation.dto.request.NextItemRecommendationRequest;
-import dfgg.presentation.dto.response.NextItemRecommendationResponse;
+import dfgg.catalog.champion.Champion;
+import dfgg.catalog.champion.ChampionDto;
+import dfgg.catalog.champion.ChampionRepository;
+import dfgg.catalog.item.Item;
+import dfgg.catalog.item.ItemService;
+import dfgg.catalog.item.trait.ItemTraitCatalog;
+import dfgg.catalog.item.trait.Synergy;
+import dfgg.catalog.language.Language;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.recommendation.serving.NextItemRecommendationService;
+import dfgg.recommendation.serving.dto.RecommendedItemDto;
+import dfgg.recommendation.serving.dto.request.NextItemRecommendationRequest;
+import dfgg.recommendation.serving.dto.response.NextItemRecommendationResponse;
+import dfgg.stats.TierScope;
+import dfgg.stats.item.ItemStatsAggregationResult;
+import dfgg.stats.item.ItemStatsAggregationService;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -268,7 +268,10 @@ class DescriptionFillRateEvaluationTest {
         }
 
         private double percent(int part, int total) {
-            return total == 0 ? 0.0 : 100.0 * part / total;
+            if (total == 0) {
+                return 0.0;
+            }
+            return 100.0 * part / total;
         }
     }
 }

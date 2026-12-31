@@ -1,6 +1,6 @@
 package dfgg.evaluation;
 
-import dfgg.application.recommend.v3.feature.FeatureVector;
+import dfgg.recommendation.feature.FeatureVector;
 
 /**
  * 학습 데이터 한 행 = (query, 후보 아이템) 한 쌍.

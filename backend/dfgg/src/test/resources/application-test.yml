@@ -38,8 +38,11 @@ recommendation:
     tiers: "EMERALD,DIAMOND,MASTER,GRANDMASTER,CHALLENGER"
   recent-patch-window-size: 3
   # 테스트 기동마다 DB를 훑지 않는다. 워밍업은 단위 테스트로 확인한다.
+  # 컨텍스트마다 LISTEN 연결과 스레드를 띄우지 않는다. 리스너는 DataVersionListenerTest가 직접 시험한다.
   build-cache:
     warmup:
+      enabled: false
+    version-listener:
       enabled: false
   counter:
   pair-lift:
@@ -60,3 +63,6 @@ assets:
   s3:
     bucket: "test-bucket"
     region: "ap-northeast-2"
+  # 기동 때 S3에 아이콘 폴더가 있는지 확인하지 않는다.
+  icon-fallback:
+    enabled: false

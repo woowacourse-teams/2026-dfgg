@@ -1,0 +1,33 @@
+package dfgg.propick.today;
+
+import dfgg.catalog.language.Language;
+import dfgg.propick.today.dto.TodayPickRequest;
+import dfgg.propick.today.dto.TodayPickResponse;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/today-picks")
+public class TodayPickController {
+
+    private final TodayPickService todayPickService;
+
+    public TodayPickController(TodayPickService todayPickService) {
+        this.todayPickService = todayPickService;
+    }
+
+    @PostMapping
+    public ResponseEntity<TodayPickResponse> todayPicks(
+            @Valid @RequestBody TodayPickRequest request,
+            @RequestHeader(value = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage
+    ) {
+        return ResponseEntity.ok(todayPickService.recommend(request.position(),
+                Language.fromAcceptLanguage(acceptLanguage)));
+    }
+}

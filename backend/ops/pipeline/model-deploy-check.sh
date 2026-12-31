@@ -6,11 +6,11 @@
 #   GITHUB_OUTPUT이 있으면 거기에, 없으면 표준 출력에 적는다. 이름이 틀리거나 묶음이 없으면 실패한다.
 #   previous는 current.json의 묶음이고, current.json이 없으면 이름 날짜가 가장 최근인 다른 통과 묶음이다(retrain.sh와 같다).
 #
-#   MODEL_S3_PREFIX  묶음 위치 (기본값 s3://techcourse-project-2026/dfgg/ltr)
+#   MODEL_S3_PREFIX  묶음 위치 (기본값 s3://dfgg-prod/dfgg/ltr)
 
 set -Eeuo pipefail
 
-prefix=${MODEL_S3_PREFIX:-s3://techcourse-project-2026/dfgg/ltr}
+prefix=${MODEL_S3_PREFIX:-s3://dfgg-prod/dfgg/ltr}
 name_pattern='^ltr-[0-9]{6}(-[0-9]+)?$'
 
 usage() { echo "usage: $0 --model ltr-YYMMDD[-N]" >&2; exit 2; }

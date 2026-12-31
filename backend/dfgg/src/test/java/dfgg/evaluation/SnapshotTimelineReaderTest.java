@@ -3,11 +3,11 @@ package dfgg.evaluation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dfgg.application.match.CoreItemPurchaseOrderCalculator;
-import dfgg.application.match.MatchStateTimelineReader;
-import dfgg.application.recommend.v3.GameSituation;
-import dfgg.domain.match.CoreItemAcquisition;
-import dfgg.domain.match.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.NormalizedMatchParticipant;
+import dfgg.matchdata.normalization.purchase.CoreItemAcquisition;
+import dfgg.matchdata.normalization.purchase.CoreItemPurchaseOrderCalculator;
+import dfgg.matchdata.normalization.purchase.MatchStateTimelineReader;
+import dfgg.recommendation.candidate.GameSituation;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
