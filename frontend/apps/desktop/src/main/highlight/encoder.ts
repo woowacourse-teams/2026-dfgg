@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'; // 외부 exe를 실행하고 출력을 모아서 돌려준다.
 import { promisify } from 'node:util'; // 콜백 방식 함수를 Promise로 바꾼다.
 import { getFfmpegPath } from './ffmpegPath'; // ffmpeg 경로 준다.
+import { describeExecError } from '../analytics/diagnostics';
 
 // execFile의 Promise 버전이다. 4개의 테스트를 돌릴 때, spawnSync와 달리 main을 멈추지 않는다.
 const execFileAsync = promisify(execFile);
@@ -28,7 +29,8 @@ const CANDIDATES: EncoderProfile[] = [
 ];
 
 // 인코더 하나가 이 PC에서 실제로 동작하는지 확인하기
-async function canEncode(name: EncoderName) {
+// 반환: 성공이면 null, 실패면 원인 한 줄
+async function tryEncode(name: EncoderName): Promise<string | null> {
   try {
     // 터미널에서 아래 명령을 실해아는 것과 같다.
     // ffmpeg.exe -hide_banner -loglevel error -f lavfi -i color=black:s=256x256:d=0.2 -c:v <name> -f null -    await execFileAsync(
@@ -53,10 +55,22 @@ async function canEncode(name: EncoderName) {
         windowsHide: true, // 설치된 앱에서 검은 콘솔 창이 깜빡이지 않게 함
       },
     );
-    return true; // 여기까지 오면 ffmpeg가 종료 코드 0으로 끝난 것 -> 해당 인코더 사용 가능
-  } catch {
-    return false; // 종료 코드가 0이 아님 (인코더 없음) 또는 시간 초과 -> 사용 불가
+    return null; // 여기까지 오면 ffmpeg가 종료 코드 0으로 끝난 것 -> 해당 인코더 사용 가능
+  } catch (error) {
+    // 종료 코드가 0이 아님 (인코더 없음) 또는 시간 초과 -> 사용 불가. 왜 안 됐는지 남긴다.
+    const { timeout, code, error: reason } = describeExecError(error);
+    return timeout ? 'timeout(5s)' : `code=${code ?? '?'} ${reason}`;
   }
+}
+
+// 감지에서 실패한 인코더와 이유. 예) { h264_nvenc: 'code=1 [h264_nvenc] Cannot load nvcuda.dll' }
+const failures: Partial<Record<EncoderName, string>> = {};
+
+// 분석 이벤트에 붙일 모양: { encErr_h264_nvenc: '...', ... }
+export function encoderFailureData() {
+  return Object.fromEntries(
+    Object.entries(failures).map(([name, reason]) => [`encErr_${name}`, reason.slice(0, 200)]),
+  );
 }
 
 // 감지 결과를 저장해두기.
@@ -72,7 +86,9 @@ export function detectEncoder() {
   cached ??= (async () => {
     // 하나씩 후보군 테스트한다. GPU 부담 막기 위해서
     for (const c of CANDIDATES) {
-      if (await canEncode(c.name)) return c; // 처음 성공 인코더를 바로 결과로 돌린다.
+      const failure = await tryEncode(c.name);
+      if (failure === null) return c; // 처음 성공 인코더를 바로 결과로 돌린다.
+      failures[c.name] = failure;
     }
     return null; // 전부 실패 → 녹화 기능을 쓸 수 없는 PC
   })(); // 즉시 실행 async 함수: 만들자마자 실행되고, 그 Promise가 cached에 들어간다

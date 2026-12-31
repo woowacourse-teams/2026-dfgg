@@ -6,8 +6,10 @@ import { getLcuState } from '../lcu/state';
 import type { GameflowPhase } from '../../shared/types';
 import { trackEvent } from '../analytics/umami';
 import { reportError } from '../sentry';
+import { createOnce, errorCode, toMessage } from '../analytics/diagnostics';
 
-let borderlessErrorReported = false;
+// phase 가 바뀔 때마다 불리므로, 같은 실패는 실행당 한 번만 보낸다.
+const firstTime = createOnce();
 
 const IN_GAME: (GameflowPhase | null)[] = [
   'GameStart',
@@ -64,29 +66,48 @@ function backupWindowMode(current: number) {
   fs.writeFileSync(backupPath, JSON.stringify({ windowMode: current, changedAt: Date.now() }));
 }
 
+// 화면 모드를 바꾸지 못하고 넘어간 경우 (에러는 아니지만 오버레이가 가려질 수 있음)
+function reportSkip(reason: 'no-config' | 'no-window-mode') {
+  if (!firstTime(`skip:${reason}`)) return;
+  trackEvent('desktop-error', { type: 'borderless-skip', reason });
+}
+
+type BorderlessStep = 'read' | 'parse' | 'backup' | 'write';
+
 // 자동 테두리 없음 모드로 설정하기
 export function ensureBorderlessMode() {
   const phase = getLcuState().phase;
   if (IN_GAME.includes(phase)) return;
 
   const configPath = findGameConfigPath();
-  if (!configPath) return;
+  if (!configPath) return reportSkip('no-config'); // 설치 폴더를 못 찾음
 
+  let step: BorderlessStep = 'read'; // 실패했을 때 어느 단계였는지
+  let current: number | null = null;
   try {
     const text = fs.readFileSync(configPath, 'utf8');
-    const current = readWindowMode(text);
-    if (current === null || current === BORDERLESS || current === WINDOWED) return;
+    step = 'parse';
+    current = readWindowMode(text);
+    if (current === null) return reportSkip('no-window-mode'); // [General] 이나 WindowMode 줄이 없음
+    if (current === BORDERLESS || current === WINDOWED) return;
 
+    step = 'backup';
     backupWindowMode(current);
+    step = 'write';
     fs.writeFileSync(configPath, withWindowMode(text, BORDERLESS), 'utf-8');
   } catch (error) {
-    console.debug('화면 모드 변경 실패', error);
+    console.debug('화면 모드 변경 실패', step, error);
     reportError('borderless', error);
 
-    // phase 가 바뀔 때마다 불리므로 한 번만 보낸다.
-    if (!borderlessErrorReported) {
-      borderlessErrorReported = true;
-      trackEvent('desktop-error', { type: 'borderless' });
-    }
+    const code = errorCode(error); // EPERM(읽기 전용·권한), EBUSY(롤이 파일을 잡고 있음) 등
+    if (!firstTime(`error:${step}:${code}`)) return;
+    trackEvent('desktop-error', {
+      type: 'borderless',
+      step,
+      code,
+      message: toMessage(error),
+      windowMode: current ?? undefined, // 바꾸려던 원래 모드
+      phase: phase ?? undefined, // 어느 진행 단계에서 시도했는지
+    });
   }
 }

@@ -5,6 +5,7 @@ import { app } from 'electron';
 import { getFfmpegPath } from './ffmpegPath';
 import { detectEncoder } from './encoder';
 import { trackEvent } from '../analytics/umami';
+import { TailBuffer, errorCode, ffmpegErrorTail, toMessage } from '../analytics/diagnostics';
 
 // 캡처 설정: 노트북 테스트에서 확정한 값 그대로
 const CAPTURE =
@@ -22,6 +23,7 @@ export interface RecordingSession {
 let proc: ChildProcess | null = null; // 실행 중인 ffmpeg 프로세스
 let current: RecordingSession | null = null; // 진행 중인 세션 정보
 let stopping = false; // 정지 요청을 이미 보냈는지
+let killedByTimeout = false; // 정지 요청 후 10초 안에 안 끝나 강제 종료했는지
 
 // 녹화 중인 ffmpeg 의 PID (성능 측정용). 녹화 중이 아니면 null
 export const getRecorderPid = () => proc?.pid ?? null;
@@ -76,33 +78,65 @@ export async function startRecording(): Promise<RecordingSession | null> {
   // 로그를 ffmpeg.log 파일로 저장. 녹화 이상하면 원인 분석 가능.
   p.stderr?.pipe(fs.createWriteStream(path.join(dir, 'ffmpeg.log')));
 
+  // ffmpeg.log 는 게임 후 지워지므로, 실패 원인을 보내려고 끝부분을 메모리에도 들고 있는다.
+  const stderrTail = new TailBuffer();
+  let firstFrameAt: number | null = null; // 첫 진행 줄(frame=)이 나온 시각 = 캡처가 실제로 시작된 시각
+  p.stderr?.on('data', (chunk: Buffer) => {
+    stderrTail.push(chunk);
+    if (firstFrameAt === null && /frame=\s*\d+/.test(chunk.toString())) firstFrameAt = Date.now();
+  });
+
+  // 어느 단계에서 죽었는지: 캡처 준비 중 / 녹화 중 / 정지 요청 후 / 정지가 안 돼 강제 종료
+  const failedStage = () => {
+    if (killedByTimeout) return 'stop-timeout';
+    if (stopping) return 'stopping';
+    return firstFrameAt === null ? 'capture-init' : 'recording';
+  };
+
   // 끝났을 때 할 일 등록 예약
   p.once('exit', (code, signal) => {
     console.log('[recorder] exit', code, signal);
 
     // 정상 종료(q 또는 게임 창 닫힘)는 code 0. 그 외는 실패로 기록
     if (code !== 0) {
-      trackEvent('desktop-highlight-error', {
-        stage: 'record',
-        code: code ?? -1, // 강제 종료(kill)면 code가 null
-        signal: signal ?? undefined, // 강제 종료면 'SIGTERM'
-        encoder: encoder.name,
-        recordSec: Math.round((Date.now() - startedAt) / 1000), // 시작 직후 죽었는지, 한참 녹화하다 죽었는지
-        reason: 'ffmpeg-exit', // ffmpeg 비정상 종료 (캡처 실패, 인코더 오류 등)
+      const stage = failedStage();
+      // exit 직후에는 stderr 가 덜 읽혔을 수 있어서, 스트림이 닫힌 뒤(close) 보낸다.
+      p.once('close', () => {
+        trackEvent('desktop-highlight-error', {
+          stage: 'record',
+          recordStage: stage,
+          code: code ?? -1, // 강제 종료(kill)면 code가 null
+          signal: signal ?? undefined, // 강제 종료면 'SIGTERM'
+          encoder: encoder.name,
+          recordSec: Math.round((Date.now() - startedAt) / 1000), // 시작 직후 죽었는지, 한참 녹화하다 죽었는지
+          firstFrameSec:
+            firstFrameAt === null ? undefined : Math.round((firstFrameAt - startedAt) / 1000),
+          error: ffmpegErrorTail(stderrTail.toString()), // ffmpeg 가 남긴 마지막 에러 줄
+          reason: 'ffmpeg-exit', // ffmpeg 비정상 종료 (캡처 실패, 인코더 오류 등)
+        });
       });
     }
     proc = null;
     current = null;
     stopping = false;
+    killedByTimeout = false;
   });
 
   // ffmpeg.exe 실행 자체가 실패한 경우 (파일 없음, 권한 등). 이때는 exit가 안 올 수 있음
   p.once('error', (error) => {
     trackEvent('desktop-highlight-error', {
       stage: 'spawn',
-      message: error.message,
+      code: errorCode(error), // ENOENT(파일 없음), EACCES(권한·백신 차단) 등
+      message: toMessage(error),
+      encoder: encoder.name,
       reason: 'ffmpeg-spawn', // ffmpeg.exe 실행 실패
     });
+    // exit 없이 끝나면 다음 판에도 '녹화 중'으로 남아 녹화를 다시 못 시작하므로 상태를 비운다.
+    if (proc === p) {
+      proc = null;
+      current = null;
+      stopping = false;
+    }
   });
 
   // 현재 상태 저장하고 반환
@@ -121,7 +155,10 @@ export function stopRecording(): Promise<RecordingSession | null> {
 
   return new Promise((resolve) => {
     // 종료를 누르고 10초 안에 안 끝나면 강제 종료
-    const timer = setTimeout(() => p.kill(), 10_000);
+    const timer = setTimeout(() => {
+      killedByTimeout = true;
+      p.kill();
+    }, 10_000);
     p.once('exit', () => {
       clearTimeout(timer);
       resolve(c); // 진짜 정지되었음을 호출한 쪽에 알려준다.
