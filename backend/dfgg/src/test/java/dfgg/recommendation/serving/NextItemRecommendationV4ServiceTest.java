@@ -12,6 +12,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import dfgg.catalog.item.trait.ItemTraitCatalog;
 import dfgg.catalog.language.Language;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -49,6 +53,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +62,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.slf4j.LoggerFactory;
 
 class NextItemRecommendationV4ServiceTest {
     private final NextItemRecommendationService core = mock(NextItemRecommendationService.class);
@@ -66,6 +72,8 @@ class NextItemRecommendationV4ServiceTest {
     private final ChampionPositionReader positions = mock(ChampionPositionReader.class);
     private final ImageUrls images = new ImageUrls("assets", "ap-northeast-2", "16.18");
     private final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+    private final Logger serviceLogger = (Logger) LoggerFactory.getLogger(NextItemRecommendationV4Service.class);
+    private final ListAppender<ILoggingEvent> logAppender = new ListAppender<>();
     private ItemResponse catalog;
     private NextItemRecommendationV4Service service;
 
@@ -87,6 +95,22 @@ class NextItemRecommendationV4ServiceTest {
                 },"englishNames":{"3123":"Executioner's Calling","3076":"Bramble Vest","1033":"Null-Magic Mantle"}}
                 """, ItemResponse.class);
         service = service(ComponentRecommendationRuntime.available(component, catalog));
+        for (int id = 1; id <= 9; id++) champion("champion" + id, id);
+        champion("Garen", 86);
+        logAppender.start();
+        serviceLogger.addAppender(logAppender);
+    }
+
+    @AfterEach
+    void detachLogAppender() {
+        serviceLogger.detachAppender(logAppender);
+    }
+
+    private List<String> warnings() {
+        return logAppender.list.stream()
+                .filter(event -> event.getLevel() == Level.WARN)
+                .map(ILoggingEvent::getFormattedMessage)
+                .toList();
     }
 
     @Test
@@ -265,7 +289,7 @@ class NextItemRecommendationV4ServiceTest {
     void Core가_빈_결과이면_Component를_계산하지_않는다() {
         when(core.recommendNextItem(any(), any())).thenReturn(new NextItemRecommendationResponse(List.of()));
         assertThat(service.recommendNextItem(request(null, List.of()), Language.KO_KR).recommendedItems()).isEmpty();
-        verifyNoInteractions(component, champions, compositions);
+        verifyNoInteractions(component, compositions);
     }
 
     @Test
@@ -300,7 +324,7 @@ class NextItemRecommendationV4ServiceTest {
         var failure = new NextItemRecommendationNotFoundException("Garen", "TOP");
         when(core.recommendNextItem(any(), any())).thenThrow(failure);
         assertThatThrownBy(() -> service.recommendNextItem(request(null, List.of()), Language.KO_KR)).isSameAs(failure);
-        verifyNoInteractions(component, champions, compositions);
+        verifyNoInteractions(component, compositions);
     }
 
     @Test
@@ -437,12 +461,11 @@ class NextItemRecommendationV4ServiceTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, 3100, 3110, 3130, 3140})
-    @DisplayName("훈련모드·사용자 설정 게임은 나와 겹치거나 중복이거나 모르는 챔피언을 빼고 추천한다")
+    @DisplayName("훈련모드·사용자 설정 게임은 한 팀에서 겹치거나 모르는 챔피언을 빼고 추천한다")
     void recommendNextItem_WhenFreeRosterHasDuplicatesAndUnknowns_RecommendWithCleanRoster(int queueId) {
         // given
         prepareCore(List.of(coreItem(3133)));
-        when(champions.findChampionByName("Target Dummy"))
-                .thenThrow(new dfgg.common.exception.ChampionNotFoundException("Target Dummy"));
+        unknownChampion("Target Dummy");
         when(component.recommend(any(), eq(catalog))).thenReturn(List.of(
                 new TargetRecommendation(3133, Status.NO_CANDIDATE, List.of(), null)));
         var request = new NextItemRecommendationV4Request(new ChampionDto("Garen", "TOP"), List.of(),
@@ -459,30 +482,70 @@ class NextItemRecommendationV4ServiceTest {
 
         // then
         verify(core).recommendNextItem(new NextItemRecommendationRequest(new ChampionDto("Garen", "TOP"), List.of(),
-                List.of(new ChampionDto("champion2", "NONE")), List.of(new ChampionDto("champion1", "NONE")),
+                List.of(new ChampionDto("champion1", "NONE"), new ChampionDto("champion2", "NONE")),
+                List.of(new ChampionDto("Garen", "NONE"), new ChampionDto("champion1", "NONE")),
                 null, "16.18"), Language.KO_KR);
-        verify(compositions).calculate(List.of(2L), List.of(1L));
+        verify(compositions).calculate(List.of(1L, 2L), List.of(86L, 1L));
+        assertThat(warnings()).isEmpty();
     }
 
     @Test
-    @DisplayName("일반 게임은 명단을 고치지 않고 그대로 Core에 넘긴다")
-    void recommendNextItem_WhenRegularQueueHasDuplicates_PassRosterAsIs() {
-        // given
+    @DisplayName("일반 게임도 변신해서 모르는 이름이 되거나 같은 팀과 겹친 챔피언만 빼고 추천한다")
+    void recommendNextItem_WhenRegularQueueHasTransformedChampions_RecommendWithoutThem() {
+        // given: 메가 나르와 미니언으로 변신한 니코, 아군 모습(나, champion2)으로 변신한 니코
         prepareCore(List.of(coreItem(3133)));
-        var allies = List.of(new ChampionDto("Garen", "MID"), new ChampionDto("champion2", "JUNGLE"),
-                new ChampionDto("champion3", "BOTTOM"), new ChampionDto("champion4", "SUPPORT"));
-        var enemies = List.of(new ChampionDto("champion2", "TOP"), new ChampionDto("champion5", "JUNGLE"),
-                new ChampionDto("champion6", "MID"), new ChampionDto("champion7", "BOTTOM"),
-                new ChampionDto("champion8", "SUPPORT"));
-        var request = new NextItemRecommendationV4Request(new ChampionDto("Garen", "TOP"), List.of(), allies,
-                enemies, null, null, List.of(), 1000L, 600_000L, 420);
+        unknownChampion("Gnar Big");
+        unknownChampion("Blue_Minion_Wizard");
+        when(component.recommend(any(), eq(catalog))).thenReturn(List.of(
+                new TargetRecommendation(3133, Status.NO_CANDIDATE, List.of(), null)));
+        var request = regularRequest(
+                List.of(new ChampionDto("Garen", "MID"), new ChampionDto("champion2", "JUNGLE"),
+                        new ChampionDto("champion2", "BOTTOM"), new ChampionDto("Blue_Minion_Wizard", "SUPPORT")),
+                List.of(new ChampionDto("Gnar Big", "TOP"), new ChampionDto("champion5", "JUNGLE"),
+                        new ChampionDto("champion6", "MID"), new ChampionDto("champion7", "BOTTOM"),
+                        new ChampionDto("champion8", "SUPPORT")));
 
         // when
         service.recommendNextItem(request, Language.KO_KR);
 
         // then
         verify(core).recommendNextItem(new NextItemRecommendationRequest(new ChampionDto("Garen", "TOP"), List.of(),
+                List.of(new ChampionDto("champion2", "JUNGLE")),
+                List.of(new ChampionDto("champion5", "JUNGLE"), new ChampionDto("champion6", "MID"),
+                        new ChampionDto("champion7", "BOTTOM"), new ChampionDto("champion8", "SUPPORT")),
+                null, "16.18"), Language.KO_KR);
+        verify(compositions).calculate(List.of(2L), List.of(5L, 6L, 7L, 8L));
+        assertThat(warnings()).singleElement().asString()
+                .contains("[Garen, champion2, Blue_Minion_Wizard, Gnar Big]");
+    }
+
+    @Test
+    @DisplayName("일반 게임에서 상대가 나나 아군과 같은 챔피언이면 명단을 그대로 Core에 넘긴다")
+    void recommendNextItem_WhenRegularQueueHasSameChampionOnBothTeams_PassRosterAsIs() {
+        // given
+        prepareCore(List.of(coreItem(3133)));
+        var allies = List.of(new ChampionDto("champion1", "MID"), new ChampionDto("champion2", "JUNGLE"),
+                new ChampionDto("champion3", "BOTTOM"), new ChampionDto("champion4", "SUPPORT"));
+        var enemies = List.of(new ChampionDto("Garen", "TOP"), new ChampionDto("champion2", "JUNGLE"),
+                new ChampionDto("champion6", "MID"), new ChampionDto("champion7", "BOTTOM"),
+                new ChampionDto("champion8", "SUPPORT"));
+
+        // when
+        service.recommendNextItem(regularRequest(allies, enemies), Language.KO_KR);
+
+        // then
+        verify(core).recommendNextItem(new NextItemRecommendationRequest(new ChampionDto("Garen", "TOP"), List.of(),
                 allies, enemies, null, "16.18"), Language.KO_KR);
+    }
+
+    private void unknownChampion(String name) {
+        when(champions.findChampionByName(name))
+                .thenThrow(new dfgg.common.exception.ChampionNotFoundException(name));
+    }
+
+    private NextItemRecommendationV4Request regularRequest(List<ChampionDto> allies, List<ChampionDto> enemies) {
+        return new NextItemRecommendationV4Request(new ChampionDto("Garen", "TOP"), List.of(), allies, enemies,
+                null, null, List.of(), 1000L, 600_000L, 480);
     }
 
     private NextItemRecommendationV4Request practiceRequest(String position) {
@@ -496,8 +559,6 @@ class NextItemRecommendationV4ServiceTest {
 
     private void prepareCore(List<RecommendedItemDto> items) {
         when(core.recommendNextItem(any(), any())).thenReturn(new NextItemRecommendationResponse(items));
-        for (int id = 1; id <= 9; id++) champion("champion" + id, id);
-        champion("Garen", 86);
         when(compositions.calculate(anyList(), anyList())).thenReturn(NO_TAGS);
     }
 
