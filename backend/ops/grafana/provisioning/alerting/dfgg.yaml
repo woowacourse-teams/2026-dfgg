@@ -215,6 +215,82 @@ groups:
           dashboard: Grafana → dfgg 폴더 → dfgg — 서비스 건강
         noDataState: OK
         execErrState: Error
+      - uid: dfgg-collection-normalization-failure
+        title: 경기 정규화 실패 발생
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 3600
+              to: 0
+            datasourceUid: dfgg-prometheus
+            model:
+              refId: A
+              # 원본 수집 실패는 다음 실행이 다시 시도하므로 세지 않는다. 정규화 실패는 자동으로 다시 하지 않는다.
+              expr: sum(increase(riot_collection_normalization_failures_total[1h])) + sum(increase(riot_collection_matches_total{result="normalization_failed"}[1h]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: B
+            relativeTimeRange:
+              from: 3600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0
+        for: 0s
+        labels:
+          env: scheduling
+          severity: warning
+        annotations:
+          summary: '최근 1시간에 정규화하지 못한 경기가 있습니다. scheduling 서버 로그에서 "정규화 실패"로 원인을 찾아 고친 뒤 관리자 정규화 API로 다시 채웁니다.'
+        noDataState: OK
+        execErrState: Error
+      - uid: dfgg-collection-stopped
+        title: 경기 수집 중단 — 1시간 동안 새 경기 없음
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 3600
+              to: 0
+            datasourceUid: dfgg-prometheus
+            model:
+              refId: A
+              # 평소에는 가장 적은 시간대에도 300건이 넘는다. 재시작 뒤 한 번도 수집하지 못하면 시계열이 없으므로 0으로 본다.
+              expr: sum(increase(riot_collection_matches_total{result="collected"}[1h])) or vector(0)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: B
+            relativeTimeRange:
+              from: 3600
+              to: 0
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: lt
+                    params:
+                      - 1
+        for: 10m
+        labels:
+          env: scheduling
+          severity: warning
+        annotations:
+          summary: '1시간 넘게 새 경기를 수집하지 못했습니다. scheduling 서버 앱이 살아 있는지, Riot API 키가 만료되지 않았는지, 수집 스케줄러가 켜져 있는지 확인합니다.'
+        noDataState: Alerting
+        execErrState: Error
       - uid: dfgg-rds-credit
         title: RDS CPU 크레딧 부족 (prod)
         condition: C
