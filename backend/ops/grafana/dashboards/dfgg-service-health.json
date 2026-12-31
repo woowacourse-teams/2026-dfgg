@@ -1903,6 +1903,70 @@
           "expression": "fields @timestamp, level, message, status, duration_ms, clientVersion, traceId\n| filter @logStream like \"app-\" and installId = \"$installId\"\n| fields concat(level, \" \", message) as line\n| display @timestamp, line, status, duration_ms, clientVersion, traceId\n| sort @timestamp asc\n| limit 500"
         }
       ]
+    },
+    {
+      "type": "row",
+      "title": "Riot API",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 102
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Riot API 호출 수 (2분당)",
+      "description": "Riot 한도와 같은 2분 단위로 센다. 매치는 asia, 리그는 kr 서버를 쓰고 한도도 서버마다 따로다. 수집 서버를 바로 볼 수 있게 환경 선택과 상관없이 모두 보여 준다.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dfgg-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 103
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dfgg-prometheus"
+          },
+          "expr": "sum(increase(http_client_requests_seconds_count{client_name=~\".*[.]api[.]riotgames[.]com\"}[2m])) by (env, client_name)",
+          "legendFormat": "{{env}} {{client_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never"
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
     }
   ],
   "schemaVersion": 39
