@@ -7,10 +7,9 @@ import java.util.Set;
  *
  * @param statsVersion 복제가 서빙 테이블을 바꿔 끼울 때마다 오르는 값
  */
-record BuildDataVersion(Set<String> recentPatches, Set<Long> coreItemIds, long statsVersion) {
+record BuildDataVersion(Set<Long> coreItemIds, long statsVersion) {
 
     BuildDataVersion {
-        recentPatches = Set.copyOf(recentPatches);
         coreItemIds = Set.copyOf(coreItemIds);
     }
 }

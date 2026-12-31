@@ -9,6 +9,7 @@ import dfgg.recommendation.candidate.GeneratorResult;
 import dfgg.recommendation.candidate.RecommendationQuery;
 import dfgg.recommendation.candidate.generator.transition.CachingBuildTransitionReader;
 import dfgg.recommendation.candidate.generator.transition.DatabaseBuildTransitionReader;
+import dfgg.stats.RecentPatchReader;
 import dfgg.stats.TierScopeConfiguration;
 import dfgg.stats.item.ChampionItemStatsRepository;
 import dfgg.stats.item.ItemStatsAggregationQueries;
@@ -23,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
@@ -35,6 +37,9 @@ class CachedBuildCandidateGeneratorTest {
 
     private static final Set<Long> CORE_ITEM_IDS = Set.of(3006L, 3031L, 3033L, 3036L, 3072L, 3153L, 6673L);
     private static final int WINDOW_SIZE = 1;
+
+    @Autowired
+    private JdbcClient jdbcClient;
 
     @Autowired
     private NormalizedMatchParticipantRepository participantRepository;
@@ -51,13 +56,13 @@ class CachedBuildCandidateGeneratorTest {
     @BeforeEach
     void setUp() {
         aggregationService.aggregate(WINDOW_SIZE);
-        RecentPatchWindowCache window = new RecentPatchWindowCache(participantRepository, WINDOW_SIZE);
+        RecentPatchWindowCache window = new RecentPatchWindowCache(new RecentPatchReader(jdbcClient, participantRepository), WINDOW_SIZE);
         DatabaseBuildTransitionReader database = new DatabaseBuildTransitionReader(
                 participantRepository, new ChampionPositionNormalizer(), window);
         databaseOnly = new BuildCandidateGenerator(database, championItemStatsRepository, new WilsonScoreCalculator());
         cached = new BuildCandidateGenerator(
                 CachingBuildTransitionReader.of(
-                        database, window, new ServingDataVersion(() -> 0), () -> CORE_ITEM_IDS, 100),
+                        database, new ServingDataVersion(() -> 0), () -> CORE_ITEM_IDS, 100),
                 championItemStatsRepository, new WilsonScoreCalculator());
     }
 
