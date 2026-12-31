@@ -3,7 +3,10 @@
  * <p>
  * 통계는 {@code dfgg.stats}가 공개한 {@code *Reader}로 읽는다.
  */
-@ApplicationModule(type = ApplicationModule.Type.OPEN)
+@ApplicationModule(
+        type = ApplicationModule.Type.OPEN,
+        allowedDependencies = {"stats", "matchdata", "catalog", "common"}
+)
 package dfgg.recommendation;
 
 import org.springframework.modulith.ApplicationModule;
