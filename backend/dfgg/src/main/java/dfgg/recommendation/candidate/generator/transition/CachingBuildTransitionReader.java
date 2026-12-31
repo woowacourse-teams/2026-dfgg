@@ -4,6 +4,7 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import dfgg.recommendation.candidate.generator.RecentPatchWindowCache;
 import dfgg.stats.version.ServingDataVersion;
+import io.micrometer.core.instrument.FunctionCounter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.cache.CaffeineCacheMetrics;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +34,8 @@ public class CachingBuildTransitionReader implements BuildTransitionReader {
     private final ServingDataVersion servingDataVersion;
     private final Supplier<Set<Long>> coreItemIds;
     private final Cache<BuildTransitionKey, List<TransitionRow>> cache;
+    private final LongAdder requestHits = new LongAdder();
+    private final LongAdder requestMisses = new LongAdder();
     private final AtomicBoolean dirty = new AtomicBoolean();
     private final AtomicBoolean scheduled = new AtomicBoolean();
 
@@ -76,9 +80,14 @@ public class CachingBuildTransitionReader implements BuildTransitionReader {
         this.refreshExecutor = executor;
     }
 
-    /** 히트, 미스, 밀려난 수, 크기를 {@code cache="build_transition"}으로, 세대와 복제 버전을 게이지로 올린다. */
+    /**
+     * 캐시 전체의 조회, 밀려난 수, 크기를 {@code cache="build_transition"}으로 올린다. 이 조회에는 워밍업이 섞이므로
+     * 히트율은 추천 요청만 센 {@code build_cache_requests}로 본다.
+     */
     public void bindMetrics(MeterRegistry registry) {
         CaffeineCacheMetrics.monitor(registry, cache, METRIC_CACHE_NAME);
+        requestCounter(registry, "hit", requestHits);
+        requestCounter(registry, "miss", requestMisses);
         Gauge.builder("build_cache_generation", this, CachingBuildTransitionReader::currentGeneration)
                 .description("Build 전이 캐시의 데이터 버전 세대")
                 .register(registry);
@@ -87,14 +96,36 @@ public class CachingBuildTransitionReader implements BuildTransitionReader {
                 .register(registry);
     }
 
+    private static void requestCounter(MeterRegistry registry, String result, LongAdder count) {
+        FunctionCounter.builder("build_cache_requests", count, LongAdder::sum)
+                .description("추천 요청의 Build 전이 캐시 조회 수. 워밍업은 세지 않는다")
+                .tag("result", result)
+                .register(registry);
+    }
+
     @Override
     public List<TransitionRow> exactPrefix(BuildTransitionRequest request) {
-        return readFrom(activeGeneration()).exactPrefix(request);
+        return new GenerationReader(activeGeneration(), true).exactPrefix(request);
     }
 
     @Override
     public List<TransitionRow> lastItem(BuildTransitionRequest request) {
-        return readFrom(activeGeneration()).lastItem(request);
+        return new GenerationReader(activeGeneration(), true).lastItem(request);
+    }
+
+    /** 기동 워밍업이 응답 중인 세대를 채울 때 쓴다. 요청의 히트, 미스로 세지 않고, 세대는 읽는 시점에 고른다. */
+    public BuildTransitionReader warmupReader() {
+        return new BuildTransitionReader() {
+            @Override
+            public List<TransitionRow> exactPrefix(BuildTransitionRequest request) {
+                return uncounted(activeGeneration()).exactPrefix(request);
+            }
+
+            @Override
+            public List<TransitionRow> lastItem(BuildTransitionRequest request) {
+                return uncounted(activeGeneration()).lastItem(request);
+            }
+        };
     }
 
     /** 데이터 버전을 다시 계산해 바뀌었으면 새 세대로 바꾼다. 여러 번 불려도 워커는 하나다. */
@@ -167,7 +198,7 @@ public class CachingBuildTransitionReader implements BuildTransitionReader {
         log.info("Build 캐시 새 세대 워밍업 시작: generation={}, statsVersion={}",
                 generation.number(), next.statsVersion());
         try {
-            warmer.warm(readFrom(generation));
+            warmer.warm(uncounted(generation));
         } catch (RuntimeException exception) {
             log.warn("Build 캐시 새 세대 워밍업 실패, 채운 만큼으로 바꾼다", exception);
         }
@@ -181,31 +212,53 @@ public class CachingBuildTransitionReader implements BuildTransitionReader {
                 recentPatchWindow.current().patches(), coreItemIds.get(), servingDataVersion.current());
     }
 
-    private BuildTransitionReader readFrom(Generation generation) {
-        return new GenerationReader(generation);
+    private BuildTransitionReader uncounted(Generation generation) {
+        return new GenerationReader(generation, false);
     }
 
     /** 한 세대의 키로 읽는다. 요청의 Core 목록을 그 세대 버전의 값으로 맞춰서, 키와 값이 같은 조건을 가리키게 한다. */
     private class GenerationReader implements BuildTransitionReader {
 
         private final Generation generation;
+        private final boolean countsAsRequest;
 
-        private GenerationReader(Generation generation) {
+        private GenerationReader(Generation generation, boolean countsAsRequest) {
             this.generation = generation;
+            this.countsAsRequest = countsAsRequest;
         }
 
         @Override
         public List<TransitionRow> exactPrefix(BuildTransitionRequest request) {
             BuildTransitionRequest aligned = align(request);
             BuildTransitionKey key = BuildTransitionKey.exactPrefix(generation.number(), aligned);
-            return cache.get(key, ignored -> delegate.exactPrefix(aligned));
+            return read(key, () -> delegate.exactPrefix(aligned));
         }
 
         @Override
         public List<TransitionRow> lastItem(BuildTransitionRequest request) {
             BuildTransitionRequest aligned = align(request);
             BuildTransitionKey key = BuildTransitionKey.lastItem(generation.number(), aligned);
-            return cache.get(key, ignored -> delegate.lastItem(aligned));
+            return read(key, () -> delegate.lastItem(aligned));
+        }
+
+        // 원본을 직접 부른 조회만 미스다. 다른 요청이 읽는 중인 키를 기다린 조회는 히트로 센다.
+        private List<TransitionRow> read(BuildTransitionKey key, Supplier<List<TransitionRow>> source) {
+            AtomicBoolean missed = new AtomicBoolean();
+            List<TransitionRow> rows = cache.get(key, ignored -> {
+                missed.set(true);
+                count(requestMisses);
+                return source.get();
+            });
+            if (!missed.get()) {
+                count(requestHits);
+            }
+            return rows;
+        }
+
+        private void count(LongAdder counter) {
+            if (countsAsRequest) {
+                counter.increment();
+            }
         }
 
         private BuildTransitionRequest align(BuildTransitionRequest request) {

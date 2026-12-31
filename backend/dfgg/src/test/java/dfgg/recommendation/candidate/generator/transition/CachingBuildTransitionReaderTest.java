@@ -1,6 +1,8 @@
 package dfgg.recommendation.candidate.generator.transition;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
@@ -9,6 +11,8 @@ import dfgg.catalog.champion.ChampionPosition;
 import dfgg.recommendation.candidate.generator.RecentPatchWindowCache;
 import dfgg.stats.RecentPatchWindow;
 import dfgg.stats.version.ServingDataVersion;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -334,6 +338,88 @@ class CachingBuildTransitionReaderTest {
         // then
         assertThat(reader.servingStatsVersion()).isEqualTo(5);
         assertThat(reader.currentGeneration()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("요청의 첫 조회는 미스, 다시 읽으면 히트로 센다")
+    void bindMetrics_WhenSameKeyRequestedTwice_CountsMissThenHit() {
+        // given
+        MeterRegistry registry = new SimpleMeterRegistry();
+        reader.bindMetrics(registry);
+
+        // when
+        reader.exactPrefix(request(List.of(6673L)));
+        reader.exactPrefix(request(List.of(6673L)));
+        reader.lastItem(request(List.of(6673L)));
+
+        // then
+        assertThat(requestCount(registry, "hit")).isEqualTo(1);
+        assertThat(requestCount(registry, "miss")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("원본 조회가 실패한 요청도 미스로 센다")
+    void bindMetrics_WhenDelegateFails_CountsMiss() {
+        // given
+        MeterRegistry registry = new SimpleMeterRegistry();
+        BuildTransitionReader failing = mock(BuildTransitionReader.class);
+        given(failing.exactPrefix(any())).willThrow(new IllegalStateException("simulated"));
+        CachingBuildTransitionReader failingReader = newReader(failing);
+        failingReader.bindMetrics(registry);
+
+        // when & then
+        assertThatThrownBy(() -> failingReader.exactPrefix(request(List.of(6673L))))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(requestCount(registry, "hit")).isZero();
+        assertThat(requestCount(registry, "miss")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("기동 워밍업은 요청이 읽을 세대를 채우되 히트와 미스로 세지 않는다")
+    void warmupReader_WhenFillingActiveGeneration_IsNotCounted() {
+        // given
+        MeterRegistry registry = new SimpleMeterRegistry();
+        reader.bindMetrics(registry);
+
+        // when
+        reader.warmupReader().exactPrefix(request(List.of(6673L)));
+        reader.warmupReader().lastItem(request(List.of(6673L)));
+
+        // then
+        assertThat(requestCount(registry, "hit")).isZero();
+        assertThat(requestCount(registry, "miss")).isZero();
+
+        // when
+        reader.exactPrefix(request(List.of(6673L)));
+        reader.lastItem(request(List.of(6673L)));
+
+        // then
+        assertThat(delegate.exactPrefixCalls.get()).isEqualTo(1);
+        assertThat(requestCount(registry, "hit")).isEqualTo(2);
+        assertThat(requestCount(registry, "miss")).isZero();
+    }
+
+    @Test
+    @DisplayName("새 세대를 채우는 워밍업도 히트와 미스로 세지 않는다")
+    void requestRefresh_WithWarmer_DoesNotCountWarmupReads() {
+        // given
+        MeterRegistry registry = new SimpleMeterRegistry();
+        reader.bindMetrics(registry);
+        reader.useWarmer(target -> target.exactPrefix(request(List.of(6673L))), Runnable::run);
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // when
+        servingDataVersion.update(2);
+        reader.exactPrefix(request(List.of(6673L)));
+
+        // then
+        assertThat(delegate.exactPrefixCalls.get()).isEqualTo(2);
+        assertThat(requestCount(registry, "hit")).isEqualTo(1);
+        assertThat(requestCount(registry, "miss")).isEqualTo(1);
+    }
+
+    private double requestCount(MeterRegistry registry, String result) {
+        return registry.get("build_cache_requests").tag("result", result).functionCounter().count();
     }
 
     private static class RecordingReader implements BuildTransitionReader {
