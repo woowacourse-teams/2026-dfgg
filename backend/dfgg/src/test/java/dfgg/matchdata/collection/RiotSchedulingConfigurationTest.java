@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -17,10 +19,14 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
 import org.springframework.scheduling.config.FixedDelayTask;
 import org.springframework.scheduling.config.ScheduledTask;
@@ -37,10 +43,10 @@ class RiotSchedulingConfigurationTest {
             );
 
     @Test
-    void 기본_실행_간격은_10초이고_매치는_최근_14일만_조회한다() {
+    void 기본_실행_간격은_1초이고_매치는_최근_14일만_조회한다() {
         RiotSchedulerProperties properties = new RiotSchedulerProperties();
 
-        assertThat(properties.getFixedDelay()).isEqualTo(Duration.ofSeconds(10));
+        assertThat(properties.getFixedDelay()).isEqualTo(Duration.ofSeconds(1));
         assertThat(properties.getMatchLookback()).isEqualTo(Duration.ofDays(14));
     }
 
@@ -61,6 +67,19 @@ class RiotSchedulingConfigurationTest {
                             .isInstanceOfSatisfying(FixedDelayTask.class, task ->
                                     assertThat(task.getIntervalDuration()).isEqualTo(Duration.ofSeconds(30)));
                 });
+    }
+
+    @Test
+    void 환경_변수가_없으면_1초_쉬고_다시_시작한다() {
+        contextRunner
+                .withInitializer(context -> useOnlyApplicationYml(context.getEnvironment()))
+                .withPropertyValues("collection.scheduler.enabled=true")
+                .run(context -> assertThat(context.getBean(ScheduledAnnotationBeanPostProcessor.class)
+                        .getScheduledTasks())
+                        .singleElement()
+                        .extracting(ScheduledTask::getTask)
+                        .isInstanceOfSatisfying(FixedDelayTask.class, task ->
+                                assertThat(task.getIntervalDuration()).isEqualTo(Duration.ofSeconds(1))));
     }
 
     @Test
@@ -234,6 +253,17 @@ class RiotSchedulingConfigurationTest {
         new RiotCollectionScheduler(orchestrator, dataSource).collect();
 
         verify(connection).abort(any());
+    }
+
+    // 개발자 환경의 환경 변수와 .env가 기본값을 덮어쓰지 않게 application.yml만 읽는다.
+    private void useOnlyApplicationYml(ConfigurableEnvironment environment) {
+        environment.getPropertySources().remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
+        try {
+            new YamlPropertySourceLoader().load("application", new ClassPathResource("application.yml"))
+                    .forEach(environment.getPropertySources()::addLast);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
     }
 
     private ResultSet result(boolean value) throws Exception {

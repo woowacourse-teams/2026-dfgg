@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class RiotSchedulerProperties {
 
     private boolean enabled;
-    private Duration fixedDelay = Duration.ofSeconds(10);
+    private Duration fixedDelay = Duration.ofSeconds(1);
     private List<String> tiers = new ArrayList<>(List.of("PLATINUM"));
     private List<String> divisions = new ArrayList<>(List.of("I"));
     private int playerPageSize = 100;
