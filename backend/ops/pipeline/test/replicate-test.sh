@@ -90,6 +90,9 @@ INSERT INTO champion_item_stats (champion_game_count_all, champion_game_count_re
 SELECT 1000, 300, g, 3031, 'MID', 500, 150, 260, 80, 520 FROM generate_series(1, 20) g;
 SQL
 
+sql repl_main "INSERT INTO recent_patches (patch) VALUES ('16.21'), ('16.20')"
+sql repl_target "INSERT INTO recent_patches (patch) VALUES ('16.20'), ('16.19')"
+
 # main: 대회 픽 (서로, 그리고 카탈로그를 외래 키로 참조한다)
 psql -X -q -v ON_ERROR_STOP=1 -d repl_main <<'SQL'
 INSERT INTO pro_tournaments (overview_page, name, league) VALUES ('LCK/2026', 'LCK 2026', 'LCK');
@@ -138,7 +141,7 @@ indexes_before=$(indexes)
 # 1. 덤프
 dump="$work/dump-1"
 out=$(replicate dump --out "$dump" 2>&1)
-check "덤프가 끝난다" has "dumped 23 tables" "$out"
+check "덤프가 끝난다" has "dumped 24 tables" "$out"
 check "덤프에 main의 Flyway 버전과 행 수가 남는다" has "normalized_match_participants 3000" "$(cat "$dump/manifest")"
 
 # 2. dry-run은 대상을 바꾸지 않는다
@@ -153,6 +156,7 @@ check "dev 대상은 거부한다" has "usage:" "$("$pipeline/replicate.sh" load
 out=$(replicate load --target prod --dump "$dump" 2>&1)
 while IFS= read -r line; do echo "     | $line"; done <<< "$out"
 check "prod 복제가 성공한다" has "load done: prod" "$out"
+check "최근 패치 목록도 통계와 함께 바뀐다" eq "$(target "SELECT string_agg(patch, ',' ORDER BY patch) FROM recent_patches")" "16.20,16.21"
 check "교체하면 서빙 데이터 버전이 1 오른다" eq "$(target "SELECT version FROM data_version WHERE name = 'serving_stats'")" 1
 check "대회 픽이 main 값으로 바뀐다" eq "$(target 'SELECT count(*) FROM pro_picks')" 40
 check "대회 픽 아이템도 함께 바뀐다" eq "$(target 'SELECT count(*) FROM pro_pick_items')" 50
@@ -225,7 +229,7 @@ check "버전 행이 없으면 복제가 실패한다" has "data_version row 'se
 check "그 경우 테이블을 바꾸지 않는다" eq "$(target 'SELECT count(*) FROM champion_position_stats')" 9
 sql repl_target "INSERT INTO data_version (name, version) VALUES ('serving_stats', 2)"
 
-# 8. load-target.sh: S3에서 받아 dry-run 뒤 넣고, 최근 패치 창이 바뀌면 재기동을 알린다 (가짜 aws가 로컬 폴더를 버킷처럼 쓴다)
+# 8. load-target.sh: S3에서 받아 dry-run 뒤 넣고, 새 패치로 바꾸지 못한 서버가 있으면 재기동을 알린다 (가짜 aws가 로컬 폴더를 버킷처럼 쓴다)
 bucket="$work/bucket"
 mkdir -p "$bucket" "$work/bin"
 cat > "$work/bin/aws" <<EOF
@@ -244,16 +248,20 @@ chmod +x "$work/bin/aws"
 load_target() {
   PATH="$work/bin:$PATH" DUMP_S3_PREFIX=s3://test-bucket DUMP_ROOT="$work/root" "$pipeline/load-target.sh" "$@" 2>&1
 }
-sql repl_main "UPDATE normalized_match_participants SET patch = '16.22' WHERE id % 10 = 0"
+sql repl_main "UPDATE recent_patches SET patch = '16.22' WHERE patch = '16.20'"
 replicate dump --out "$bucket/nightly-1" > /dev/null 2>&1
 out=$(load_target --target prod --dump nightly-1)
 check "load-target이 prod에 넣는다" has "status=done" "$out"
 check "load-target이 교체 전에 dry-run을 돈다" has "dry-run: checks passed" "$out"
 check "load-target이 앱 서버 확인 결과를 낸다 (upstream이 없으면 건너뜀)" has "cache=ok" "$out"
-check "새 패치가 생기면 재기동을 알린다" has "restart=yes" "$out"
+check "저장된 최근 패치로 확인한다" has "recent patches: [16.22,16.21]" "$out"
+check "새 패치가 생겨도 앱이 따라오면 재기동하지 않는다" has "restart=no" "$out"
 check "load-target도 dev 대상은 거부한다" has "usage:" "$(load_target --target dev --dump nightly-1 || true)"
-out=$(load_target --target prod --dump nightly-1)
-check "패치 창이 그대로면 재기동하지 않는다" has "restart=no" "$out"
+printf 'upstream dfgg_backend {\n    server 127.0.0.1:1;\n}\n' > "$work/upstream.conf"
+out=$(UPSTREAM_CONF="$work/upstream.conf" PATCH_CONFIRM_TIMEOUT=1 PATCH_POLL_INTERVAL=1 \
+  CACHE_CONFIRM_TIMEOUT=1 CACHE_POLL_INTERVAL=1 load_target --target prod --dump nightly-1)
+check "새 패치로 바꾸지 못한 서버가 있으면 재기동을 알린다" has "restart=yes" "$out"
+check "그래도 교체는 끝난 것으로 본다" has "status=done" "$out"
 target "INSERT INTO flyway_schema_history VALUES (999, '999', true)"
 out=$(load_target --target prod --dump nightly-1)
 check "버전이 다르면 대기로 끝나고 실패하지 않는다" has "status=wait" "$out"

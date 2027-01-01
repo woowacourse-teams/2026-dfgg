@@ -2,7 +2,6 @@ package dfgg.recommendation.candidate.generator.transition;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import dfgg.recommendation.candidate.generator.RecentPatchWindowCache;
 import dfgg.stats.version.ServingDataVersion;
 import io.micrometer.core.instrument.FunctionCounter;
 import io.micrometer.core.instrument.Gauge;
@@ -21,7 +20,7 @@ import org.slf4j.LoggerFactory;
  * Build 전이 결과를 메모리에 담아 두고, 없을 때만 원본 리더로 읽는다.
  *
  * <p>요청은 응답 중인 세대만 읽고 세대를 바꾸지 않는다. 복제 알림, 관리 API 같은 이벤트가 {@link #requestRefresh()}를
- * 부르면 워커 하나가 데이터 버전(최근 패치 창, Core 아이템 목록, 복제 버전)을 다시 계산하고, 다르면 새 세대를 채운 뒤 바꾼다.
+ * 부르면 워커 하나가 데이터 버전(Core 아이템 목록, 복제 버전)을 다시 계산하고, 다르면 새 세대를 채운 뒤 바꾼다.
  * 진행 중 표시는 워커가 끝날 때 반드시 풀리므로, 워밍업이 실패해도 다음 이벤트에서 다시 시도한다.
  */
 public class CachingBuildTransitionReader implements BuildTransitionReader {
@@ -30,7 +29,6 @@ public class CachingBuildTransitionReader implements BuildTransitionReader {
     private static final String METRIC_CACHE_NAME = "build_transition";
 
     private final BuildTransitionReader delegate;
-    private final RecentPatchWindowCache recentPatchWindow;
     private final ServingDataVersion servingDataVersion;
     private final Supplier<Set<Long>> coreItemIds;
     private final Cache<BuildTransitionKey, List<TransitionRow>> cache;
@@ -46,13 +44,11 @@ public class CachingBuildTransitionReader implements BuildTransitionReader {
 
     CachingBuildTransitionReader(
             BuildTransitionReader delegate,
-            RecentPatchWindowCache recentPatchWindow,
             ServingDataVersion servingDataVersion,
             Supplier<Set<Long>> coreItemIds,
             Cache<BuildTransitionKey, List<TransitionRow>> cache
     ) {
         this.delegate = delegate;
-        this.recentPatchWindow = recentPatchWindow;
         this.servingDataVersion = servingDataVersion;
         this.coreItemIds = coreItemIds;
         this.cache = cache;
@@ -62,7 +58,6 @@ public class CachingBuildTransitionReader implements BuildTransitionReader {
     /** 시간 만료는 두지 않는다. 값은 데이터 버전이 바뀔 때만 틀려지고, 그때는 세대가 바뀐다. */
     public static CachingBuildTransitionReader of(
             BuildTransitionReader delegate,
-            RecentPatchWindowCache recentPatchWindow,
             ServingDataVersion servingDataVersion,
             Supplier<Set<Long>> coreItemIds,
             long maximumSize
@@ -71,7 +66,7 @@ public class CachingBuildTransitionReader implements BuildTransitionReader {
                 .maximumSize(maximumSize)
                 .recordStats()
                 .build();
-        return new CachingBuildTransitionReader(delegate, recentPatchWindow, servingDataVersion, coreItemIds, cache);
+        return new CachingBuildTransitionReader(delegate, servingDataVersion, coreItemIds, cache);
     }
 
     /** 새 세대를 채울 워머와 워커를 돌릴 실행기. 정하지 않으면 부른 스레드에서 채우지 않고 바로 바꾼다. */
@@ -208,8 +203,7 @@ public class CachingBuildTransitionReader implements BuildTransitionReader {
     }
 
     private BuildDataVersion currentDataVersion() {
-        return new BuildDataVersion(
-                recentPatchWindow.current().patches(), coreItemIds.get(), servingDataVersion.current());
+        return new BuildDataVersion(coreItemIds.get(), servingDataVersion.current());
     }
 
     private BuildTransitionReader uncounted(Generation generation) {

@@ -90,7 +90,6 @@ class ComponentV4ServingSmokeTest {
                             org.mockito.Mockito.mock(dfgg.stats.position.ChampionPositionReader.class),
                             new CompositionFeatureCalculator(repository),
                             new ComponentPurchaseBundleMapper(new ImageUrls("smoke-test", "ap-northeast-2", patch)),
-                            dfgg.recommendation.serving.ServingPatchFixture.fixed(patch),
                             dfgg.recommendation.serving.situational.SituationalComponentRuntime.disabled(),
                             new dfgg.recommendation.serving.situational.SituationalItemMapper(new ImageUrls("smoke-test", "ap-northeast-2", patch),
                                     new dfgg.catalog.item.trait.ItemTraitCatalog()),

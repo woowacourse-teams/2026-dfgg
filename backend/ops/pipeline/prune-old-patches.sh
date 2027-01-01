@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # main에서 최근 패치 몇 개만 남기고 그보다 오래된 패치의 원본 경기 데이터를 지운다. scheduling 서버에서 돈다.
-# 서빙과 집계가 최근 2패치만 보므로(recommendation.recent-patch-window-size) 그 밖의 경기는 쓰이지 않는다.
+# 남긴 패치는 recent_patches에 저장한다. 집계와 추천이 이 목록을 최근 패치로 쓰므로, 여기서 정한 기준이 모두에 적용된다.
 #
 #   사용법: prune-old-patches.sh [--dry-run]
-#   --dry-run  남길 패치와 지울 경기 수만 보여 준다
+#   --dry-run  남길 패치와 지울 경기 수만 보여 준다. 목록도 저장하지 않는다
 #
 #   지우는 표: raw_matches, raw_match_timelines, normalized_match_participants와 그 이벤트, 룬, 구매 표.
 #             패치별 집계 표는 건드리지 않는다.
@@ -59,6 +59,16 @@ SELECT string_agg(patch, ',' ORDER BY major DESC, minor DESC) FROM (
 SQL
 )
 [[ -n "$kept" ]] || { db -c "DROP TABLE prune_match_patch"; fail "no patch has $min_matches matches; nothing pruned"; }
+# 목록을 한 트랜잭션에서 바꾼다. 코드 배포 전이라 표가 없으면 건너뛴다(앱도 옛 코드라 이 표를 읽지 않는다).
+if ! $dry_run && [[ "$(db -c "SELECT to_regclass('public.recent_patches') IS NOT NULL")" == t ]]; then
+  db -v kept="$kept" <<'SQL'
+BEGIN;
+DELETE FROM recent_patches;
+INSERT INTO recent_patches (patch) SELECT unnest(string_to_array(:'kept', ','));
+COMMIT;
+SQL
+  log "saved recent patches: [$kept]"
+fi
 if [[ "$(tr ',' '\n' <<< "$kept" | wc -l)" -lt "$keep" ]]; then
   db -c "DROP TABLE prune_match_patch"
   log "only [$kept] has enough matches; keep everything"

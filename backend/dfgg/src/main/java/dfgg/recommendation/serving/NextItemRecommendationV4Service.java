@@ -8,6 +8,7 @@ import dfgg.catalog.datadragon.DataDragonPurchaseItemCatalog;
 import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemInventory;
 import dfgg.catalog.language.Language;
+import dfgg.catalog.patch.PatchVersion;
 import dfgg.common.exception.ChampionNotFoundException;
 import dfgg.common.exception.ChampionPositionNotFoundException;
 import dfgg.common.exception.ComponentRecommendationUnavailableException;
@@ -65,7 +66,6 @@ public class NextItemRecommendationV4Service {
     private final ChampionPositionReader positions;
     private final CompositionFeatureCalculator compositions;
     private final ComponentPurchaseBundleMapper bundles;
-    private final ServingPatch servingPatch;
     private final SituationalComponentRuntime situational;
     private final SituationalItemMapper situationalItems;
     private final MeterRegistry meterRegistry;
@@ -73,7 +73,7 @@ public class NextItemRecommendationV4Service {
     public NextItemRecommendationV4Service(NextItemRecommendationService coreRecommendations,
             ComponentRecommendationRuntime components, ChampionService champions, ChampionPositionReader positions,
             CompositionFeatureCalculator compositions, ComponentPurchaseBundleMapper bundles,
-            ServingPatch servingPatch, SituationalComponentRuntime situational,
+            SituationalComponentRuntime situational,
             SituationalItemMapper situationalItems, MeterRegistry meterRegistry) {
         this.coreRecommendations = coreRecommendations;
         this.components = components;
@@ -81,7 +81,6 @@ public class NextItemRecommendationV4Service {
         this.positions = positions;
         this.compositions = compositions;
         this.bundles = bundles;
-        this.servingPatch = servingPatch;
         this.situational = situational;
         this.situationalItems = situationalItems;
         this.meterRegistry = meterRegistry;
@@ -121,12 +120,12 @@ public class NextItemRecommendationV4Service {
             Meters meters, UnaryOperator<NextItemRecommendationV4Request> roster,
             CoreRecommendation coreRecommendation) {
         Timer.Sample prepare = Timer.start(meterRegistry);
-        String patch = operatingPatch(requested.patch());
         if (!components.isAvailable()) {
             throw new ComponentRecommendationUnavailableException();
         }
         NextItemRecommendationV4Request positioned = withMyPosition(requested);
         ItemResponse catalog = components.catalog();
+        String patch = operatingPatch(requested.patch(), catalog);
         ItemInventory inventory = inventory(positioned, catalog);
         NextItemRecommendationV4Request request = roster.apply(positioned);
         prepare.stop(meters.stage("prepare"));
@@ -140,7 +139,7 @@ public class NextItemRecommendationV4Service {
         }
         Timer.Sample component = Timer.start(meterRegistry);
         var query = query(request, cores, inventory, patch);
-        Map<Integer, ComponentRecommendationService.TargetRecommendation> byTarget = components.recommend(query).stream()
+        Map<Integer, ComponentRecommendationService.TargetRecommendation> byTarget = components.recommend(query, catalog).stream()
                 .collect(Collectors.toMap(ComponentRecommendationService.TargetRecommendation::targetItemId, Function.identity()));
         var response = new NextItemRecommendationV4Response(cores.stream()
                 .map(core -> RecommendedItemV4Dto.of(core, bundles.toDto(byTarget.get(Math.toIntExact(core.id())), catalog)))
@@ -244,10 +243,11 @@ public class NextItemRecommendationV4Service {
 
     /**
      * Component 모델·조회표·카탈로그가 운영 패치 하나에 묶여 있으므로 요청 패치와 무관하게 운영 패치로 추천한다.
+     * 운영 패치는 이 요청이 꺼낸 카탈로그의 패치다. 요청 중에 서빙 패치가 바뀌어도 둘이 어긋나지 않는다.
      * 새 패치 출시 직후처럼 클라이언트가 다른 패치를 보내도 거부하지 않고, 차이는 로그로만 남긴다.
      */
-    private String operatingPatch(String requested) {
-        String operating = servingPatch.current();
+    private String operatingPatch(String requested, ItemResponse catalog) {
+        String operating = PatchVersion.of(catalog.catalogVersion()).value();
         if (requested != null && !requested.isBlank() && !operating.equals(requested)) {
             log.warn("v4 요청 패치가 운영 패치와 달라 운영 패치로 추천합니다: requested={}, operating={}", requested, operating);
         }

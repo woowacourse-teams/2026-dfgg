@@ -60,9 +60,18 @@ public class ItemStatsAggregationService {
      */
     @Transactional
     public ItemStatsAggregationResult aggregate(int recentPatchWindowSize, Collection<String> excludedPatches) {
-        long startedAt = System.currentTimeMillis();
         // 최근 윈도도 제외 후 남은 패치에서 고른다. 제외한 패치가 '최근'으로 뽑히면 누수가 그대로다.
-        RecentPatchWindow window = recentPatchWindow(recentPatchWindowSize, excludedPatches);
+        return aggregate(recentPatchWindow(recentPatchWindowSize, excludedPatches), excludedPatches);
+    }
+
+    /** 정해진 최근 패치로 서빙 통계를 만든다. */
+    @Transactional
+    public ItemStatsAggregationResult aggregate(RecentPatchWindow window) {
+        return aggregate(window, Set.of());
+    }
+
+    private ItemStatsAggregationResult aggregate(RecentPatchWindow window, Collection<String> excludedPatches) {
+        long startedAt = System.currentTimeMillis();
         AggregationScope scope = scope(window, excludedPatches);
         AggregationTarget target = AggregationTarget.PUBLIC;
 
@@ -106,9 +115,8 @@ public class ItemStatsAggregationService {
     }
 
     /** 서빙 통계를 만들 범위. Spring Batch 집계가 첫 실행에서 한 번 정해 재시작에도 같은 값을 쓴다(#326). */
-    @Transactional(readOnly = true)
-    public AggregationScope servingScope(int recentPatchWindowSize) {
-        return scope(recentPatchWindow(recentPatchWindowSize, Set.of()), Set.of());
+    public AggregationScope servingScope(RecentPatchWindow window) {
+        return scope(window, Set.of());
     }
 
     private AggregationScope scope(RecentPatchWindow window, Collection<String> excludedPatches) {

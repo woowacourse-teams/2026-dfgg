@@ -8,8 +8,6 @@ import static org.mockito.Mockito.mock;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
 import dfgg.catalog.champion.ChampionPosition;
-import dfgg.recommendation.candidate.generator.RecentPatchWindowCache;
-import dfgg.stats.RecentPatchWindow;
 import dfgg.stats.version.ServingDataVersion;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -34,7 +32,6 @@ class CachingBuildTransitionReaderTest {
     private static final List<TransitionRow> ROWS = List.of(new TransitionRow(3031L, 5, 2));
 
     private CountingReader delegate;
-    private RecentPatchWindowCache recentPatchWindow;
     private AtomicLong databaseVersion;
     private ServingDataVersion servingDataVersion;
     private AtomicReference<Set<Long>> coreItemIds;
@@ -43,8 +40,6 @@ class CachingBuildTransitionReaderTest {
     @BeforeEach
     void setUp() {
         delegate = new CountingReader(ROWS);
-        recentPatchWindow = mock(RecentPatchWindowCache.class);
-        given(recentPatchWindow.current()).willReturn(new RecentPatchWindow(Set.of("16.17")));
         databaseVersion = new AtomicLong(1);
         servingDataVersion = new ServingDataVersion(databaseVersion::get);
         coreItemIds = new AtomicReference<>(CORE_ITEM_IDS);
@@ -52,7 +47,7 @@ class CachingBuildTransitionReaderTest {
     }
 
     private CachingBuildTransitionReader newReader(BuildTransitionReader source) {
-        return CachingBuildTransitionReader.of(source, recentPatchWindow, servingDataVersion, coreItemIds::get, 100);
+        return CachingBuildTransitionReader.of(source, servingDataVersion, coreItemIds::get, 100);
     }
 
     private BuildTransitionRequest request(List<Long> purchasedItemIds) {
@@ -152,7 +147,7 @@ class CachingBuildTransitionReaderTest {
     void exactPrefix_WhenOverMaximumSize_EvictsAndReadsAgain() {
         // given
         CachingBuildTransitionReader tinyReader = new CachingBuildTransitionReader(
-                delegate, recentPatchWindow, servingDataVersion, coreItemIds::get, Caffeine.newBuilder().maximumSize(1).executor(Runnable::run).build());
+                delegate, servingDataVersion, coreItemIds::get, Caffeine.newBuilder().maximumSize(1).executor(Runnable::run).build());
 
         // when
         tinyReader.exactPrefix(request(List.of(6673L)));
@@ -178,21 +173,6 @@ class CachingBuildTransitionReaderTest {
         // then
         assertThat(recordingReader.currentGeneration()).isEqualTo(1);
         assertThat(recording.coreItemIds).containsExactly(CORE_ITEM_IDS);
-    }
-
-    @Test
-    @DisplayName("요청은 세대를 바꾸지 않는다. 패치 창이 바뀌어도 갱신 요청이 올 때까지 지금 세대로 응답한다")
-    void exactPrefix_WhenPatchWindowChangesWithoutRefresh_KeepsGeneration() {
-        // given
-        reader.exactPrefix(request(List.of(6673L)));
-        given(recentPatchWindow.current()).willReturn(new RecentPatchWindow(Set.of("16.18")));
-
-        // when
-        reader.exactPrefix(request(List.of(6673L)));
-
-        // then
-        assertThat(delegate.exactPrefixCalls.get()).isEqualTo(1);
-        assertThat(reader.currentGeneration()).isEqualTo(1);
     }
 
     @Test

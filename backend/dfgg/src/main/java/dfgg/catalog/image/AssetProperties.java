@@ -1,5 +1,6 @@
 package dfgg.catalog.image;
 
+import java.util.function.Supplier;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -17,6 +18,11 @@ public record AssetProperties(S3 s3) {
 
     /** @param version 이미지를 올린 버전 폴더(서빙 패치) */
     public ImageUrls imageUrls(String version) {
+        return new ImageUrls(s3.bucket(), s3.region(), version);
+    }
+
+    /** @param version 부를 때마다 읽는 버전 폴더. 서빙 패치가 바뀌면 주소도 따라 바뀐다 */
+    public ImageUrls imageUrls(Supplier<String> version) {
         return new ImageUrls(s3.bucket(), s3.region(), version);
     }
 

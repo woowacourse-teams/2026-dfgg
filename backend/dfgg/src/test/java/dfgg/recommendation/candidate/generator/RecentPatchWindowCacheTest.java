@@ -6,10 +6,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
+import dfgg.stats.RecentPatchReader;
 import dfgg.stats.RecentPatchWindow;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -22,15 +23,14 @@ class RecentPatchWindowCacheTest {
 
     private static final int WINDOW_SIZE = 3;
 
-    private final NormalizedMatchParticipantRepository participantRepository =
-            mock(NormalizedMatchParticipantRepository.class);
+    private final RecentPatchReader recentPatches = mock(RecentPatchReader.class);
 
     @Test
     @DisplayName("여러 번 꺼내도 최근 패치 목록은 DB에서 한 번만 계산한다")
     void current_WhenCalledRepeatedly_LoadPatchesOnce() {
         // given
-        when(participantRepository.findDistinctPatches()).thenReturn(List.of("16.16", "16.17", "16.18"));
-        RecentPatchWindowCache cache = new RecentPatchWindowCache(participantRepository, WINDOW_SIZE);
+        when(recentPatches.read(WINDOW_SIZE)).thenReturn(new RecentPatchWindow(Set.of("16.16", "16.17", "16.18")));
+        RecentPatchWindowCache cache = new RecentPatchWindowCache(recentPatches, WINDOW_SIZE);
 
         // when
         cache.current();
@@ -38,39 +38,27 @@ class RecentPatchWindowCacheTest {
         cache.current();
 
         // then
-        verify(participantRepository, times(1)).findDistinctPatches();
+        verify(recentPatches, times(1)).read(WINDOW_SIZE);
     }
 
     @Test
-    @DisplayName("관측된 패치 중 최신 N개만 창에 남긴다")
-    void current_WhenMorePatchesThanWindow_KeepNewestOnly() {
-        // given: 문자열로는 16.9가 16.18보다 크지만 버전으로는 오래됐다
-        when(participantRepository.findDistinctPatches()).thenReturn(List.of("16.9", "16.18", "16.17", "16.16", "16.15"));
-        RecentPatchWindowCache cache = new RecentPatchWindowCache(participantRepository, WINDOW_SIZE);
+    @DisplayName("빈 DB로 기동했으면 데이터가 들어와도 갱신이 바꿔 줄 때까지 빈 창을 유지한다")
+    void current_WhenStartedEmpty_KeepsEmptyUntilReplaced() {
+        // given
+        RecentPatchWindow added = new RecentPatchWindow(Set.of("16.18"));
+        when(recentPatches.read(WINDOW_SIZE))
+                .thenReturn(new RecentPatchWindow(Set.of()))
+                .thenReturn(added);
+        RecentPatchWindowCache cache = new RecentPatchWindowCache(recentPatches, WINDOW_SIZE);
+        cache.current();
 
         // when
-        RecentPatchWindow window = cache.current();
+        RecentPatchWindow beforeRefresh = cache.current();
+        cache.replace(added);
 
         // then
-        assertThat(window.patches()).containsExactlyInAnyOrder("16.18", "16.17", "16.16");
-    }
-
-    @Test
-    @DisplayName("아직 패치가 없으면 빈 창을 담아 두지 않고 다음에 다시 계산한다")
-    void current_WhenNoPatchesYet_LoadAgainNextTime() {
-        // given: 빈 DB로 기동한 뒤 데이터가 들어온 상황
-        when(participantRepository.findDistinctPatches())
-                .thenReturn(List.of())
-                .thenReturn(List.of("16.18"));
-        RecentPatchWindowCache cache = new RecentPatchWindowCache(participantRepository, WINDOW_SIZE);
-
-        // when
-        RecentPatchWindow beforeLoad = cache.current();
-        RecentPatchWindow afterLoad = cache.current();
-
-        // then
-        assertThat(beforeLoad.isEmpty()).isTrue();
-        assertThat(afterLoad.patches()).containsExactly("16.18");
+        assertThat(beforeRefresh.isEmpty()).isTrue();
+        assertThat(cache.current().patches()).containsExactly("16.18");
     }
 
     @Test
@@ -78,11 +66,11 @@ class RecentPatchWindowCacheTest {
     void current_WhenCalledConcurrently_LoadPatchesOnce() throws Exception {
         // given: 첫 계산이 끝나지 않은 동안 다른 요청들이 들어온다
         CountDownLatch slowQuery = new CountDownLatch(1);
-        when(participantRepository.findDistinctPatches()).thenAnswer(invocation -> {
+        when(recentPatches.read(WINDOW_SIZE)).thenAnswer(invocation -> {
             slowQuery.await(2, TimeUnit.SECONDS);
-            return List.of("16.18");
+            return new RecentPatchWindow(Set.of("16.18"));
         });
-        RecentPatchWindowCache cache = new RecentPatchWindowCache(participantRepository, WINDOW_SIZE);
+        RecentPatchWindowCache cache = new RecentPatchWindowCache(recentPatches, WINDOW_SIZE);
         ExecutorService requests = Executors.newFixedThreadPool(8);
 
         // when
@@ -97,7 +85,7 @@ class RecentPatchWindowCacheTest {
         for (Future<RecentPatchWindow> result : results) {
             assertThat(result.get(3, TimeUnit.SECONDS).patches()).containsExactly("16.18");
         }
-        verify(participantRepository, times(1)).findDistinctPatches();
+        verify(recentPatches, times(1)).read(WINDOW_SIZE);
         requests.shutdown();
     }
 }

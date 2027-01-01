@@ -2,10 +2,10 @@ package dfgg.recommendation.serving.config;
 
 import dfgg.catalog.image.AssetProperties;
 import dfgg.catalog.image.IconFolderProbe;
-import dfgg.catalog.image.IconVersionResolver;
 import dfgg.catalog.image.ImageUrls;
 import dfgg.catalog.patch.LeagueOfLegendsVersionProperties;
 import dfgg.recommendation.candidate.generator.RecentPatchWindowCache;
+import dfgg.recommendation.serving.ServingIconVersion;
 import dfgg.recommendation.serving.ServingPatch;
 import java.time.Duration;
 import org.slf4j.Logger;
@@ -24,21 +24,23 @@ public class AssetImageConfiguration {
 
     /**
      * 아이콘 폴더는 서빙 패치를 따른다. 새 패치 폴더는 nightly 파이프라인(sync-icons.sh)이 만들고,
-     * 아직 없으면 기동 때 이전 패치 폴더로 물러난다.
+     * 아직 없으면 이전 패치 폴더로 물러난다.
      */
     @Bean
-    ImageUrls imageUrls(AssetProperties assets, ServingPatch servingPatch, RecentPatchWindowCache window,
-            LeagueOfLegendsVersionProperties riot,
+    ServingIconVersion servingIconVersion(AssetProperties assets, ServingPatch servingPatch,
+            RecentPatchWindowCache window, LeagueOfLegendsVersionProperties riot,
             @Value("${assets.icon-fallback.enabled:true}") boolean fallbackEnabled) {
-        String serving = servingPatch.current();
-        if (!fallbackEnabled) {
-            return assets.imageUrls(serving);
-        }
         IconFolderProbe probe = new IconFolderProbe(Duration.ofSeconds(3));
-        IconVersionResolver resolver = new IconVersionResolver(
-                version -> probe.check(assets.imageUrls(version).summonerSpellOf(MARKER_SPELL)));
-        String version = resolver.resolve(serving, window.current().patches(), riot.version());
-        log.info("아이콘 폴더 버전: serving={}, icons={}", serving, version);
-        return assets.imageUrls(version);
+        ServingIconVersion icons = new ServingIconVersion(
+                version -> probe.check(assets.imageUrls(version).summonerSpellOf(MARKER_SPELL)),
+                fallbackEnabled, riot.version());
+        icons.initialize(servingPatch.current(), window.current().patches());
+        log.info("아이콘 폴더 버전: serving={}, icons={}", servingPatch.current(), icons.current());
+        return icons;
+    }
+
+    @Bean
+    ImageUrls imageUrls(AssetProperties assets, ServingIconVersion icons) {
+        return assets.imageUrls(icons::current);
     }
 }

@@ -95,6 +95,7 @@ class StatsAggregationJobTest {
         clearBatchMetadata();
         // @SpringBootTest는 롤백하지 않는다. 경기가 남으면 다음 컨텍스트가 그 패치를 서빙 패치로 읽는다.
         clearServingStats();
+        jdbcTemplate.execute("DELETE FROM recent_patches");
         jdbcTemplate.execute("DELETE FROM normalized_match_participants");
     }
 
@@ -166,6 +167,21 @@ class StatsAggregationJobTest {
         assertThat(restarted.getStatus()).isEqualTo(BatchStatus.COMPLETED);
         assertThat(AggregationJobScope.recall(restarted.getExecutionContext()).recentPatches())
                 .containsExactly("16.17");
+    }
+
+    @Test
+    @DisplayName("정리 스크립트가 저장한 최근 패치로 집계한다. 경기가 적어 저장되지 않은 새 패치로 넘어가지 않는다")
+    void run_WhenRecentPatchesSaved_AggregateWithSavedPatches() throws Exception {
+        // given: 참가자의 최신 패치는 16.17이다
+        jdbcTemplate.update("INSERT INTO recent_patches (patch) VALUES ('16.15')");
+
+        // when
+        JobExecution execution = jobOperator.start(statsAggregationJob, parameters("2026-11-28"));
+
+        // then
+        assertThat(AggregationJobScope.recall(execution.getExecutionContext()).recentPatches()).containsExactly("16.15");
+        assertThat(jdbcTemplate.queryForList("SELECT DISTINCT patch FROM champion_position_stats", String.class))
+                .containsExactly("16.15");
     }
 
     @Test

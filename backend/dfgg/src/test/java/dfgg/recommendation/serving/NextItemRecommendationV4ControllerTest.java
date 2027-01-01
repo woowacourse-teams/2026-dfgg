@@ -83,7 +83,7 @@ class NextItemRecommendationV4ControllerTest {
         var component = new ComponentRecommendationService(model);
         when(runtime.isAvailable()).thenReturn(true);
         when(runtime.catalog()).thenReturn(catalog);
-        when(runtime.recommend(any())).thenAnswer(invocation -> component.recommend(invocation.getArgument(0), catalog));
+        when(runtime.recommend(any(), any())).thenAnswer(invocation -> component.recommend(invocation.getArgument(0), catalog));
         when(core.recommendNextItem(any(), any())).thenReturn(new NextItemRecommendationResponse(List.of(
                 coreItem(3133), coreItem(9999))));
         when(compositions.calculate(anyList(), anyList())).thenReturn(NO_TAGS);

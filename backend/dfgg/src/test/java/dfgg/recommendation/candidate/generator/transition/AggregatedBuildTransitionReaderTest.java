@@ -6,6 +6,7 @@ import dfgg.catalog.champion.ChampionPosition;
 import dfgg.catalog.champion.ChampionPositionNormalizer;
 import dfgg.matchdata.normalization.NormalizedMatchParticipantRepository;
 import dfgg.recommendation.candidate.generator.RecentPatchWindowCache;
+import dfgg.stats.RecentPatchReader;
 import dfgg.stats.TierScopeConfiguration;
 import dfgg.stats.item.ItemStatsAggregationQueries;
 import dfgg.stats.item.ItemStatsAggregationService;
@@ -53,7 +54,7 @@ class AggregatedBuildTransitionReaderTest {
         jdbcClient.sql("DELETE FROM champion_build_prefix_stats").update();
         jdbcClient.sql("DELETE FROM champion_build_next_item_stats").update();
         rawReader = new RecordingReader(new DatabaseBuildTransitionReader(participantRepository,
-                new ChampionPositionNormalizer(), new RecentPatchWindowCache(participantRepository, WINDOW_SIZE)));
+                new ChampionPositionNormalizer(), new RecentPatchWindowCache(new RecentPatchReader(jdbcClient, participantRepository), WINDOW_SIZE)));
         reader = new AggregatedBuildTransitionReader(jdbcClient, rawReader);
     }
 

@@ -7,12 +7,10 @@ import static org.mockito.Mockito.mock;
 
 import dfgg.catalog.champion.ChampionPosition;
 import dfgg.catalog.item.ItemService;
-import dfgg.recommendation.candidate.generator.RecentPatchWindowCache;
 import dfgg.recommendation.candidate.generator.transition.BuildCacheWarmer;
 import dfgg.recommendation.candidate.generator.transition.BuildTransitionReader;
 import dfgg.recommendation.candidate.generator.transition.BuildTransitionRequest;
 import dfgg.recommendation.candidate.generator.transition.CachingBuildTransitionReader;
-import dfgg.stats.RecentPatchWindow;
 import dfgg.stats.item.ChampionItemStatsReader;
 import dfgg.stats.item.ChampionPositionGameCount;
 import dfgg.stats.version.ServingDataVersion;
@@ -34,10 +32,8 @@ class BuildTransitionConfigurationTest {
         // given
         BuildTransitionReader database = mock(BuildTransitionReader.class);
         given(database.exactPrefix(any())).willReturn(List.of());
-        RecentPatchWindowCache recentPatchWindow = mock(RecentPatchWindowCache.class);
-        given(recentPatchWindow.current()).willReturn(new RecentPatchWindow(Set.of("16.17")));
         CachingBuildTransitionReader caching = CachingBuildTransitionReader.of(
-                database, recentPatchWindow, new ServingDataVersion(() -> 1), () -> Set.of(3031L), 100);
+                database, new ServingDataVersion(() -> 1), () -> Set.of(3031L), 100);
         MeterRegistry registry = new SimpleMeterRegistry();
         caching.bindMetrics(registry);
         ItemService itemService = mock(ItemService.class);

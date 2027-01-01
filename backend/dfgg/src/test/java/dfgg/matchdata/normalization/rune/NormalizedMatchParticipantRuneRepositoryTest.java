@@ -83,17 +83,6 @@ class NormalizedMatchParticipantRuneRepositoryTest {
     }
 
     @Test
-    @DisplayName("룬 기록에 있는 패치를 중복 없이 조회한다")
-    void findDistinctPatches_ReturnsEachPatchOnce() {
-        // given
-        repository.upsertAll(List.of(jayce(JAYCE_PAGE), jax(JAX_PAGE),
-                new NormalizedMatchParticipantRune("KR_2", 1, "16.20", 126, 100, "TOP", true, JAYCE_PAGE)));
-
-        // when & then
-        assertThat(repository.findDistinctPatches()).containsExactlyInAnyOrder("16.19", "16.20");
-    }
-
-    @Test
     @DisplayName("패치·챔피언·포지션이 모두 같은 룬 기록만 조회한다")
     void findByChampionIdAndPositionInAndPatch_ReturnsOnlyMatchingRecords() {
         // given

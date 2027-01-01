@@ -62,7 +62,7 @@ public class BuildTransitionConfiguration {
             return database;
         }
         CachingBuildTransitionReader caching = CachingBuildTransitionReader.of(
-                database, recentPatchWindow, servingDataVersion, () -> coreItemIds(itemService.getObject()), maximumSize);
+                database, servingDataVersion, () -> coreItemIds(itemService.getObject()), maximumSize);
         meterRegistry.ifAvailable(caching::bindMetrics);
         return caching;
     }

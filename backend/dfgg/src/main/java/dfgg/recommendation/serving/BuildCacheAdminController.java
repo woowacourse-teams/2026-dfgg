@@ -33,7 +33,7 @@ public class BuildCacheAdminController {
     }
 
     /**
-     * DB의 복제 버전을 다시 읽고 세대 갱신을 요청한다. 버전이 그대로여도 Core 목록, 패치 창이 바뀌었으면 새 세대로 바꾼다.
+     * DB의 복제 버전을 다시 읽고 세대 갱신을 요청한다. 버전이 그대로여도 Core 목록이 바뀌었으면 새 세대로 바꾼다.
      * 워밍업은 백그라운드에서 돌고 바로 돌아온다.
      */
     @PostMapping("/refresh")

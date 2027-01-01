@@ -89,7 +89,7 @@ class NextItemRecommendationV4ServiceGameSituationTest {
 
     private NextItemRecommendationV4Service service(ComponentRecommendationRuntime runtime) {
         return new NextItemRecommendationV4Service(core, runtime, champions, mock(ChampionPositionReader.class), compositions,
-                new ComponentPurchaseBundleMapper(images), ServingPatchFixture.fixed("16.18"),
+                new ComponentPurchaseBundleMapper(images),
                 SituationalComponentRuntime.disabled(), new SituationalItemMapper(images, new ItemTraitCatalog()),
                 meterRegistry);
     }

@@ -13,6 +13,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dfgg.catalog.champion.ChampionPosition;
+import dfgg.catalog.datadragon.ItemResponse;
 import dfgg.catalog.item.ItemInventory;
 import dfgg.recommendation.feature.ComponentCandidateFeatures;
 import dfgg.recommendation.feature.CompositionFeatures;
@@ -128,12 +129,12 @@ class ComponentRuntimeConfigurationTest {
                     assertThat(runtime.catalog().dataVersion()).isEqualTo("16.18.1");
                     assertThat(runtime.catalog().localizedName("1036")).containsEntry("ko-KR", "롱소드");
                     var catalog = runtime.catalog();
-                    var first = runtime.recommend(query("16.18"));
+                    var first = runtime.recommend(query("16.18"), runtime.catalog());
                     assertThat(first.getFirst().status()).isEqualTo(ComponentRecommendationService.Status.OK);
                     assertThat(first.getFirst().rankedPurchases()).isNotEmpty();
-                    assertThat(runtime.recommend(query("16.18"))).isEqualTo(first);
+                    assertThat(runtime.recommend(query("16.18"), runtime.catalog())).isEqualTo(first);
                     assertThat(runtime.catalog()).isSameAs(catalog);
-                    assertThatThrownBy(() -> runtime.recommend(query("16.17")))
+                    assertThatThrownBy(() -> runtime.recommend(query("16.17"), runtime.catalog()))
                             .isInstanceOf(IllegalArgumentException.class);
                     assertThat(context).hasSingleBean(RecommendationController.class);
                     server.verify();
@@ -154,7 +155,7 @@ class ComponentRuntimeConfigurationTest {
                 .run(context -> {
                     var runtime = context.getBean(ComponentRecommendationRuntime.class);
                     assertThat(runtime.isAvailable()).isTrue();
-                    assertThat(runtime.recommend(query("16.18")).getFirst().status())
+                    assertThat(runtime.recommend(query("16.18"), runtime.catalog()).getFirst().status())
                             .isEqualTo(ComponentRecommendationService.Status.OK);
                     server.verify();
                 });
@@ -250,7 +251,8 @@ class ComponentRuntimeConfigurationTest {
             var runtime = context.getBean(ComponentRecommendationRuntime.class);
             assertThat(runtime.isAvailable()).isFalse();
             assertThatThrownBy(runtime::catalog).isInstanceOf(IllegalStateException.class);
-            assertThatThrownBy(() -> runtime.recommend(query("16.18"))).isInstanceOf(IllegalStateException.class);
+            var catalog = new ItemResponse(null, "16.18.1", Map.of());
+            assertThatThrownBy(() -> runtime.recommend(query("16.18"), catalog)).isInstanceOf(IllegalStateException.class);
             assertThat(context).hasSingleBean(RecommendationController.class);
             server.verify();
         });
