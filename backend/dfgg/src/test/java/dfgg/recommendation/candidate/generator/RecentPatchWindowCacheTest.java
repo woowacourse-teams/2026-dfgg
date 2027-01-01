@@ -42,21 +42,23 @@ class RecentPatchWindowCacheTest {
     }
 
     @Test
-    @DisplayName("아직 패치가 없으면 빈 창을 담아 두지 않고 다음에 다시 계산한다")
-    void current_WhenNoPatchesYet_LoadAgainNextTime() {
-        // given: 빈 DB로 기동한 뒤 데이터가 들어온 상황
+    @DisplayName("빈 DB로 기동했으면 데이터가 들어와도 갱신이 바꿔 줄 때까지 빈 창을 유지한다")
+    void current_WhenStartedEmpty_KeepsEmptyUntilReplaced() {
+        // given
+        RecentPatchWindow added = new RecentPatchWindow(Set.of("16.18"));
         when(recentPatches.read(WINDOW_SIZE))
                 .thenReturn(new RecentPatchWindow(Set.of()))
-                .thenReturn(new RecentPatchWindow(Set.of("16.18")));
+                .thenReturn(added);
         RecentPatchWindowCache cache = new RecentPatchWindowCache(recentPatches, WINDOW_SIZE);
+        cache.current();
 
         // when
-        RecentPatchWindow beforeLoad = cache.current();
-        RecentPatchWindow afterLoad = cache.current();
+        RecentPatchWindow beforeRefresh = cache.current();
+        cache.replace(added);
 
         // then
-        assertThat(beforeLoad.isEmpty()).isTrue();
-        assertThat(afterLoad.patches()).containsExactly("16.18");
+        assertThat(beforeRefresh.isEmpty()).isTrue();
+        assertThat(cache.current().patches()).containsExactly("16.18");
     }
 
     @Test

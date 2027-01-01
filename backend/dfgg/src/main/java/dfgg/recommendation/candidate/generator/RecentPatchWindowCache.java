@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 서빙이 쓰는 최근 패치 창. 처음 쓰일 때 한 번만 읽고, 새 통계가 복제되면 {@link #replace}로 바꾼다.
+ * 비어 있어도 담아 둔다. 요청이 새 목록을 먼저 읽으면 서빙 패치, 아이템 정보와 어긋난다.
  */
 @Component
 public class RecentPatchWindowCache {
@@ -57,11 +58,7 @@ public class RecentPatchWindowCache {
         if (loaded != null) {
             return loaded;
         }
-        RecentPatchWindow window = read();
-        if (window.isEmpty()) {
-            return window;
-        }
-        loaded = window;
-        return window;
+        loaded = read();
+        return loaded;
     }
 }

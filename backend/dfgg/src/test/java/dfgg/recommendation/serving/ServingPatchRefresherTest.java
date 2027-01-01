@@ -259,11 +259,38 @@ class ServingPatchRefresherTest {
         assertThat(emptyWindow.loaded().isEmpty()).isTrue();
         assertThat(started.servingWindow().isEmpty()).isTrue();
 
-        // when: 추천 요청이 새 목록을 먼저 읽어도 서빙 패치가 그대로면 알리지 않는다
+        // when: 실패한 뒤 추천 요청이 들어와도 새 목록을 쓰지 않는다
+        RecentPatchWindow used = emptyWindow.current();
+
+        // then
+        assertThat(used.isEmpty()).isTrue();
+        assertThat(started.servingWindow().isEmpty()).isTrue();
+    }
+
+    @Test
+    @DisplayName("패치 없이 기동한 서버는 대체 패치가 새 패치와 같아도 갱신을 마쳐야 새 목록을 쓴다")
+    void servingWindow_WhenFallbackEqualsNewPatch_ReportsOnlyAfterRefresh() {
+        // given
+        RecentPatchWindowCache emptyWindow = new RecentPatchWindowCache(database, 2);
+        when(database.read(2)).thenReturn(windowOf());
+        ServingPatch fallbackPatch = new ServingPatch(emptyWindow, new LeagueOfLegendsVersionProperties("16.23"));
+        assertThat(fallbackPatch.current()).isEqualTo("16.23");
+        ServingPatchRefresher started = new ServingPatchRefresher(emptyWindow, fallbackPatch, icons, components,
+                catalogs, new ServingDataVersion(() -> 1), RETRY_DELAY, executor);
+        when(database.read(2)).thenReturn(windowOf("16.23", "16.22"));
+
+        // when: 알림을 놓친 채 추천 요청이 들어온다
         emptyWindow.current();
 
         // then
         assertThat(started.servingWindow().isEmpty()).isTrue();
+
+        // when
+        started.requestRefresh();
+
+        // then
+        assertThat(started.servingWindow().patches()).containsExactlyInAnyOrder("16.23", "16.22");
+        assertThat(emptyWindow.current().patches()).containsExactlyInAnyOrder("16.23", "16.22");
     }
 
     @Test
